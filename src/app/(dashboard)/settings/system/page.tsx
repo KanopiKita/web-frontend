@@ -21,8 +21,7 @@ export default function SystemSettingsPage() {
   const [pingMs, setPingMs] = useState<number | null>(null)
   const [apiOnline, setApiOnline] = useState(true)
   const [checkingPing, setCheckingPing] = useState(false)
-  const [webhookProvider, setWebhookProvider] = useState<'midtrans' | 'xendit'>('midtrans')
-  const [webhookOrderNo, setWebhookOrderNo] = useState('ORD-KNP-2026-0001')
+  const [webhookOrderNo, setWebhookOrderNo] = useState('')
   const [simulating, setSimulating] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -72,15 +71,15 @@ export default function SystemSettingsPage() {
     setSimulating(true)
     setFeedback(null)
     try {
-      const res: any = await KanopiApi.simulatePaymentWebhook(webhookProvider, webhookOrderNo.trim())
+      const res: any = await KanopiApi.reconcilePayment(webhookOrderNo.trim())
       setFeedback({
         type: 'success',
-        message: `Webhook ${webhookProvider.toUpperCase()} untuk Order "${webhookOrderNo}" berhasil diproses Backend (Status: ${res?.status || 'success'})!`
+        message: `Konfirmasi manual untuk Order "${webhookOrderNo}" berhasil diproses Backend (Status: ${res?.status || 'success'})!`
       })
     } catch (err: any) {
       setFeedback({
         type: 'error',
-        message: err?.message || 'Gagal mengeksekusi simulasi webhook pembayaran.'
+        message: err?.message || 'Gagal mengonfirmasi pembayaran manual.'
       })
     } finally {
       setSimulating(false)
@@ -96,7 +95,7 @@ export default function SystemSettingsPage() {
           Pengaturan Peta, Pembayaran & Sistem
         </Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
-          Konfigurasi kredensial peta interaktif Mapbox, pemantauan status layanan sistem, dan pengujian konfirmasi pembayaran.
+          Konfigurasi kredensial peta interaktif Mapbox, pemantauan status layanan sistem, dan konfirmasi pembayaran manual.
         </Typography>
       </Box>
 
@@ -217,23 +216,12 @@ export default function SystemSettingsPage() {
 
           {/* Payment Webhook Simulator */}
           <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0' }}>
-            <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Konfirmasi Manual / Simulasi Pembayaran</Typography>} />
+            <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Konfirmasi Pembayaran Manual</Typography>} />
             <CardContent>
               <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
                 Konfirmasi pelunasan transaksi adopsi pohon untuk menerbitkan sertifikat secara otomatis:
               </Typography>
                 <form onSubmit={handleSimulateWebhook} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <TextField
-                    select
-                    size='small'
-                    fullWidth
-                    label='Provider Payment Gateway'
-                    value={webhookProvider}
-                    onChange={e => setWebhookProvider(e.target.value as any)}
-                  >
-                    <MenuItem value='midtrans'>Midtrans (QRIS / Virtual Account)</MenuItem>
-                    <MenuItem value='xendit'>Xendit (E-Wallet / Retail Outlet)</MenuItem>
-                  </TextField>
                   <TextField
                     size='small'
                     fullWidth
@@ -249,7 +237,7 @@ export default function SystemSettingsPage() {
                     disabled={simulating}
                     sx={{ bgcolor: '#176B4D', color: '#ffffff', fontWeight: 600 }}
                   >
-                    {simulating ? 'Memproses Webhook...' : 'Trigger Settlement Webhook'}
+                    {simulating ? 'Menyimpan...' : 'Konfirmasi Lunas'}
                   </Button>
                 </form>
               </CardContent>

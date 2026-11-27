@@ -16,18 +16,26 @@ Seluruh **16 halaman rute**, **Edge Auth Middleware (`src/middleware.ts`)**, **A
 
 ---
 
-## 2. Arsitektur Shell Vertikal & UX Pattern (PRD Bagian 2)
+## 2. Arsitektur Shell Vertikal, Sticky Layout & RBAC Dinamis (PRD Bagian 2)
 
-1. **Left Vertical Navigation ([VerticalMenu.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/vertical/VerticalMenu.tsx)):**
-   - Lebar desktop `260px` (collapsible menjadi mini rail `64px`).
-   - **Header Brand ([Logo.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/shared/Logo.tsx)):** Ikon Kanopi Hutan SVG (`#176B4D` & `#C8E66A`) + judul `Kanopi Kita` (`BACKOFFICE v2.0`).
-   - **6 Grup Navigasi Terstruktur:** *Dashboard Utama*, *Konservasi & Spasial*, *Adopsi & Transaksi*, *Operasional & Tim*, *Master Data & Dokumen*, serta *Pengaturan & Audit*.
-   - **Bottom User Profile Widget:** Menampilkan avatar, nama akun aktif, badge role (`SUPERADMIN` / `AREA_OWNER`), dan tombol *Quick Sign-Out*.
-2. **Top Navbar Interaktif ([NavbarContent.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/vertical/NavbarContent.tsx)):**
+1. **Sticky App-Shell Architecture ([VerticalLayout.tsx](file:///root/kanopi/kanopi-apps/frontend/src/@layouts/VerticalLayout.tsx)):**
+   - Menggunakan arsitektur *Fixed-Viewport App Shell* (`height: 100dvh; overflow: hidden`) di mana **Sidebar Vertikal** (`<Navigation />`) dan **Top Navbar** (`<Navbar />`) terkunci 100% *sticky* di tempatnya dan tidak pernah ikut tergulung (*scroll*) ke atas.
+   - Konten utama halaman dan footer berada di dalam kontainer scroll terdedikasi (`#kanopi-main-scroll` dengan `flex: 1 1 0%; overflow-y: auto`), yang otomatis kembali ke posisi atas (`scrollTo(0, 0)`) setiap kali berpindah rute URL.
+2. **Left Vertical Navigation & Dynamic Role Menu ([VerticalMenu.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/vertical/VerticalMenu.tsx) & [rbacConfig.ts](file:///root/kanopi/kanopi-apps/frontend/src/libs/rbacConfig.ts)):**
+   - Lebar desktop `260px` (collapsible menjadi mini rail `71px`).
+   - **Header Brand ([Logo.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/shared/Logo.tsx)):** Ikon Kanopi Hutan SVG (`#176B4D` & `#C8E66A`) + judul `Kanopi Kita`.
+   - **Menu & URL Adaptif per Role (`SUPERADMIN`, `AREA_OWNER`, `SURVEYOR`, `ADOPTER`):**
+     - **Super Admin (`SUPERADMIN`):** 16 rute lengkap (6 grup: *Ringkasan*, *Konservasi & Spasial*, *Adopsi & Transaksi*, *Operasional & Tim*, *Master Data & Dokumen*, *Pengaturan & Audit*).
+     - **Pengelola Kawasan (`AREA_OWNER`):** 10 rute fokus pengelolaan kawasan (*Dashboard Kawasan*, *Peta & Batas Kawasan*, *Inventaris Pohon Kawasan*, *Verifikasi Survei Lapangan*, *Jadwal Penugasan Tim*, *Triage Insiden Kawasan*, *Dokumen SK & Bukti Foto*, *Pantauan Adopsi Pohon*, *Sertifikat & Karbon*, *Kelola Akun*).
+     - **Surveyor Lapangan (`SURVEYOR`):** 8 rute fokus tugas lapangan (*Ringkasan Tugas*, *Jadwal Penugasan Saya*, *Submisi Survei Lapangan*, *Peta Kerja WebGIS*, *Data Pohon Lapangan*, *Lapor Insiden Pohon*, *Bukti Foto & Geotag EXIF*, *Kelola Akun*).
+     - **Adopter Pohon (`ADOPTER`):** 7 rute fokus portofolio adopsi (*Portofolio Adopsi Saya*, *Katalog & Order Adopsi*, *Sertifikat & Karbon Saya*, *Eksplorasi Peta Kawasan*, *Katalog Pohon Konservasi*, *Pantauan Kondisi Pohon*, *Kelola Akun*).
+   - **Bottom User Profile & Role Switcher Widget:** Menampilkan avatar, nama akun aktif, badge peran, tombol pindah peran instan (*1-Click Role Switcher*), dan *Quick Sign-Out*.
+   - **Route Access Guard ([RoleRouteGuard.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/shared/RoleRouteGuard.tsx)):** Memproteksi URL yang tidak diizinkan bagi peran aktif dan menyediakan tombol kembali ke dashboard atau beralih ke peran yang berwenang.
+3. **Top Navbar Interaktif ([NavbarContent.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/vertical/NavbarContent.tsx)):**
    - **Dynamic Breadcrumb** yang menyesuaikan judul modul dan sub-bagian halaman aktif.
-   - **Global Quick Search Dialog:** Pencarian instan pohon terdaftar (`KNP-MRG-001`..`005`), spesies, kawasan, maupun seluruh rute menu.
-   - **Status Layanan Aktif**, **Shortcut Pengaturan Mapbox (🔑)**, **Popover Notifikasi Operasional**, **Mode Switcher (Light / Dark / System)**, dan **Menu Profil Lengkap ([UserDropdown.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/shared/UserDropdown.tsx))**.
-3. **Vertical UX Patterns:**
+   - **Global Quick Search Dialog:** Pencarian instan pohon terdaftar (`KNP-MRG-001`..`005`), spesies, kawasan, serta daftar modul yang otomatis difilter sesuai hak akses peran aktif.
+   - **Interactive Role Switcher Pill (`Peran: ...`)**, **Shortcut Pengaturan Mapbox (🔑)**, **Popover Notifikasi Operasional**, **Mode Switcher (Light / Dark / System)**, dan **Menu Profil Lengkap ([UserDropdown.tsx](file:///root/kanopi/kanopi-apps/frontend/src/components/layout/shared/UserDropdown.tsx))**.
+4. **Vertical UX Patterns:**
    - **4-Step Vertical Stepper:** Digunakan pada modal verifikasi pohon di `/trees` (*Data Dasar $\rightarrow$ Validasi Koordinat Geospasial $\rightarrow$ Bukti Foto & Tag QR $\rightarrow$ Keputusan Kelayakan*).
    - **Vertical Activity Timeline:** Digunakan pada halaman `/settings/audit-log` untuk menampilkan kronologi aktivitas lintas peran.
 

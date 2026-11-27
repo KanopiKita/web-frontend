@@ -20,6 +20,7 @@ import DialogActions from '@mui/material/DialogActions'
 import TextField from '@mui/material/TextField'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
+import ToastAlert from '@/components/shared/ToastAlert'
 import { KanopiApi } from '@/libs/apiClient'
 
 interface UserItem {
@@ -44,6 +45,56 @@ export default function UsersPage() {
   const [newPassword, setNewPassword] = useState('Password123!')
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+
+  // Edit User State
+  const [openEditUser, setOpenEditUser] = useState(false)
+  const [editUserId, setEditUserId] = useState('')
+  const [editUserName, setEditUserName] = useState('')
+  const [editUserPhone, setEditUserPhone] = useState('')
+  const [editUserPassword, setEditUserPassword] = useState('')
+
+  const handleOpenEditUser = (user: UserItem) => {
+    setEditUserId(user.rawId)
+    setEditUserName(user.name)
+    setEditUserPhone('')
+    setEditUserPassword('')
+    setOpenEditUser(true)
+  }
+
+  const handleUpdateUserSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setFeedback(null)
+    try {
+      await KanopiApi.updateUser(editUserId, {
+        name: editUserName.trim() || undefined,
+        phone: editUserPhone.trim() || undefined,
+        password: editUserPassword.trim() || undefined
+      })
+      setOpenEditUser(false)
+      setFeedback({ type: 'success', message: `Data akun "${editUserName}" berhasil diperbarui!` })
+      await fetchUsers()
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Gagal memperbarui pengguna.' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleExportCsv = () => {
+    const headers = ['ID,Nama,Email,Role,Organisasi,Status Verifikasi,Tanggal Bergabung']
+    const rows = users.map(u =>
+      `"${u.id}","${u.name}","${u.email}","${u.role}","${u.organization}","${u.verificationStatus}","${u.joinedDate}"`
+    )
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n')
+    const encodedUri = encodeURI(csvContent)
+    const link = document.createElement('a')
+    link.setAttribute('href', encodedUri)
+    link.setAttribute('download', 'daftar-pengguna-kanopi-kita.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
 
   const fetchUsers = async () => {
     setLoading(true)
@@ -151,21 +202,32 @@ export default function UsersPage() {
             Verifikasi akun pemilik kawasan (Area Owner), penugasan surveyor lapangan, dan pengelolaan hak akses (*RBAC*).
           </Typography>
         </Box>
-        <Button
-          variant='contained'
-          startIcon={<i className='ri-user-add-line' />}
-          onClick={() => setOpenInvite(true)}
-          sx={{ bgcolor: '#176B4D', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
-        >
-          Undang Pengguna Baru
-        </Button>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Button
+            variant='outlined'
+            startIcon={<i className='ri-download-2-line' />}
+            onClick={handleExportCsv}
+            sx={{ borderColor: '#176B4D', color: '#176B4D', textTransform: 'none', fontWeight: 600 }}
+          >
+            Ekspor Data (CSV)
+          </Button>
+          <Button
+            variant='contained'
+            startIcon={<i className='ri-user-add-line' />}
+            onClick={() => setOpenInvite(true)}
+            sx={{ bgcolor: '#176B4D', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
+          >
+            Undang Pengguna Baru
+          </Button>
+        </Box>
       </Box>
 
-      {feedback && (
-        <Alert severity={feedback.type} onClose={() => setFeedback(null)} sx={{ borderRadius: '12px' }}>
-          {feedback.message}
-        </Alert>
-      )}
+      <ToastAlert
+        open={Boolean(feedback)}
+        message={feedback?.message || ''}
+        severity={feedback?.type || 'info'}
+        onClose={() => setFeedback(null)}
+      />
 
       <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
         <CardHeader
@@ -230,14 +292,24 @@ export default function UsersPage() {
                         )}
                       </TableCell>
                       <TableCell align='right'>
-                        <Button
-                          variant='outlined'
-                          size='small'
-                          onClick={() => setSelectedUser(u)}
-                          sx={{ borderColor: '#176B4D', color: '#176B4D', textTransform: 'none', fontWeight: 600 }}
-                        >
-                          Kelola Izin
-                        </Button>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                          <Button
+                            variant='outlined'
+                            size='small'
+                            onClick={() => handleOpenEditUser(u)}
+                            sx={{ borderColor: '#21865B', color: '#21865B', textTransform: 'none', fontWeight: 600 }}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant='outlined'
+                            size='small'
+                            onClick={() => setSelectedUser(u)}
+                            sx={{ borderColor: '#176B4D', color: '#176B4D', textTransform: 'none', fontWeight: 600 }}
+                          >
+                            Kelola Izin
+                          </Button>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   )
@@ -350,6 +422,54 @@ export default function UsersPage() {
             Setujui Verifikasi (VERIFIED)
           </Button>
         </DialogActions>
+      </Dialog>
+      {/* Modal Edit Data Pengguna & Reset Password */}
+      <Dialog open={openEditUser} onClose={() => setOpenEditUser(false)} maxWidth='sm' fullWidth>
+        <form onSubmit={handleUpdateUserSubmit}>
+          <DialogTitle sx={{ fontWeight: 700, color: 'text.primary' }}>
+            Edit Profil & Kredensial Pengguna
+          </DialogTitle>
+          <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+              Perbarui identitas staf atau setel kata sandi baru jika pengguna lupa sandi akunnya.
+            </Typography>
+            <TextField
+              fullWidth
+              label='Nama Lengkap Pengguna *'
+              value={editUserName}
+              onChange={e => setEditUserName(e.target.value)}
+              required
+            />
+            <TextField
+              fullWidth
+              label='Nomor Telepon / WhatsApp'
+              placeholder='+6281234567890'
+              value={editUserPhone}
+              onChange={e => setEditUserPhone(e.target.value)}
+            />
+            <TextField
+              fullWidth
+              label='Setel Password Baru (Kosongkan jika tidak ingin diubah)'
+              type='password'
+              placeholder='Minimal 8 karakter'
+              value={editUserPassword}
+              onChange={e => setEditUserPassword(e.target.value)}
+            />
+          </DialogContent>
+          <DialogActions sx={{ p: 3, gap: 1 }}>
+            <Button onClick={() => setOpenEditUser(false)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
+              Batal
+            </Button>
+            <Button
+              type='submit'
+              variant='contained'
+              disabled={submitting}
+              sx={{ bgcolor: '#176B4D', color: '#fff', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
+            >
+              {submitting ? 'Menyimpan...' : 'Perbarui Akun'}
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
     </Box>
   )

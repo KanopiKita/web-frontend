@@ -1,12 +1,12 @@
 'use client'
 
 // React Imports
+import { useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 
 // MUI Imports
 import Zoom from '@mui/material/Zoom'
 import { styled } from '@mui/material/styles'
-import useScrollTrigger from '@mui/material/useScrollTrigger'
 
 interface ScrollToTopProps {
   className?: string
@@ -23,24 +23,36 @@ const ScrollToTopStyled = styled('div')(({ theme }) => ({
 const ScrollToTop = (props: ScrollToTopProps) => {
   // Props
   const { children, className } = props
+  const [visible, setVisible] = useState(false)
 
-  // Hooks
-  // init trigger
-  const trigger = useScrollTrigger({
-    threshold: 400,
-    disableHysteresis: true
-  })
+  useEffect(() => {
+    const scrollEl = document.getElementById('kanopi-main-scroll')
+    const handleScroll = () => {
+      const top = scrollEl ? scrollEl.scrollTop : window.scrollY
+      setVisible(top > 350)
+    }
+
+    if (scrollEl) {
+      scrollEl.addEventListener('scroll', handleScroll, { passive: true })
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      if (scrollEl) scrollEl.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
 
   const handleClick = () => {
-    const anchor = document.querySelector('body')
-
-    if (anchor) {
-      anchor.scrollIntoView({ behavior: 'smooth' })
+    const scrollEl = document.getElementById('kanopi-main-scroll')
+    if (scrollEl) {
+      scrollEl.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
 
   return (
-    <Zoom in={trigger}>
+    <Zoom in={visible}>
       <ScrollToTopStyled className={className} onClick={handleClick} role='presentation'>
         {children}
       </ScrollToTopStyled>

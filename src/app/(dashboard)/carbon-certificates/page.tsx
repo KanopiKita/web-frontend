@@ -22,6 +22,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import Divider from '@mui/material/Divider'
 import CircularProgress from '@mui/material/CircularProgress'
+import CertificateQr from '@/components/CertificateQr'
 import { KanopiApi } from '@/libs/apiClient'
 
 interface CertificateRow {
@@ -38,7 +39,7 @@ interface CertificateRow {
 export default function CarbonCertificatesPage() {
   const [certs, setCerts] = useState<CertificateRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [verifyInput, setVerifyInput] = useState('CERT-KNP-2026-0001')
+  const [verifyInput, setVerifyInput] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [verifyResult, setVerifyResult] = useState<any>(null)
   const [verifyError, setVerifyError] = useState<string | null>(null)
@@ -48,25 +49,15 @@ export default function CarbonCertificatesPage() {
     const loadCertificatesFromBackend = async () => {
       setLoading(true)
       try {
-        const verified: any = await KanopiApi.verifyCertificateToken('CERT-KNP-2026-0001').catch(() => null)
-        if (verified && verified.certificate_no) {
-          setCerts([
-            {
-              id: verified.certificate_no,
-              recipient: verified.adopter_name || 'Siti Lestari (Adopter)',
-              treeCode: verified.tree_code || 'KNP-MRG-004',
-              species: verified.species || 'Mahoni (Swietenia mahagoni)',
-              area: verified.area || 'Kawasan Restorasi Mangrove Muara Gembong',
-              carbonOffset: '0.28 Ton CO₂e/tahun',
-              issuedDate: verified.issued_at
-                ? new Date(verified.issued_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-                : '17 Nov 2026',
-              status: 'ISSUED'
-            }
-          ])
-        }
+        const records = await KanopiApi.getCertificates()
+        setCerts(records.map(cert => ({
+          id: cert.certificate_no, recipient: cert.adopter_name, treeCode: cert.tree_code,
+          species: cert.species, area: cert.area,
+          carbonOffset: cert.carbon_co2e_tonnes == null ? 'Belum tersedia' : `${cert.carbon_co2e_tonnes} Ton CO₂e`,
+          issuedDate: new Date(cert.issued_at).toLocaleDateString('id-ID'), status: cert.status,
+        })))
       } catch (err) {
-        console.error('Error loading certificate from backend:', err)
+        setVerifyError(err instanceof Error ? err.message : 'Gagal memuat sertifikat.')
       } finally {
         setLoading(false)
       }
@@ -83,6 +74,7 @@ export default function CarbonCertificatesPage() {
     setVerifyError(null)
     try {
       const res = await KanopiApi.verifyCertificateToken(verifyInput.trim())
+      if (!(res as any)?.valid) throw new Error('Sertifikat tidak aktif atau telah dicabut.')
       setVerifyResult(res)
     } catch (err: any) {
       setVerifyError(err?.message || 'Sertifikat tidak ditemukan atau token tidak valid.')
@@ -99,7 +91,7 @@ export default function CarbonCertificatesPage() {
             Sertifikat Adopsi Digital & Metodologi Karbon
           </Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Verifikasi keaslian sertifikat adopsi pohon, pratinjau cetak sertifikat PDF, dan kalkulasi serapan biomassa karbon.
+            Verifikasi keaslian dan cetak sertifikat adopsi pohon yang tersimpan.
           </Typography>
         </Box>
       </Box>
@@ -108,13 +100,13 @@ export default function CarbonCertificatesPage() {
       <Grid container spacing={5} sx={{ width: '100%', m: 0 }}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', height: '100%' }}>
-            <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Metodologi Allometrik Biomassa Aktif</Typography>} />
+            <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Ketersediaan Estimasi Karbon</Typography>} />
             <CardContent>
               <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>
-                Kalkulasi serapan karbon menggunakan persamaan allometrik spesifik ekosistem Mangrove & Hutan Tropis Lembap berdasarkan variabel DBH (Diameter at Breast Height) dan berat jenis kayu spesies.
+                Estimasi karbon belum tersedia karena data pengukuran DBH, tinggi, dan berat jenis kayu belum tersimpan. Sertifikat ini mengonfirmasi adopsi pohon; belum menyatakan kredit atau serapan karbon terverifikasi.
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-                <Chip label='Formula: Chave et al. (Tropical Moist & Mangrove)' sx={{ bgcolor: '#E7F3EC', color: '#176B4D', fontWeight: 600 }} />
+                <Chip label='Data pengukuran belum tersedia' sx={{ bgcolor: '#E7F3EC', color: '#176B4D', fontWeight: 600 }} />
                 <Chip label='Verifikasi Sertifikat Digital Aktif' sx={{ bgcolor: '#E8F2FA', color: '#3478C0', fontWeight: 600 }} />
               </Box>
             </CardContent>
@@ -190,6 +182,8 @@ export default function CarbonCertificatesPage() {
                     <Typography variant='body2' sx={{ color: 'text.secondary' }}>Memuat sertifikat dari backend...</Typography>
                   </TableCell>
                 </TableRow>
+              ) : certs.length === 0 ? (
+                <TableRow><TableCell colSpan={6}>Belum ada sertifikat tersimpan.</TableCell></TableRow>
               ) : (
                 certs.map(c => (
                   <TableRow key={c.id} hover>
@@ -209,7 +203,11 @@ export default function CarbonCertificatesPage() {
                           startIcon={<i className='ri-shield-check-line' />}
                           onClick={() => {
                             setVerifyInput(c.id)
-                            KanopiApi.verifyCertificateToken(c.id).then(setVerifyResult).catch(() => {})
+                            setVerifyError(null)
+                            KanopiApi.verifyCertificateToken(c.id).then(result => {
+                              if (!(result as any)?.valid) throw new Error('Sertifikat tidak aktif.')
+                              setVerifyResult(result)
+                            }).catch(err => { setVerifyResult(null); setVerifyError(err.message) })
                           }}
                           sx={{ borderColor: '#176B4D', color: '#176B4D', fontWeight: 600 }}
                         >
@@ -219,6 +217,7 @@ export default function CarbonCertificatesPage() {
                           variant='contained'
                           size='small'
                           startIcon={<i className='ri-file-pdf-2-line' />}
+                          disabled={c.status !== 'issued'}
                           onClick={() => setPreviewCert(c)}
                           sx={{ bgcolor: '#176B4D', color: '#ffffff', fontWeight: 600 }}
                         >
@@ -236,7 +235,8 @@ export default function CarbonCertificatesPage() {
 
       {/* Modal Pratinjau & Cetak Sertifikat Digital (PRD Modul 3) */}
       <Dialog open={Boolean(previewCert)} onClose={() => setPreviewCert(null)} maxWidth='md' fullWidth>
-        <DialogContent sx={{ p: 4 }}>
+        <DialogContent id='certificate-print' sx={{ p: 4 }}>
+          <style>{`@media print { body * { visibility: hidden; } #certificate-print, #certificate-print * { visibility: visible; } #certificate-print { position: fixed; inset: 0; overflow: visible; background: white; } }`}</style>
           {previewCert && (
             <Box
               sx={{
@@ -249,14 +249,14 @@ export default function CarbonCertificatesPage() {
               }}
             >
               <Chip
-                label='SERTIFIKAT ADOPSI POHON & KONTRIBUSI KARBON TERVERIFIKASI'
+                label='SERTIFIKAT ADOPSI POHON'
                 sx={{ bgcolor: '#E7F3EC', color: '#176B4D', fontWeight: 800, mb: 2, letterSpacing: '0.06em' }}
               />
               <Typography variant='h4' sx={{ fontWeight: 800, color: 'text.primary', mb: 0.5 }}>
                 KANOPI KITA INDONESIA
               </Typography>
               <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 3 }}>
-                Nomor Seri Kriptografis: <strong>{previewCert.id}</strong> • Tanggal Terbit: {previewCert.issuedDate}
+                Nomor Sertifikat: <strong>{previewCert.id}</strong> • Tanggal Terbit: {previewCert.issuedDate}
               </Typography>
 
               <Typography variant='body2' sx={{ color: 'text.secondary' }}>Diberikan dengan hormat kepada:</Typography>
@@ -279,13 +279,13 @@ export default function CarbonCertificatesPage() {
                 <Grid size={{ xs: 6 }}>
                   <Typography variant='caption' sx={{ color: 'text.secondary' }}>Estimasi Serapan Biomassa:</Typography>
                   <Typography variant='body2' sx={{ fontWeight: 700, color: '#21865B' }}>
-                    {previewCert.carbonOffset} (Chave et al.)
+                    {previewCert.carbonOffset}
                   </Typography>
                 </Grid>
                 <Grid size={{ xs: 12 }}>
                   <Typography variant='caption' sx={{ color: 'text.secondary' }}>Lokasi Kawasan Konservasi:</Typography>
                   <Typography variant='body2' sx={{ fontWeight: 700, color: 'text.primary' }}>
-                    {previewCert.area} (Koordinat GPS: -5.9746, 107.0231)
+                    {previewCert.area}
                   </Typography>
                 </Grid>
               </Grid>
@@ -294,14 +294,14 @@ export default function CarbonCertificatesPage() {
                 <Box sx={{ textAlign: 'left' }}>
                   <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block' }}>Pengelola Kawasan Resmi:</Typography>
                   <Typography variant='body2' sx={{ fontWeight: 700, color: 'text.primary', mt: 1 }}>
-                    Yayasan Kanopi Kita Indonesia
+                    Kanopi Kita
                   </Typography>
                   <Typography variant='caption' sx={{ color: '#176B4D', fontWeight: 600 }}>
-                    ✓ Tanda Tangan Digital Terverifikasi SHA-256
+                    Verifikasi keaslian menggunakan nomor sertifikat
                   </Typography>
                 </Box>
 
-                {/* Simulated QR Verification Box */}
+                {/* QR encodes the actual certificate number accepted by the verifier. */}
                 <Box
                   sx={{
                     p: 1.5,
@@ -313,7 +313,7 @@ export default function CarbonCertificatesPage() {
                     gap: 1.5
                   }}
                 >
-                  <i className='ri-qr-code-line' style={{ fontSize: '2.4rem', color: '#176B4D' }} />
+                  <CertificateQr value={previewCert.id} />
                   <Box sx={{ textAlign: 'left' }}>
                     <Typography variant='caption' sx={{ fontWeight: 800, color: 'text.primary', display: 'block' }}>
                       SCAN VERIFIKASI RESMI

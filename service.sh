@@ -11,16 +11,19 @@ cd "$FRONTEND_DIR" || exit 1
 
 case "$1" in
   start)
-    if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-      echo "Frontend service is already running on port $PORT (PID: $(cat "$PID_FILE"))"
+    CURRENT_PID=$(fuser $PORT/tcp 2>/dev/null | tr -d ' ')
+    if [ -n "$CURRENT_PID" ]; then
+      echo "$CURRENT_PID" > "$PID_FILE"
+      echo "Frontend service is already running on port $PORT (PID: $CURRENT_PID)"
       exit 0
     fi
     echo "Starting Kanopi Kita Frontend service on port $PORT..."
-    nohup npx next start -p $PORT -H 0.0.0.0 > "$LOG_FILE" 2>&1 &
-    echo $! > "$PID_FILE"
+    nohup ./node_modules/.bin/next start -p $PORT -H 0.0.0.0 > "$LOG_FILE" 2>&1 &
     sleep 3
-    if kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-      echo "Frontend service started successfully on http://0.0.0.0:$PORT (PID: $(cat "$PID_FILE"))"
+    CURRENT_PID=$(fuser $PORT/tcp 2>/dev/null | tr -d ' ')
+    if [ -n "$CURRENT_PID" ]; then
+      echo "$CURRENT_PID" > "$PID_FILE"
+      echo "Frontend service started successfully on http://0.0.0.0:$PORT (PID: $CURRENT_PID)"
     else
       echo "Failed to start frontend service. Check logs at $LOG_FILE"
       exit 1
@@ -28,23 +31,19 @@ case "$1" in
     ;;
 
   stop)
-    if [ -f "$PID_FILE" ]; then
-      PID=$(cat "$PID_FILE")
-      echo "Stopping Frontend service (PID: $PID)..."
-      kill "$PID" 2>/dev/null
-      # Also kill any node next processes on port 3001
-      pkill -f "next.*$PORT" 2>/dev/null
-      rm -f "$PID_FILE"
-      echo "Frontend service stopped."
-    else
-      pkill -f "next.*$PORT" 2>/dev/null
-      echo "No PID file found. Terminated any running processes on port $PORT."
-    fi
+    echo "Stopping Frontend service on port $PORT..."
+    fuser -k $PORT/tcp 2>/dev/null
+    pkill -f "next.*$PORT" 2>/dev/null
+    pkill -f "next-server" 2>/dev/null
+    rm -f "$PID_FILE"
+    echo "Frontend service stopped."
     ;;
 
   status)
-    if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-      echo "Frontend service is RUNNING on port $PORT (PID: $(cat "$PID_FILE"))"
+    CURRENT_PID=$(fuser $PORT/tcp 2>/dev/null | tr -d ' ')
+    if [ -n "$CURRENT_PID" ]; then
+      echo "$CURRENT_PID" > "$PID_FILE"
+      echo "Frontend service is RUNNING on port $PORT (PID: $CURRENT_PID)"
     else
       echo "Frontend service is STOPPED."
     fi

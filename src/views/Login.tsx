@@ -29,6 +29,7 @@ import type { Mode } from '@core/types'
 import Link from '@components/Link'
 import Logo from '@components/layout/shared/Logo'
 import { KanopiApi, setAuthCookie } from '@/libs/apiClient'
+import { broadcastRoleChange, normalizeRoleCode } from '@/libs/rbacConfig'
 
 // Config Imports
 import themeConfig from '@configs/themeConfig'
@@ -39,10 +40,9 @@ import { useSettings } from '@core/hooks/useSettings'
 
 const LoginV2 = ({ mode }: { mode: Mode }) => {
   // States
-  const [email, setEmail] = useState('admin@kanopikita.id')
-  const [password, setPassword] = useState('Password123!')
+  const [email, setEmail] = useState(process.env.NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCH === 'true' ? 'admin@kanopikita.id' : '')
+  const [password, setPassword] = useState(process.env.NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCH === 'true' ? 'Password123!' : '')
   const [isPasswordShown, setIsPasswordShown] = useState(false)
-  const [selectedRole, setSelectedRole] = useState<'admin' | 'area_owner' | 'surveyor'>('admin')
   const [rememberMe, setRememberMe] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -70,21 +70,6 @@ const LoginV2 = ({ mode }: { mode: Mode }) => {
 
   const handleClickShowPassword = () => setIsPasswordShown(show => !show)
 
-  const handleRolePreset = (role: 'admin' | 'area_owner' | 'surveyor') => {
-    setSelectedRole(role)
-    setError(null)
-    if (role === 'admin') {
-      setEmail('admin@kanopikita.id')
-      setPassword('Password123!')
-    } else if (role === 'area_owner') {
-      setEmail('owner@kanopikita.id')
-      setPassword('Password123!')
-    } else {
-      setEmail('surveyor@kanopikita.id')
-      setPassword('Password123!')
-    }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -96,6 +81,12 @@ const LoginV2 = ({ mode }: { mode: Mode }) => {
         localStorage.setItem('refresh_token', res.refresh_token)
         localStorage.setItem('user', JSON.stringify(res.user))
         setAuthCookie(res.access_token)
+        broadcastRoleChange({
+          id: res.user?.id,
+          name: res.user?.name || 'Pengguna Kanopi',
+          email: res.user?.email || email,
+          role: normalizeRoleCode(res.user?.role)
+        })
       }
       const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
       const redirectTo = params?.get('redirect') || '/dashboard'
@@ -145,51 +136,12 @@ const LoginV2 = ({ mode }: { mode: Mode }) => {
         <div className='flex flex-col gap-5 is-full sm:is-auto md:is-full sm:max-is-[420px] md:max-is-[unset] mbs-14 sm:mbs-16 md:mbs-0'>
           <div>
             <Typography variant='h4' sx={{ fontWeight: 700, color: '#17251E' }}>
-              Selamat Datang! 👋🏻
+              Portal Administrator 👋🏻
             </Typography>
             <Typography className='mbs-1' sx={{ color: '#66756D' }}>
-              Masuk ke akun Backoffice {themeConfig.templateName} untuk mulai bertugas.
+              Masuk ke akun Backoffice Administrator {themeConfig.templateName} untuk mengelola sistem.
             </Typography>
           </div>
-
-          {/* Quick Role Selection Helper */}
-          <Box sx={{ bgcolor: '#F7F9F7', p: 2, borderRadius: '12px', border: '1px solid #DFE7E0' }}>
-            <Typography variant='caption' sx={{ color: '#66756D', fontWeight: 600, display: 'block', mb: 1 }}>
-              PILIH PERAN CEPAT (PRESET DEMO):
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <Chip
-                label='Admin'
-                size='small'
-                clickable
-                color={selectedRole === 'admin' ? 'primary' : 'default'}
-                variant={selectedRole === 'admin' ? 'filled' : 'outlined'}
-                onClick={() => handleRolePreset('admin')}
-                icon={<i className='ri-shield-user-line' />}
-                sx={{ fontWeight: 600 }}
-              />
-              <Chip
-                label='Area Owner'
-                size='small'
-                clickable
-                color={selectedRole === 'area_owner' ? 'primary' : 'default'}
-                variant={selectedRole === 'area_owner' ? 'filled' : 'outlined'}
-                onClick={() => handleRolePreset('area_owner')}
-                icon={<i className='ri-community-line' />}
-                sx={{ fontWeight: 600 }}
-              />
-              <Chip
-                label='Surveyor'
-                size='small'
-                clickable
-                color={selectedRole === 'surveyor' ? 'primary' : 'default'}
-                variant={selectedRole === 'surveyor' ? 'filled' : 'outlined'}
-                onClick={() => handleRolePreset('surveyor')}
-                icon={<i className='ri-compass-3-line' />}
-                sx={{ fontWeight: 600 }}
-              />
-            </Box>
-          </Box>
 
           <form noValidate autoComplete='off' onSubmit={handleSubmit} className='flex flex-col gap-4'>
             {error && (
@@ -270,7 +222,7 @@ const LoginV2 = ({ mode }: { mode: Mode }) => {
                 '&:hover': { bgcolor: '#104D39' }
               }}
             >
-              {loading ? 'Memproses Masuk...' : 'Masuk ke Dashboard'}
+              {loading ? 'Memproses Masuk...' : 'Masuk sebagai Administrator'}
             </Button>
 
             <div className='flex justify-center items-center flex-wrap gap-1.5 mbs-2'>

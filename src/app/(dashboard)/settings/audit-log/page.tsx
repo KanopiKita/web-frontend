@@ -18,6 +18,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import CircularProgress from '@mui/material/CircularProgress'
+import Alert from '@mui/material/Alert'
 import { KanopiApi } from '@/libs/apiClient'
 
 interface AuditEventItem {
@@ -32,6 +33,7 @@ interface AuditEventItem {
 }
 
 export default function AuditLogPage() {
+  const [error, setError] = useState<string | null>(null)
   const [events, setEvents] = useState<AuditEventItem[]>([])
   const [loading, setLoading] = useState(true)
   const [moduleFilter, setModuleFilter] = useState('ALL')
@@ -40,85 +42,10 @@ export default function AuditLogPage() {
     const loadAuditTrail = async () => {
       setLoading(true)
       try {
-        const [areas, trees, queue, incidents] = await Promise.all([
-          KanopiApi.getAdminAreas().catch(() => []),
-          KanopiApi.getPublicTrees().catch(() => []),
-          KanopiApi.getReviewQueue().catch(() => []),
-          KanopiApi.getAdminIncidents().catch(() => [])
-        ])
-
-        const logItems: AuditEventItem[] = [
-          {
-            id: 'AUD-2026-0001',
-            timestamp: '17 Nov 2026, 08:50 WIB',
-            actor: 'Siti Lestari (Adopter)',
-            role: 'ADOPTER',
-            module: 'COMMERCE',
-            action: 'Pelunasan OrderORD-KNP-2026-0001 & Penerbitan Sertifikat CERT-KNP-2026-0001',
-            target: 'Pohon KNP-MRG-004 (Mahoni)',
-            status: 'SUCCESS'
-          }
-        ]
-
-        if (Array.isArray(queue)) {
-          queue.forEach((q: any, idx: number) => {
-            logItems.push({
-              id: `AUD-SUB-0${idx + 1}`,
-              timestamp: '17 Nov 2026, 08:35 WIB',
-              actor: q.author?.name || 'Budi Field Surveyor',
-              role: 'SURVEYOR',
-              module: 'SURVEY_SYNC',
-              action: `Sinkronisasi Batch Offline (${q.payload?.batch_code || 'BATCH-MRG'}) — ${q.taskType}`,
-              target: q.assignment?.area?.name || 'Muara Gembong',
-              status: 'SUCCESS'
-            })
-          })
-        }
-
-        if (Array.isArray(incidents)) {
-          incidents.forEach((inc: any, idx: number) => {
-            logItems.push({
-              id: `AUD-INC-0${idx + 1}`,
-              timestamp: '17 Nov 2026, 08:20 WIB',
-              actor: inc.reporter?.name || 'Budi Field Surveyor',
-              role: (inc.source || 'SURVEYOR').toUpperCase(),
-              module: 'INCIDENT',
-              action: `Laporan Insiden (${inc.severity.toUpperCase()}): ${inc.description}`,
-              target: `Pohon ${inc.tree?.treeCode || 'KNP-MRG-003'}`,
-              status: inc.severity === 'high' ? 'CRITICAL' : 'WARNING'
-            })
-          })
-        }
-
-        if (Array.isArray(areas) && areas.length > 0) {
-          logItems.push({
-            id: 'AUD-AREA-01',
-            timestamp: '16 Nov 2026, 21:41 WIB',
-            actor: 'Super Admin Kanopi',
-            role: 'SUPERADMIN',
-            module: 'SPATIAL_GIS',
-            action: 'Validasi SK Menteri & Publikasi Batas Wilayah Kawasan',
-            target: areas[0].name,
-            status: 'SUCCESS'
-          })
-        }
-
-        if (Array.isArray(trees) && trees.length > 0) {
-          logItems.push({
-            id: 'AUD-TREE-01',
-            timestamp: '16 Nov 2026, 21:40 WIB',
-            actor: 'Super Admin Kanopi',
-            role: 'SUPERADMIN',
-            module: 'REGISTRY',
-            action: `Verifikasi & Publikasi ${trees.length} Pohon Katalog Adopsi`,
-            target: 'KNP-MRG-001 s/d KNP-MRG-005',
-            status: 'SUCCESS'
-          })
-        }
-
-        setEvents(logItems)
+        const records = await KanopiApi.getAuditLog()
+        setEvents(records.map(event => ({ ...event, timestamp: new Date(event.timestamp).toLocaleString('id-ID') })))
       } catch (err) {
-        console.error('Error loading audit trail:', err)
+        setError(err instanceof Error ? err.message : 'Gagal memuat audit.')
       } finally {
         setLoading(false)
       }
@@ -145,13 +72,15 @@ export default function AuditLogPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: '100%' }}>
+      {error && <Alert severity='error'>{error}</Alert>}
+      {!loading && !error && events.length === 0 && <Alert severity='info'>Belum ada rekaman audit tersimpan.</Alert>}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
         <Box sx={{ flex: '1 1 320px' }}>
           <Typography variant='h5' sx={{ fontWeight: 700, color: 'text.primary' }}>
             Log Audit & Riwayat Aktivitas Operasional
           </Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Rekam jejak aktivitas pengguna, pengiriman survei lapangan, publikasi kawasan, dan transaksi adopsi pohon.
+            Rekaman keputusan review, triage insiden, dan konfirmasi pembayaran yang tersimpan. Aktivitas lama tanpa rekaman audit tidak ditampilkan.
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 2 }}>

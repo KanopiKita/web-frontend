@@ -23,6 +23,7 @@ import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
+import { useActiveRole } from '@/libs/rbacConfig'
 import { KanopiApi } from '@/libs/apiClient'
 
 interface TransactionRow {
@@ -35,28 +36,15 @@ interface TransactionRow {
   amount: string
   gateway: string
   date: string
-  status: 'PAID' | 'PENDING'
+  status: 'PAID' | 'PENDING' | 'CANCELLED' | 'EXPIRED'
   certId: string
 }
 
 export default function AdoptionsPage() {
+  const { role } = useActiveRole()
   const [packages, setPackages] = useState<any[]>([])
   const [eligibleTrees, setEligibleTrees] = useState<any[]>([])
-  const [transactions, setTransactions] = useState<TransactionRow[]>([
-    {
-      orderId: 'ORD-KNP-2026-0001',
-      adopterName: 'Siti Lestari (Adopter)',
-      adopterType: 'INDIVIDUAL',
-      package: 'Paket Tunas Harapan (1 Pohon)',
-      treeCode: 'KNP-MRG-004 (Mahoni)',
-      area: 'Kawasan Restorasi Mangrove Muara Gembong',
-      amount: 'Rp 50.000',
-      gateway: 'Midtrans QRIS Gopay',
-      date: '17 Nov 2026, 08:25',
-      status: 'PAID',
-      certId: 'CERT-KNP-2026-0001'
-    }
-  ])
+  const [transactions, setTransactions] = useState<TransactionRow[]>([])
   const [loading, setLoading] = useState(true)
   const [openCreateOrder, setOpenCreateOrder] = useState(false)
   const [selectedTreeId, setSelectedTreeId] = useState('')
@@ -67,11 +55,20 @@ export default function AdoptionsPage() {
   const fetchAdoptionData = async () => {
     setLoading(true)
     try {
-      const [pkgs, trees] = await Promise.all([
-        KanopiApi.getAdoptionPackages().catch(() => []),
-        KanopiApi.getPublicTrees().catch(() => [])
+      const [pkgs, trees, orders] = await Promise.all([
+        KanopiApi.getAdoptionPackages(),
+        KanopiApi.getPublicTrees(),
+        KanopiApi.getOrders()
       ])
 
+      setTransactions(orders.map(order => ({
+        orderId: order.orderNo, adopterName: order.payer?.name || '—',
+        adopterType: order.orgId ? 'ORGANIZATION' : 'INDIVIDUAL',
+        package: order.package?.name || '—', treeCode: order.tree?.treeCode || '—',
+        area: order.tree?.area?.name || '—', amount: `${order.currency} ${Number(order.amount).toLocaleString('id-ID')}`,
+        gateway: '—', date: new Date(order.createdAt).toLocaleString('id-ID'), status: order.status,
+        certId: order.adoption?.certificates?.find((cert: any) => cert.status === 'issued')?.certificateNo || '-',
+      })))
       if (Array.isArray(pkgs) && pkgs.length > 0) {
         setPackages(pkgs)
         setSelectedPackageId(pkgs[0].id)
@@ -83,7 +80,7 @@ export default function AdoptionsPage() {
         if (avail[0]?.id) setSelectedTreeId(avail[0].id)
       }
     } catch (err) {
-      console.error('Error fetching adoption data:', err)
+      setFeedback({ type: 'error', message: err instanceof Error ? err.message : 'Gagal memuat transaksi.' })
     } finally {
       setLoading(false)
     }
@@ -101,31 +98,12 @@ export default function AdoptionsPage() {
     try {
       const order: any = await KanopiApi.createAdoptionOrder({
         tree_id: selectedTreeId,
-        package_id: selectedPackageId,
-        org_id: '00000000-0000-0000-0000-000000000001'
+        package_id: selectedPackageId
       })
-      const treeObj = eligibleTrees.find(t => t.id === selectedTreeId)
-      const pkgObj = packages.find(p => p.id === selectedPackageId)
-
-      const newRow: TransactionRow = {
-        orderId: order.orderNo || `ORD-${Date.now()}`,
-        adopterName: 'Super Admin Kanopi (Order Backoffice)',
-        adopterType: 'ORGANIZATION',
-        package: pkgObj?.name || 'Paket Tunas Harapan',
-        treeCode: `${treeObj?.treeCode || 'KNP-MRG'} (${treeObj?.species?.localName || 'Mangrove'})`,
-        area: 'Kawasan Restorasi Mangrove Muara Gembong',
-        amount: `Rp ${Number(pkgObj?.amount || 50000).toLocaleString('id-ID')}`,
-        gateway: 'Midtrans Virtual Account',
-        date: 'Baru saja',
-        status: 'PENDING',
-        certId: '-'
-      }
-
-      setTransactions(prev => [newRow, ...prev])
       setOpenCreateOrder(false)
       setFeedback({
         type: 'success',
-        message: `Order adopsi ${newRow.orderId} berhasil dibuat di Backend (Status: RESERVED 30 Menit). Klik "Rekonsiliasi Bayar" untuk melunasi.`
+        message: `Order adopsi ${order.orderNo} berhasil dibuat di Backend (Status: RESERVED 30 Menit). Klik "Rekonsiliasi Bayar" untuk melunasi.`
       })
       await fetchAdoptionData()
     } catch (err: any) {
@@ -138,17 +116,11 @@ export default function AdoptionsPage() {
   const handleReconcileOrder = async (orderId: string) => {
     setSubmitting(true)
     try {
-      await KanopiApi.simulatePaymentWebhook('midtrans', orderId)
-      setTransactions(prev =>
-        prev.map(t =>
-          t.orderId === orderId
-            ? { ...t, status: 'PAID', certId: `CERT-${orderId.replace('ORD-', '')}` }
-            : t
-        )
-      )
+      await KanopiApi.reconcilePayment(orderId)
+      await fetchAdoptionData()
       setFeedback({
         type: 'success',
-        message: `Order ${orderId} telah direkonsiliasi LUNAS (PAID) via Webhook Midtrans & Sertifikat diterbitkan!`
+        message: `Order ${orderId} telah direkonsiliasi LUNAS (PAID) secara manual & sertifikat diterbitkan!`
       })
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Gagal merekonsiliasi pembayaran.' })

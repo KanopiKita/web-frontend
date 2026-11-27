@@ -28,17 +28,23 @@ const VerticalLayout = (props: VerticalLayoutProps) => {
 
   return (
     <div
-      className={classnames(verticalLayoutClasses.root, 'flex flex-auto items-start')}
-      style={{ minHeight: '100dvh', width: '100%' }}
+      className={classnames(verticalLayoutClasses.root, 'flex flex-auto')}
+      style={{ height: '100dvh', maxHeight: '100dvh', width: '100%', overflow: 'hidden' }}
     >
       {navigation || null}
       <StyledContentWrapper
         className={classnames(verticalLayoutClasses.contentWrapper, 'flex flex-col min-is-0 is-full')}
       >
         {navbar || null}
-        {/* Content */}
-        <LayoutContent>{children}</LayoutContent>
-        {footer || null}
+        {/* Dedicated Scrollable Main Container so Sidebar & Top Navbar stay 100% sticky */}
+        <div
+          id='kanopi-main-scroll'
+          className='flex flex-col flex-1 min-bs-0 overflow-y-auto overflow-x-hidden is-full'
+          style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', width: '100%' }}
+        >
+          <LayoutContent>{children}</LayoutContent>
+          {footer || null}
+        </div>
       </StyledContentWrapper>
     </div>
   )

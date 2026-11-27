@@ -21,8 +21,13 @@ const StyledHeader = styled.header<StyledHeaderProps>`
   align-items: center;
   justify-content: center;
   inline-size: 100%;
-  shrink: 0;
+  flex-shrink: 0;
   min-block-size: var(--header-height);
+  position: sticky;
+  top: 0;
+  z-index: var(--header-z-index);
+  background-color: var(--mui-palette-background-paper);
+  border-block-end: 1px solid var(--mui-palette-divider);
 
   &.${verticalLayoutClasses.headerContentCompact} {
     &.${verticalLayoutClasses.headerFloating}

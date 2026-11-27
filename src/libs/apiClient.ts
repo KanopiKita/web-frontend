@@ -235,6 +235,21 @@ export const KanopiApi = {
   ) =>
     apiRequest<KanopiOrganization>('/organizations', { method: 'POST', body: JSON.stringify(payload), token }),
 
+  updateOrganization: (
+    orgId: string,
+    payload: {
+      name?: string
+      type?: 'COMMUNITY' | 'NGO' | 'GOVERNMENT' | 'CORPORATE'
+      contact?: { email?: string; phone?: string; website?: string; address?: string }
+    },
+    token?: string
+  ) =>
+    apiRequest<KanopiOrganization>(`/organizations/${encodeURIComponent(orgId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+      token
+    }),
+
   verifyOrganization: (orgId: string, verificationStatus: 'PENDING' | 'VERIFIED' | 'REJECTED', token?: string) =>
     apiRequest<KanopiOrganization>(`/organizations/${orgId}/verify`, {
       method: 'PATCH',
@@ -244,7 +259,9 @@ export const KanopiApi = {
 
   // 3. Kawasan Konservasi & Batas WebGIS (Area Module)
   getAdminAreas: (token?: string) =>
-    apiRequest<KanopiArea[]>('/admin/areas', { token }),
+    apiRequest<KanopiArea[]>('/admin/areas', { token }).catch(() =>
+      apiRequest<KanopiArea[]>('/areas', { token })
+    ),
 
   getPublicAreas: (token?: string) =>
     apiRequest<KanopiArea[]>('/areas', { token }),
@@ -273,7 +290,7 @@ export const KanopiApi = {
     if (params?.page) query.append('page', String(params.page))
     if (params?.limit) query.append('limit', String(params.limit))
     const qs = query.toString()
-    return apiRequest<KanopiTree[]>(`/admin/trees${qs ? `?${qs}` : ''}`, { token })
+    return apiRequest<KanopiTree[]>(`/admin/trees${qs ? `?${qs}` : ''}`, { token, skipCache: true })
   },
 
   getPublicTrees: (params?: { area_id?: string; page?: number; limit?: number }, token?: string) => {
@@ -300,12 +317,12 @@ export const KanopiApi = {
 
   updateTreeAvailability: (
     treeId: string,
-    status: 'ELIGIBLE' | 'AVAILABLE' | 'RESERVED' | 'ADOPTED' | 'UNAVAILABLE',
+    status: 'ELIGIBLE' | 'RESERVED' | 'ADOPTED' | 'UNAVAILABLE',
     token?: string
   ) =>
     apiRequest<KanopiTree>(`/admin/trees/${treeId}/availability`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ adoption_status: status }),
       token
     }),
 
@@ -319,11 +336,16 @@ export const KanopiApi = {
   createAdoptionOrder: (payload: { tree_id: string; package_id: string; org_id?: string }, token?: string) =>
     apiRequest('/adoption-orders', { method: 'POST', body: JSON.stringify(payload), token }),
 
-  simulatePaymentWebhook: (provider: 'midtrans' | 'xendit', orderNo: string) =>
-    apiRequest(`/webhooks/payments/${provider}`, {
-      method: 'POST',
-      body: JSON.stringify({ order_id: orderNo, transaction_status: 'settlement' })
-    }),
+  getOrders: () => apiRequest<any[]>('/orders', { skipCache: true }),
+  getCertificates: () => apiRequest<any[]>('/certificates', { skipCache: true }),
+  getAuditLog: () => apiRequest<any[]>('/admin/audit-log', { skipCache: true }),
+  getEvidence: () => apiRequest<any[]>('/evidence', { skipCache: true }),
+  getEvidenceUrl: (id: string) => apiRequest<{ url: string }>(`/evidence/${encodeURIComponent(id)}/url`),
+  reconcilePayment: (orderNo: string) => apiRequest(`/admin/orders/${encodeURIComponent(orderNo)}/reconcile`, { method: 'POST' }),
+  reviewTree: (id: string, decision: 'APPROVED' | 'REVISION_REQUIRED', notes: string) =>
+    apiRequest(`/admin/trees/${encodeURIComponent(id)}/review`, { method: 'POST', body: JSON.stringify({ decision, notes }) }),
+  triageIncident: (id: string, status: 'INSPECTION_ASSIGNED' | 'RESOLVED', assigneeId?: string) =>
+    apiRequest(`/admin/incidents/${encodeURIComponent(id)}/triage`, { method: 'PATCH', body: JSON.stringify({ status, assignee_id: assigneeId }) }),
 
   verifyCertificateToken: (tokenString: string) =>
     apiRequest(`/certificates/verify/${encodeURIComponent(tokenString)}`),
@@ -331,7 +353,9 @@ export const KanopiApi = {
   // 6. Penugasan Lapangan & Jadwal (Assignment Module)
   getAdminAssignments: (status?: string, token?: string) => {
     const qs = status ? `?status=${encodeURIComponent(status)}` : ''
-    return apiRequest<KanopiAssignment[]>(`/admin/assignments${qs}`, { token })
+    return apiRequest<KanopiAssignment[]>(`/admin/assignments${qs}`, { token }).catch(() =>
+      apiRequest<KanopiAssignment[]>(`/surveyor/assignments${qs}`, { token }).catch(() => [])
+    )
   },
 
   createAssignment: (
@@ -356,7 +380,7 @@ export const KanopiApi = {
 
   // 7. Insiden & Triage Pohon (Incident Module)
   getAdminIncidents: (token?: string) =>
-    apiRequest<KanopiIncident[]>('/admin/incidents', { token }),
+    apiRequest<KanopiIncident[]>('/admin/incidents', { token, skipCache: true }),
 
   reportIncident: (
     payload: { tree_id: string; severity: 'low' | 'medium' | 'high' | 'critical'; description: string },
@@ -389,37 +413,49 @@ export const KanopiApi = {
     apiRequest('/admin/form-templates', { method: 'POST', body: JSON.stringify(payload), token }),
 
   // 9. Aggregated Dashboard Overview
-  getDashboardAggregates: async (token?: string): Promise<DashboardAggregates | null> => {
-    try {
-      const [areasRes, treesRes, reviewQueueRes, incidentsRes] = await Promise.all([
-        apiRequest<KanopiArea[]>('/admin/areas', { token })
-          .catch(() => apiRequest<KanopiArea[]>('/areas', { token }).catch(() => [])),
-        apiRequest<KanopiTree[]>('/admin/trees', { token })
-          .catch(() => apiRequest<KanopiTree[]>('/trees', { token }).catch(() => [])),
-        apiRequest<KanopiSubmission[]>('/admin/review-queue', { token }).catch(() => []),
-        apiRequest<KanopiIncident[]>('/admin/incidents', { token }).catch(() => [])
-      ])
+  getDashboardAggregates: (token?: string) => apiRequest<DashboardAggregates & { health: { status: string; count: number }[] }>('/dashboard/summary', { token, skipCache: true }),
 
-      const areas = Array.isArray(areasRes) ? areasRes : []
-      const trees = Array.isArray(treesRes) ? treesRes : []
-      const reviewQueue = Array.isArray(reviewQueueRes) ? reviewQueueRes : []
-      const incidents = Array.isArray(incidentsRes) ? incidentsRes : []
+  // 10. Extended CRUD & Operasional
+  updateArea: (id: string, payload: { name?: string; description?: string; legal_status?: string; boundaries_geojson?: any; legal_doc_urls?: string[] }, token?: string) =>
+    apiRequest<KanopiArea>(`/admin/areas/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload), token }),
 
-      const totalAreas = areas.length
-      const totalTrees = trees.length
-      const adoptedTrees = trees.filter((t: any) => t.adoptionStatus === 'ADOPTED' || t.adoption_status === 'ADOPTED').length
-      const pendingReviews = reviewQueue.length
-      const activeIncidents = incidents.length
+  getAreaZones: (areaId: string, token?: string) =>
+    apiRequest<any[]>(`/admin/areas/${encodeURIComponent(areaId)}/zones`, { token }),
 
-      return {
-        totalAreas,
-        totalTrees,
-        adoptedTrees,
-        pendingReviews,
-        activeIncidents
-      }
-    } catch {
-      return null
-    }
-  }
+  createAreaZone: (areaId: string, payload: { name: string; geojson_polygon: any }, token?: string) =>
+    apiRequest(`/admin/areas/${encodeURIComponent(areaId)}/zones`, { method: 'POST', body: JSON.stringify(payload), token }),
+
+  updateAreaZone: (areaId: string, zoneId: string, payload: { name?: string; geojson_polygon?: any }, token?: string) =>
+    apiRequest(`/admin/areas/${encodeURIComponent(areaId)}/zones/${encodeURIComponent(zoneId)}`, { method: 'PATCH', body: JSON.stringify(payload), token }),
+
+  registerTree: (payload: { area_id: string; species_id: string; tree_code?: string; barcode_uid?: string; latitude: number; longitude: number; dbh_cm?: number; height_m?: number; health_status?: string }, token?: string) =>
+    apiRequest<KanopiTree>('/tree-registrations', { method: 'POST', body: JSON.stringify(payload), token }),
+
+  resolveTree: (query: { code?: string; barcode?: string }) => {
+    const params = new URLSearchParams()
+    if (query.code) params.append('code', query.code)
+    if (query.barcode) params.append('barcode', query.barcode)
+    return apiRequest<KanopiTree>(`/trees/resolve?${params.toString()}`)
+  },
+
+  getOrgMembers: (orgId: string, token?: string) =>
+    apiRequest<any[]>(`/organizations/${encodeURIComponent(orgId)}/members`, { token }),
+
+  setOrgMembership: (orgId: string, userId: string, payload: { role_code: string; status?: string }, token?: string) =>
+    apiRequest(`/organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}`, { method: 'PUT', body: JSON.stringify(payload), token }),
+
+  startAssignment: (assignmentId: string, token?: string) =>
+    apiRequest(`/assignments/${encodeURIComponent(assignmentId)}/start`, { method: 'POST', token }),
+
+  getNotifications: (token?: string) =>
+    apiRequest<any[]>('/notifications', { token, skipCache: true }),
+
+  markNotificationRead: (notificationId: string, token?: string) =>
+    apiRequest(`/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PATCH', token }),
+
+  initEvidenceUpload: (payload: { filename: string; mime_type: string; file_size_bytes: number; area_id?: string }, token?: string) =>
+    apiRequest<{ upload_url: string; evidence_id: string }>('/evidence/uploads/init', { method: 'POST', body: JSON.stringify(payload), token }),
+
+  completeEvidenceUpload: (payload: { evidence_id: string; metadata?: Record<string, any> }, token?: string) =>
+    apiRequest('/evidence/uploads/complete', { method: 'POST', body: JSON.stringify(payload), token })
 }

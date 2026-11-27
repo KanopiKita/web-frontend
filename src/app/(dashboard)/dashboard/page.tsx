@@ -2,6 +2,7 @@
 
 // React & MUI Imports
 import { useState, useEffect } from 'react'
+import Alert from '@mui/material/Alert'
 import Grid from '@mui/material/Grid'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -19,91 +20,34 @@ import Avatar from '@mui/material/Avatar'
 import LinearProgress from '@mui/material/LinearProgress'
 import Box from '@mui/material/Box'
 import { KanopiApi } from '@/libs/apiClient'
+import { useActiveRole } from '@/libs/rbacConfig'
+
 
 export default function DashboardPage() {
-  const [role, setRole] = useState<'admin' | 'area_owner'>('admin')
-  const [realCounts, setRealCounts] = useState<{ totalAreas?: number; totalTrees?: number; adoptedTrees?: number } | null>(null)
+  const { role, roleDef } = useActiveRole()
+  const [realCounts, setRealCounts] = useState<{ totalAreas: number; totalTrees: number; adoptedTrees: number; pendingReviews: number; health: { status: string; count: number }[] } | null>(null)
   const [backendTrees, setBackendTrees] = useState<any[]>([])
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    KanopiApi.getDashboardAggregates()
-      .then(res => {
-        if (res) {
-          setRealCounts(res)
-        }
-      })
-      .catch(() => {})
+    KanopiApi.getDashboardAggregates().then(setRealCounts).catch(err => setError(err.message));
+    (role === 'SUPERADMIN' || role === 'AREA_OWNER' ? KanopiApi.getAdminTrees() : KanopiApi.getPublicTrees()).then(trees => setBackendTrees(trees.filter(t => t.verificationStatus === 'PENDING').slice(0, 5).map(t => ({
+      id: t.treeCode || t.id, speciesLatin: t.species?.scientificName || '—', speciesLocal: t.species?.localName || '—',
+      area: t.area?.name || '—', surveyor: '—', date: t.createdAt ? new Date(t.createdAt).toLocaleDateString('id-ID') : '—',
+      status: 'PENDING_REVIEW', dbh: '—',
+    })))).catch(err => setError(err.message))
+  }, [role])
 
-    const fetchRecentTrees = async () => {
-      try {
-        let res: any = null
-        try {
-          res = await KanopiApi.getAdminTrees({ limit: 5 })
-        } catch {
-          res = await KanopiApi.getPublicTrees({ limit: 5 })
-        }
-        if (res && Array.isArray(res) && res.length > 0) {
-          const mapped = res.map((t: any) => ({
-            id: t.treeCode || t.id,
-            speciesLatin: t.species?.scientificName || 'Sonneratia alba',
-            speciesLocal: t.species?.localName || 'Mangrove',
-            area: t.area?.name || 'Kawasan Restorasi Mangrove Muara Gembong',
-            surveyor: 'Budi Field Surveyor (SRV-01)',
-            date: t.createdAt ? new Date(t.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '17 Nov 2026',
-            status: t.adoptionStatus === 'ADOPTED' ? 'ADOPTED' : t.adoptionStatus === 'RESERVED' ? 'RESERVED' : 'ELIGIBLE_ADOPTION',
-            health: t.healthStatus === 'HEALTHY' ? 'Sehat' : 'Butuh Perhatian',
-            dbh: `${t.dbhCm || 28.5} cm`,
-            height: `${t.heightM || 6.4} m`
-          }))
-          setBackendTrees(mapped)
-        }
-      } catch {}
-    }
-    fetchRecentTrees()
-  }, [])
-
-  // Sample data conforming to Kanopi Kita PRD
   const kpiData = [
-    {
-      title: 'Kawasan Konservasi',
-      value: realCounts?.totalAreas ? `${realCounts.totalAreas} Kawasan Aktif` : '12 Kawasan',
-      subtitle: '+2 menunggu verifikasi legalitas',
-      icon: 'ri-map-pin-2-fill',
-      iconBg: '#E7F3EC',
-      iconColor: '#176B4D',
-      trend: '+16.5% vs kuartal lalu'
-    },
-    {
-      title: 'Pohon Terverifikasi',
-      value: realCounts?.totalTrees ? `${realCounts.totalTrees} Pohon Terdaftar` : '4,850 Pohon',
-      subtitle: 'Tersebar di seluruh blok kawasan konservasi',
-      icon: 'ri-plant-fill',
-      iconBg: '#E7F3EC',
-      iconColor: '#21865B',
-      trend: '100% terverifikasi GPS'
-    },
-    {
-      title: 'Pohon Teradopsi',
-      value: realCounts?.adoptedTrees ? `${realCounts.adoptedTrees} Pohon Teradopsi` : '1,420 Pohon',
-      subtitle: '29.2% dari target adopsi kawasan',
-      icon: 'ri-hand-heart-fill',
-      iconBg: '#FEF6E6',
-      iconColor: '#D99A25',
-      trend: 'Rp 426 Juta total dana terkumpul'
-    },
-    {
-      title: 'Estimasi Karbon Terserap',
-      value: '324.5 Ton CO₂e',
-      subtitle: 'Metodologi karbon terverifikasi v1.2',
-      icon: 'ri-cloud-windy-fill',
-      iconBg: '#E8F2FA',
-      iconColor: '#3478C0',
-      trend: '+18.2 Ton serapan aktif'
-    }
+    { title: 'Kawasan Konservasi', value: realCounts?.totalAreas ?? '—', subtitle: 'Sesuai cakupan akses akun', icon: 'ri-map-pin-2-fill', iconBg: '#E7F3EC', iconColor: '#176B4D' },
+    { title: 'Pohon Terdaftar', value: realCounts?.totalTrees ?? '—', subtitle: 'Jumlah pohon tersimpan', icon: 'ri-plant-fill', iconBg: '#E7F3EC', iconColor: '#21865B' },
+    { title: 'Pohon Teradopsi', value: realCounts?.adoptedTrees ?? '—', subtitle: 'Status adopsi aktual', icon: 'ri-hand-heart-fill', iconBg: '#FEF6E6', iconColor: '#D99A25' },
+    { title: 'Menunggu Review Survei', value: realCounts?.pendingReviews ?? '—', subtitle: 'Submisi yang belum diputuskan', icon: 'ri-survey-line', iconBg: '#E8F2FA', iconColor: '#3478C0' },
   ]
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '100%' }}>
+      {error && <Alert severity='error'>{error}</Alert>}
       {/* Top Banner / Welcome Section */}
       <Card
         sx={{
@@ -122,7 +66,7 @@ export default function DashboardPage() {
                   Selamat Datang di Kanopi Kita Backoffice
                 </Typography>
                 <Chip
-                  label={role === 'admin' ? 'PLATFORM ADMIN' : 'PEMILIK KAWASAN'}
+                  label={roleDef.label}
                   size='small'
                   sx={{
                     bgcolor: '#C8E66A',
@@ -132,39 +76,9 @@ export default function DashboardPage() {
                   }}
                 />
               </Box>
-              <Typography variant='body1' sx={{ color: 'rgba(255, 255, 255, 0.85)', maxWidth: 640 }}>
-                Pusat verifikasi hasil survei lapangan, pemantauan adopsi pohon, batas polygon kawasan WebGIS, dan validasi data serapan karbon.
+              <Typography variant='body1' sx={{ color: 'rgba(255, 255, 255, 0.85)', maxWidth: 680 }}>
+                Pusat kendali komprehensif untuk pengawasan seluruh kawasan konservasi, penugasan surveyor, review submisi pohon, pengelolaan adopsi, dan validasi data serapan karbon.
               </Typography>
-            </Box>
-
-            {/* Role Switcher for preview */}
-            <Box sx={{ display: 'flex', gap: 1, bgcolor: 'rgba(255,255,255,0.12)', p: 1, borderRadius: '12px' }}>
-              <Button
-                variant={role === 'admin' ? 'contained' : 'text'}
-                size='small'
-                onClick={() => setRole('admin')}
-                sx={{
-                  bgcolor: role === 'admin' ? '#ffffff' : 'transparent',
-                  color: role === 'admin' ? '#176B4D' : '#ffffff',
-                  fontWeight: 600,
-                  '&:hover': { bgcolor: role === 'admin' ? '#f0f0f0' : 'rgba(255,255,255,0.15)' }
-                }}
-              >
-                Mode Admin
-              </Button>
-              <Button
-                variant={role === 'area_owner' ? 'contained' : 'text'}
-                size='small'
-                onClick={() => setRole('area_owner')}
-                sx={{
-                  bgcolor: role === 'area_owner' ? '#ffffff' : 'transparent',
-                  color: role === 'area_owner' ? '#176B4D' : '#ffffff',
-                  fontWeight: 600,
-                  '&:hover': { bgcolor: role === 'area_owner' ? '#f0f0f0' : 'rgba(255,255,255,0.15)' }
-                }}
-              >
-                Mode Area Owner
-              </Button>
             </Box>
           </Box>
         </CardContent>
@@ -253,6 +167,7 @@ export default function DashboardPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
+                  {backendTrees.length === 0 && <TableRow><TableCell colSpan={5}>Tidak ada pohon menunggu verifikasi pada daftar ini.</TableCell></TableRow>}
                   {backendTrees.map(row => (
                     <TableRow key={row.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                       <TableCell>
@@ -326,28 +241,50 @@ export default function DashboardPage() {
         {/* Side Panel: Quick Actions & Health Overview */}
         <Grid size={{ xs: 12, lg: 4 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: '100%' }}>
-            {/* Quick Actions Card */}
+            {/* Quick Actions Card (Role-Adaptive) */}
             <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
-              <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Aksi Cepat Operasional</Typography>} />
+              <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Aksi Cepat ({roleDef.shortLabel})</Typography>} />
               <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Button
                   variant='outlined'
                   fullWidth
                   href='/areas'
-                  startIcon={<i className='ri-map-pin-add-line' />}
+                  startIcon={<i className='ri-map-2-line' />}
                   sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: 'text.primary', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                 >
-                  Ajukan / Verifikasi Batas Kawasan Baru
+                  {role === 'ADOPTER' ? 'Eksplorasi Peta Kawasan Konservasi' : 'Peta Kawasan & Batas Polygon WebGIS'}
                 </Button>
                 <Button
                   variant='outlined'
                   fullWidth
                   href='/trees'
-                  startIcon={<i className='ri-checkbox-circle-line' />}
+                  startIcon={<i className='ri-plant-line' />}
                   sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: 'text.primary', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                 >
-                  Review Batch Pohon Siap Adopsi
+                  {role === 'SUPERADMIN' || role === 'AREA_OWNER' ? 'Review & Verifikasi Inventaris Pohon' : 'Lihat Daftar Pohon Terdaftar'}
                 </Button>
+                {(role === 'SUPERADMIN' || role === 'AREA_OWNER' || role === 'SURVEYOR') && (
+                  <Button
+                    variant='outlined'
+                    fullWidth
+                    href='/surveys'
+                    startIcon={<i className='ri-kanban-view' />}
+                    sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: 'text.primary', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    {role === 'SURVEYOR' ? 'Pantau Status Submisi Survei' : 'Verifikasi Batch Survei (Kanban)'}
+                  </Button>
+                )}
+                {(role === 'SUPERADMIN' || role === 'AREA_OWNER' || role === 'ADOPTER') && (
+                  <Button
+                    variant='outlined'
+                    fullWidth
+                    href='/adoptions'
+                    startIcon={<i className='ri-hand-heart-line' />}
+                    sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: '#176B4D', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    {role === 'ADOPTER' ? 'Pilih Paket & Order Adopsi Pohon' : 'Kelola Paket & Rekonsiliasi Adopsi'}
+                  </Button>
+                )}
                 <Button
                   variant='outlined'
                   fullWidth
@@ -355,26 +292,19 @@ export default function DashboardPage() {
                   startIcon={<i className='ri-alarm-warning-line' />}
                   sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: '#D94B4B', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                 >
-                  Triage Insiden Pohon Sakit / Tumbang
+                  {role === 'SURVEYOR' ? 'Laporkan Insiden Pohon Baru' : 'Triage & Pantauan Insiden Pohon'}
                 </Button>
-                <Button
-                  variant='outlined'
-                  fullWidth
-                  href='/master/species'
-                  startIcon={<i className='ri-seedling-line' />}
-                  sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: 'text.primary', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                >
-                  Kelola Master Spesies & Skema Form
-                </Button>
-                <Button
-                  variant='outlined'
-                  fullWidth
-                  href='/settings/system'
-                  startIcon={<i className='ri-key-2-line' />}
-                  sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: '#176B4D', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                >
-                  Kredensial Mapbox & Pengaturan API
-                </Button>
+                {role === 'SUPERADMIN' && (
+                  <Button
+                    variant='outlined'
+                    fullWidth
+                    href='/settings/system'
+                    startIcon={<i className='ri-key-2-line' />}
+                    sx={{ justifyContent: 'flex-start', py: 1.5, borderColor: '#DFE7E0', color: '#176B4D', textTransform: 'none', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    Kredensial Mapbox & Pengaturan Sistem
+                  </Button>
+                )}
               </CardContent>
             </Card>
 
@@ -382,29 +312,14 @@ export default function DashboardPage() {
             <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
               <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Distribusi Kondisi Pohon</Typography>} />
               <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography variant='body2' sx={{ fontWeight: 600, color: 'text.primary' }}>Sehat & Produktif</Typography>
-                    <Typography variant='body2' sx={{ fontWeight: 700, color: '#21865B' }}>88.2% (4,278)</Typography>
+                {(realCounts?.health || []).map(item => {
+                  const percent = realCounts?.totalTrees ? item.count / realCounts.totalTrees * 100 : 0
+                  return <Box key={item.status}>
+                    <Typography variant='body2'>{item.status}: {item.count} ({percent.toFixed(1)}%)</Typography>
+                    <LinearProgress variant='determinate' value={percent} />
                   </Box>
-                  <LinearProgress variant='determinate' value={88.2} sx={{ height: 8, borderRadius: 4, bgcolor: '#E7F3EC', '& .MuiLinearProgress-bar': { bgcolor: '#21865B' } }} />
-                </Box>
-
-                <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography variant='body2' sx={{ fontWeight: 600, color: 'text.primary' }}>Butuh Pemulihan / Sakit</Typography>
-                    <Typography variant='body2' sx={{ fontWeight: 700, color: '#D99A25' }}>9.4% (456)</Typography>
-                  </Box>
-                  <LinearProgress variant='determinate' value={9.4} sx={{ height: 8, borderRadius: 4, bgcolor: '#FEF6E6', '& .MuiLinearProgress-bar': { bgcolor: '#D99A25' } }} />
-                </Box>
-
-                <Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography variant='body2' sx={{ fontWeight: 600, color: 'text.primary' }}>Kritis / Butuh Pergantian</Typography>
-                    <Typography variant='body2' sx={{ fontWeight: 700, color: '#D94B4B' }}>2.4% (116)</Typography>
-                  </Box>
-                  <LinearProgress variant='determinate' value={2.4} sx={{ height: 8, borderRadius: 4, bgcolor: '#FDECEC', '& .MuiLinearProgress-bar': { bgcolor: '#D94B4B' } }} />
-                </Box>
+                })}
+                {realCounts?.totalTrees === 0 && <Typography variant='body2'>Belum ada pohon tersimpan.</Typography>}
               </CardContent>
             </Card>
           </Box>

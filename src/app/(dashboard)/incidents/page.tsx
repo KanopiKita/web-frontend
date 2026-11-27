@@ -38,6 +38,8 @@ interface IncidentItem {
 
 export default function IncidentsPage() {
   const [incidents, setIncidents] = useState<IncidentItem[]>([])
+  const [assignees, setAssignees] = useState<any[]>([])
+  const [assigneeId, setAssigneeId] = useState('')
   const [trees, setTrees] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [openCreate, setOpenCreate] = useState(false)
@@ -52,7 +54,7 @@ export default function IncidentsPage() {
     setLoading(true)
     try {
       const [incRes, treeRes] = await Promise.all([
-        KanopiApi.getAdminIncidents().catch(() => []),
+        KanopiApi.getAdminIncidents(),
         KanopiApi.getPublicTrees().catch(() => [])
       ])
 
@@ -64,22 +66,22 @@ export default function IncidentsPage() {
       if (Array.isArray(incRes)) {
         const mapped: IncidentItem[] = incRes.map((inc: any, idx: number) => ({
           id: inc.id,
-          ticketCode: `INC-2026-00${idx + 1}`,
-          treeId: inc.tree?.treeCode || 'KNP-MRG-003',
+          ticketCode: `INC-${inc.id.slice(0, 8)}`,
+          treeId: inc.tree?.treeCode || '—',
           treeUuid: inc.treeId,
-          area: inc.tree?.area?.name || 'Kawasan Restorasi Mangrove Muara Gembong',
+          area: inc.tree?.area?.name || '—',
           reportedBy: `${inc.reporter?.name || 'Petugas'} (${inc.source || 'surveyor'})`,
           reportDate: inc.createdAt
             ? new Date(inc.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-            : '17 Nov 2026',
+            : '—',
           incidentType: inc.description,
           severity: inc.severity || 'medium',
-          triageStatus: inc.status || 'REPORTED'
+          triageStatus: (inc.status || 'REPORTED').toUpperCase()
         }))
         setIncidents(mapped)
       }
     } catch (err) {
-      console.error('Error fetching incidents:', err)
+      setFeedback({ type: 'error', message: err instanceof Error ? err.message : 'Gagal memuat insiden.' })
     } finally {
       setLoading(false)
     }
@@ -87,6 +89,7 @@ export default function IncidentsPage() {
 
   useEffect(() => {
     fetchIncidentsData()
+    KanopiApi.getUsers().then(users => setAssignees(users.filter((user: any) => user.status === 'ACTIVE' && user.memberships?.some((membership: any) => membership.status === 'active' && membership.role?.code === 'SURVEYOR')))).catch(() => setAssignees([]))
   }, [])
 
   const handleCreateIncident = async (e: React.FormEvent) => {
@@ -111,14 +114,17 @@ export default function IncidentsPage() {
     }
   }
 
-  const handleResolveTriage = (statusLabel: string) => {
+  const handleResolveTriage = async (status: 'INSPECTION_ASSIGNED' | 'RESOLVED') => {
     if (!selectedIncident) return
-    setIncidents(prev => prev.map(i => (i.id === selectedIncident.id ? { ...i, triageStatus: statusLabel } : i)))
-    setFeedback({
-      type: 'success',
-      message: `Tiket ${selectedIncident.ticketCode} (${selectedIncident.treeId}) berhasil diperbarui ke status ${statusLabel}.`
-    })
-    setSelectedIncident(null)
+    setSubmitting(true)
+    try {
+      await KanopiApi.triageIncident(selectedIncident.id, status, status === 'INSPECTION_ASSIGNED' ? assigneeId : undefined)
+      setSelectedIncident(null)
+      setFeedback({ type: 'success', message: 'Keputusan triage tersimpan.' })
+      await fetchIncidentsData()
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err.message || 'Gagal menyimpan triage.' })
+    } finally { setSubmitting(false) }
   }
 
   return (
@@ -309,6 +315,10 @@ export default function IncidentsPage() {
           Keputusan Triage Insiden Pohon
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <TextField select label='Surveyor untuk inspeksi' value={assigneeId} onChange={e => setAssigneeId(e.target.value)}>
+            {assignees.map(user => <MenuItem key={user.id} value={user.id}>{user.name}</MenuItem>)}
+          </TextField>
+          {feedback?.type === 'error' && <Alert severity='error'>{feedback.message}</Alert>}
           {selectedIncident && (
             <>
               <Box sx={{ p: 2, bgcolor: '#FDECEC', borderRadius: '8px' }}>
@@ -331,6 +341,7 @@ export default function IncidentsPage() {
           </Button>
           <Button
             variant='outlined'
+            disabled={submitting || !assigneeId || selectedIncident?.triageStatus !== 'REPORTED'}
             onClick={() => handleResolveTriage('INSPECTION_ASSIGNED')}
             sx={{ borderColor: '#D99A25', color: '#D99A25', textTransform: 'none', fontWeight: 600 }}
           >
@@ -338,6 +349,7 @@ export default function IncidentsPage() {
           </Button>
           <Button
             variant='contained'
+            disabled={submitting || selectedIncident?.triageStatus === 'RESOLVED'}
             onClick={() => handleResolveTriage('RESOLVED')}
             sx={{ bgcolor: '#176B4D', color: '#ffffff', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
           >

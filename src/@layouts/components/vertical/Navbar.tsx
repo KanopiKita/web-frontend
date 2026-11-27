@@ -1,8 +1,9 @@
 'use client'
 
+import { useState, useEffect } from 'react'
+
 // MUI Imports
 import { useTheme } from '@mui/material/styles'
-import useScrollTrigger from '@mui/material/useScrollTrigger'
 
 // Third-party Imports
 import classnames from 'classnames'
@@ -34,11 +35,24 @@ const Navbar = (props: Props) => {
   // Hooks
   const { settings } = useSettings()
   const theme = useTheme()
+  const [scrolled, setScrolled] = useState(false)
 
-  const trigger = useScrollTrigger({
-    threshold: 0,
-    disableHysteresis: true
-  })
+  useEffect(() => {
+    const scrollEl = document.getElementById('kanopi-main-scroll')
+    const handleScroll = () => {
+      const top = scrollEl ? scrollEl.scrollTop : window.scrollY
+      setScrolled(top > 4)
+    }
+
+    if (scrollEl) {
+      scrollEl.addEventListener('scroll', handleScroll, { passive: true })
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      if (scrollEl) scrollEl.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
 
   // Vars
   const { navbarContentWidth } = settings
@@ -65,7 +79,7 @@ const Navbar = (props: Props) => {
         [verticalLayoutClasses.headerBlur]: headerBlur,
         [verticalLayoutClasses.headerContentCompact]: headerContentCompact,
         [verticalLayoutClasses.headerContentWide]: headerContentWide,
-        scrolled: trigger
+        scrolled
       })}
     >
       <div className={classnames(verticalLayoutClasses.navbar, 'flex bs-full')}>{children}</div>

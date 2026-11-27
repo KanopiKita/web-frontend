@@ -19,9 +19,12 @@ import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import TextField from '@mui/material/TextField'
+import MenuItem from '@mui/material/MenuItem'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
+import ToastAlert from '@/components/shared/ToastAlert'
 import { KanopiApi } from '@/libs/apiClient'
+import { useActiveRole } from '@/libs/rbacConfig'
 import type { GisAreaItem, GisTreePoint } from '@/components/map/KanopiWebGisMap'
 
 const KanopiWebGisMap = dynamic(() => import('@/components/map/KanopiWebGisMap'), {
@@ -45,6 +48,7 @@ const DEFAULT_TREE_COORDS: Record<string, [number, number]> = {
 }
 
 export default function AreasPage() {
+  const { role, roleDef } = useActiveRole()
   const [areas, setAreas] = useState<GisAreaItem[]>([])
   const [trees, setTrees] = useState<GisTreePoint[]>([])
   const [loading, setLoading] = useState(true)
@@ -74,6 +78,104 @@ export default function AreasPage() {
   )
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+
+  // Edit Area State
+  const [openEdit, setOpenEdit] = useState(false)
+  const [editId, setEditId] = useState('')
+  const [editName, setEditName] = useState('')
+  const [editDesc, setEditDesc] = useState('')
+  const [editLegalStatus, setEditLegalStatus] = useState('pending')
+  const [editGeoJson, setEditGeoJson] = useState('')
+
+  // Zone State
+  const [openZone, setOpenZone] = useState(false)
+  const [zoneAreaId, setZoneAreaId] = useState('')
+  const [zoneAreaName, setZoneAreaName] = useState('')
+  const [zoneName, setZoneName] = useState('')
+  const [zoneGeoJson, setZoneGeoJson] = useState('{\n  "type": "Polygon",\n  "coordinates": [[[107.021, -5.971], [107.025, -5.971], [107.025, -5.975], [107.021, -5.975], [107.021, -5.971]]]\n}')
+
+  const handleOpenEdit = (area: any) => {
+    setEditId(area.id)
+    setEditName(area.name)
+    setEditDesc(area.location || '')
+    setEditLegalStatus(area.legalStatus === 'VERIFIED_SK' ? 'verified' : 'pending')
+    setEditGeoJson(area.boundariesGeojson ? JSON.stringify(area.boundariesGeojson, null, 2) : customGeoJson)
+    setOpenEdit(true)
+  }
+
+  const handleUpdateArea = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setFeedback(null)
+    try {
+      let parsedGeo: any = undefined
+      try {
+        parsedGeo = JSON.parse(editGeoJson)
+      } catch {
+        throw new Error('Format GeoJSON tidak valid JSON')
+      }
+      await KanopiApi.updateArea(editId, {
+        name: editName.trim(),
+        description: editDesc.trim(),
+        legal_status: editLegalStatus,
+        boundaries_geojson: parsedGeo
+      })
+      setOpenEdit(false)
+      setFeedback({ type: 'success', message: `Kawasan "${editName}" berhasil diperbarui!` })
+      await fetchSpatialData()
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Gagal memperbarui kawasan.' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleOpenZone = (area: any) => {
+    setZoneAreaId(area.id)
+    setZoneAreaName(area.name)
+    setZoneName('Blok Restorasi Inti 1')
+    setOpenZone(true)
+  }
+
+  const handleCreateZone = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setFeedback(null)
+    try {
+      let parsedGeo: any = undefined
+      try {
+        parsedGeo = JSON.parse(zoneGeoJson)
+      } catch {
+        throw new Error('Format GeoJSON Polygon Blok tidak valid JSON')
+      }
+      await KanopiApi.createAreaZone(zoneAreaId, {
+        name: zoneName.trim(),
+        geojson_polygon: parsedGeo
+      })
+      setOpenZone(false)
+      setFeedback({ type: 'success', message: `Blok/Zona "${zoneName}" berhasil ditambahkan ke kawasan ${zoneAreaName}!` })
+      await fetchSpatialData()
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Gagal menambahkan blok/zona kawasan.' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleExportCsv = () => {
+    const headers = ['Kode/ID Kawasan,Nama Kawasan,Deskripsi/Lokasi,Luas,Jumlah Pohon,Status Legalitas,Status Publikasi']
+    const rows = areas.map(a =>
+      `"${a.id}","${a.name}","${a.location}","${a.hectares}","${a.totalTrees}","${a.legalStatus}","${a.publishStatus}"`
+    )
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n')
+    const encodedUri = encodeURI(csvContent)
+    const link = document.createElement('a')
+    link.setAttribute('href', encodedUri)
+    link.setAttribute('download', 'daftar-kawasan-konservasi.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
 
   const fetchSpatialData = async () => {
     setLoading(true)
@@ -225,21 +327,39 @@ export default function AreasPage() {
             Visualisasi interaktif batas wilayah konservasi, sebaran koordinat pohon, dan pengelolaan status publikasi kawasan.
           </Typography>
         </Box>
-        <Button
-          variant='contained'
-          startIcon={<i className='ri-add-line' />}
-          onClick={() => setOpenCreate(true)}
-          sx={{ bgcolor: '#176B4D', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
-        >
-          Ajukan Kawasan Baru
-        </Button>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Button
+            variant='outlined'
+            startIcon={<i className='ri-download-2-line' />}
+            onClick={handleExportCsv}
+            sx={{ borderColor: '#176B4D', color: '#176B4D', textTransform: 'none', fontWeight: 600 }}
+          >
+            Ekspor Data (CSV)
+          </Button>
+          {(role === 'SUPERADMIN' || role === 'AREA_OWNER') ? (
+            <Button
+              variant='contained'
+              startIcon={<i className='ri-add-line' />}
+              onClick={() => setOpenCreate(true)}
+              sx={{ bgcolor: '#176B4D', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
+            >
+              Ajukan Kawasan Baru
+            </Button>
+          ) : (
+            <Chip
+              label={`Mode Lihat Peta (${roleDef.shortLabel})`}
+              sx={{ bgcolor: roleDef.bgColor, color: roleDef.color, fontWeight: 700 }}
+            />
+          )}
+        </Box>
       </Box>
 
-      {feedback && (
-        <Alert severity={feedback.type} onClose={() => setFeedback(null)} sx={{ borderRadius: '12px' }}>
-          {feedback.message}
-        </Alert>
-      )}
+      <ToastAlert
+        open={Boolean(feedback)}
+        message={feedback?.message || ''}
+        severity={feedback?.type || 'info'}
+        onClose={() => setFeedback(null)}
+      />
 
       {/* Interactive Mapbox WebGIS Viewer Card */}
       <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
@@ -315,6 +435,26 @@ export default function AreasPage() {
                     </TableCell>
                     <TableCell align='right'>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                        {(role === 'SUPERADMIN' || role === 'AREA_OWNER') && (
+                          <>
+                            <Button
+                              variant='outlined'
+                              size='small'
+                              onClick={() => handleOpenEdit(area)}
+                              sx={{ borderColor: '#21865B', color: '#21865B', textTransform: 'none', fontWeight: 600 }}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant='outlined'
+                              size='small'
+                              onClick={() => handleOpenZone(area)}
+                              sx={{ borderColor: '#3478C0', color: '#3478C0', textTransform: 'none', fontWeight: 600 }}
+                            >
+                              + Blok
+                            </Button>
+                          </>
+                        )}
                         <Button
                           variant='outlined'
                           size='small'
@@ -462,7 +602,7 @@ export default function AreasPage() {
           <Button onClick={() => setDetailArea(null)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
             Tutup
           </Button>
-          {detailArea && detailArea.publishStatus !== 'PUBLISHED' && (
+          {role === 'SUPERADMIN' && detailArea && detailArea.publishStatus !== 'PUBLISHED' && (
             <Button
               variant='contained'
               disabled={submitting}
@@ -473,6 +613,109 @@ export default function AreasPage() {
             </Button>
           )}
         </DialogActions>
+      </Dialog>
+      {/* Modal Edit Kawasan Konservasi */}
+      <Dialog open={openEdit} onClose={() => setOpenEdit(false)} maxWidth='sm' fullWidth>
+        <form onSubmit={handleUpdateArea}>
+          <DialogTitle sx={{ fontWeight: 700, color: 'text.primary' }}>
+            Edit Kawasan Konservasi
+          </DialogTitle>
+          <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <TextField
+              fullWidth
+              label='Nama Kawasan *'
+              value={editName}
+              onChange={e => setEditName(e.target.value)}
+              required
+            />
+            <TextField
+              fullWidth
+              multiline
+              rows={2}
+              label='Deskripsi Kawasan'
+              value={editDesc}
+              onChange={e => setEditDesc(e.target.value)}
+            />
+            <TextField
+              select
+              fullWidth
+              label='Status Legalitas Dokumen SK'
+              value={editLegalStatus}
+              onChange={e => setEditLegalStatus(e.target.value)}
+            >
+              <MenuItem value='pending'>Menunggu Validasi (Pending)</MenuItem>
+              <MenuItem value='verified'>Terverifikasi (SK Menteri / Legal Sah)</MenuItem>
+              <MenuItem value='rejected'>Ditolak (Rejected)</MenuItem>
+            </TextField>
+            <TextField
+              fullWidth
+              multiline
+              rows={4}
+              label='GeoJSON Polygon Batas Wilayah'
+              value={editGeoJson}
+              onChange={e => setEditGeoJson(e.target.value)}
+              sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}
+            />
+          </DialogContent>
+          <DialogActions sx={{ p: 3, gap: 1 }}>
+            <Button onClick={() => setOpenEdit(false)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
+              Batal
+            </Button>
+            <Button
+              type='submit'
+              variant='contained'
+              disabled={submitting}
+              sx={{ bgcolor: '#176B4D', color: '#fff', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
+            >
+              {submitting ? 'Menyimpan...' : 'Perbarui Kawasan'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      {/* Modal Tambah Blok / Zona Kawasan */}
+      <Dialog open={openZone} onClose={() => setOpenZone(false)} maxWidth='sm' fullWidth>
+        <form onSubmit={handleCreateZone}>
+          <DialogTitle sx={{ fontWeight: 700, color: 'text.primary' }}>
+            Tambah Blok / Zona Sub-Kawasan
+          </DialogTitle>
+          <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+              Tambahkan sub-zona (misal: Blok Pembibitan, Blok Restorasi, Zona Inti) ke dalam {zoneAreaName}.
+            </Typography>
+            <TextField
+              fullWidth
+              label='Nama Blok / Zona *'
+              placeholder='Contoh: Blok A - Mangrove Rimbun'
+              value={zoneName}
+              onChange={e => setZoneName(e.target.value)}
+              required
+            />
+            <TextField
+              fullWidth
+              multiline
+              rows={4}
+              label='GeoJSON Polygon Batas Blok *'
+              value={zoneGeoJson}
+              onChange={e => setZoneGeoJson(e.target.value)}
+              required
+              sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}
+            />
+          </DialogContent>
+          <DialogActions sx={{ p: 3, gap: 1 }}>
+            <Button onClick={() => setOpenZone(false)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
+              Batal
+            </Button>
+            <Button
+              type='submit'
+              variant='contained'
+              disabled={submitting}
+              sx={{ bgcolor: '#21865B', color: '#fff', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#176B4D' } }}
+            >
+              {submitting ? 'Menyimpan...' : 'Simpan Blok / Zona'}
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
     </Box>
   )

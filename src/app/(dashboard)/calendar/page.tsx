@@ -16,7 +16,9 @@ import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
+import ToastAlert from '@/components/shared/ToastAlert'
 import { KanopiApi } from '@/libs/apiClient'
+import { useActiveRole } from '@/libs/rbacConfig'
 
 interface ScheduleAssignment {
   id: string
@@ -38,6 +40,7 @@ const TASK_TITLES: Record<string, string> = {
 }
 
 export default function CalendarPage() {
+  const { role, roleDef } = useActiveRole()
   const [scheduleItems, setScheduleItems] = useState<ScheduleAssignment[]>([])
   const [areas, setAreas] = useState<any[]>([])
   const [surveyors, setSurveyors] = useState<any[]>([])
@@ -137,6 +140,21 @@ export default function CalendarPage() {
     }
   }
 
+  const handleExportCsv = () => {
+    const headers = ['Kode Penugasan,Jenis Tugas,Kawasan,Surveyor,Tenggat Waktu,Prioritas,Status,Laporan Masuk']
+    const rows = scheduleItems.map(i =>
+      `"${i.code}","${i.title}","${i.area}","${i.surveyor}","${i.date}","${i.priority}","${i.status}","${i.submissionsCount}"`
+    )
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n')
+    const encodedUri = encodeURI(csvContent)
+    const link = document.createElement('a')
+    link.setAttribute('href', encodedUri)
+    link.setAttribute('download', 'jadwal-penugasan-survei.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '100%' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
@@ -151,21 +169,39 @@ export default function CalendarPage() {
             Pengaturan jadwal pemantauan pohon teradopsi dan penugasan surveyor lapangan.
           </Typography>
         </Box>
-        <Button
-          variant='contained'
-          startIcon={<i className='ri-calendar-event-line' />}
-          onClick={() => setOpenModal(true)}
-          sx={{ bgcolor: '#176B4D', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
-        >
-          Buat Jadwal Penugasan
-        </Button>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Button
+            variant='outlined'
+            startIcon={<i className='ri-download-2-line' />}
+            onClick={handleExportCsv}
+            sx={{ borderColor: '#176B4D', color: '#176B4D', textTransform: 'none', fontWeight: 600 }}
+          >
+            Ekspor Jadwal (CSV)
+          </Button>
+          {(role === 'SUPERADMIN' || role === 'AREA_OWNER') ? (
+            <Button
+              variant='contained'
+              startIcon={<i className='ri-calendar-event-line' />}
+              onClick={() => setOpenModal(true)}
+              sx={{ bgcolor: '#176B4D', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#104D39' } }}
+            >
+              Buat Jadwal Penugasan
+            </Button>
+          ) : (
+            <Chip
+              label={`Penugasan Lapangan (${roleDef.shortLabel})`}
+              sx={{ bgcolor: roleDef.bgColor, color: roleDef.color, fontWeight: 700 }}
+            />
+          )}
+        </Box>
       </Box>
 
-      {feedback && (
-        <Alert severity={feedback.type} onClose={() => setFeedback(null)} sx={{ borderRadius: '12px' }}>
-          {feedback.message}
-        </Alert>
-      )}
+      <ToastAlert
+        open={Boolean(feedback)}
+        message={feedback?.message || ''}
+        severity={feedback?.type || 'info'}
+        onClose={() => setFeedback(null)}
+      />
 
       {loading ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 8 }}>
@@ -327,17 +363,37 @@ export default function CalendarPage() {
             </>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, justifyContent: 'space-between' }}>
-          {selectedItem && selectedItem.status !== 'CANCELLED' ? (
-            <Button
-              variant='outlined'
-              color='error'
-              onClick={() => handleCancelAssignment(selectedItem.id, selectedItem.code)}
-              sx={{ textTransform: 'none' }}
-            >
-              Batalkan Penugasan
-            </Button>
-          ) : <Box />}
+        <DialogActions sx={{ p: 3, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            {selectedItem && (selectedItem.status === 'SCHEDULED' || selectedItem.status === 'PENDING') && (
+              <Button
+                variant='contained'
+                onClick={async () => {
+                  try {
+                    await KanopiApi.startAssignment(selectedItem.id)
+                    setFeedback({ type: 'success', message: `Tugas ${selectedItem.code} berhasil dimulai (IN_PROGRESS)!` })
+                    setSelectedItem(null)
+                    await fetchAssignmentsData()
+                  } catch (err: any) {
+                    setFeedback({ type: 'error', message: err?.message || 'Gagal memulai penugasan.' })
+                  }
+                }}
+                sx={{ bgcolor: '#21865B', color: '#fff', textTransform: 'none', fontWeight: 600, '&:hover': { bgcolor: '#176B4D' } }}
+              >
+                Mulai Tugas (IN_PROGRESS)
+              </Button>
+            )}
+            {selectedItem && selectedItem.status !== 'CANCELLED' && selectedItem.status !== 'COMPLETED' ? (
+              <Button
+                variant='outlined'
+                color='error'
+                onClick={() => handleCancelAssignment(selectedItem.id, selectedItem.code)}
+                sx={{ textTransform: 'none' }}
+              >
+                Batalkan Penugasan
+              </Button>
+            ) : null}
+          </Box>
           <Button
             variant='contained'
             onClick={() => setSelectedItem(null)}

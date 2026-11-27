@@ -1,3 +1,5 @@
+'use client'
+
 // MUI Imports
 import { useTheme } from '@mui/material/styles'
 
@@ -10,6 +12,7 @@ import VerticalNavContent from './VerticalNavContent'
 
 // Hook Imports
 import useVerticalNav from '@menu/hooks/useVerticalNav'
+import { useActiveRole, getMenuSectionsForRole } from '@/libs/rbacConfig'
 
 // Styled Component Imports
 import StyledHorizontalNavExpandIcon from '@menu/styles/horizontal/StyledHorizontalNavExpandIcon'
@@ -46,6 +49,9 @@ const HorizontalMenu = () => {
   const verticalNavOptions = useVerticalNav()
   const theme = useTheme()
   const { transitionDuration } = verticalNavOptions
+  const { role } = useActiveRole()
+
+  const flatItems = getMenuSectionsForRole(role).flatMap(sec => sec.items)
 
   return (
     <HorizontalNav
@@ -73,48 +79,11 @@ const HorizontalMenu = () => {
           renderExpandedMenuItemIcon: { icon: <i className='ri-circle-fill' /> }
         }}
       >
-        <MenuItem href='/dashboard' icon={<i className='ri-dashboard-line' />}>
-          Dashboard
-        </MenuItem>
-        <MenuItem href='/areas' icon={<i className='ri-map-2-line' />}>
-          Kawasan & WebGIS
-        </MenuItem>
-        <MenuItem href='/trees' icon={<i className='ri-plant-line' />}>
-          Inventaris Pohon
-        </MenuItem>
-        <MenuItem href='/surveys' icon={<i className='ri-file-list-3-line' />}>
-          Survei Lapangan
-        </MenuItem>
-        <MenuItem href='/adoptions' icon={<i className='ri-hand-heart-line' />}>
-          Adopsi & Invoice
-        </MenuItem>
-        <MenuItem href='/carbon-certificates' icon={<i className='ri-award-line' />}>
-          Sertifikat Karbon
-        </MenuItem>
-        <MenuItem href='/incidents' icon={<i className='ri-alarm-warning-line' />}>
-          Triage Insiden
-        </MenuItem>
-        <MenuItem href='/calendar' icon={<i className='ri-calendar-line' />}>
-          Jadwal Monitoring
-        </MenuItem>
-        <MenuItem href='/users' icon={<i className='ri-user-settings-line' />}>
-          Pengguna
-        </MenuItem>
-        <MenuItem href='/master/species' icon={<i className='ri-seedling-line' />}>
-          Master Spesies
-        </MenuItem>
-        <MenuItem href='/master/form-templates' icon={<i className='ri-survey-line' />}>
-          Form Survei
-        </MenuItem>
-        <MenuItem href='/master/organizations' icon={<i className='ri-building-2-line' />}>
-          Organisasi
-        </MenuItem>
-        <MenuItem href='/settings/account' icon={<i className='ri-shield-user-line' />}>
-          Akun
-        </MenuItem>
-        <MenuItem href='/settings/system' icon={<i className='ri-key-2-line' />}>
-          Sistem & Map
-        </MenuItem>
+        {flatItems.map(item => (
+          <MenuItem key={item.href} href={item.href} icon={<i className={item.icon} />}>
+            {item.label}
+          </MenuItem>
+        ))}
       </Menu>
     </HorizontalNav>
   )

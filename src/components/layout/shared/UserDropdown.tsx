@@ -1,7 +1,7 @@
 'use client'
 
 // React Imports
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 
 // Next Imports
@@ -25,6 +25,7 @@ import Chip from '@mui/material/Chip'
 // Hook & API Imports
 import { useSettings } from '@core/hooks/useSettings'
 import { KanopiApi, clearAuthSession } from '@/libs/apiClient'
+import { useActiveRole, isRouteAllowedForRole } from '@/libs/rbacConfig'
 
 const BadgeContentSpan = styled('span')({
   width: 8,
@@ -35,62 +36,13 @@ const BadgeContentSpan = styled('span')({
   boxShadow: '0 0 0 2px var(--mui-palette-background-paper)'
 })
 
-interface ActiveUser {
-  id?: string
-  name: string
-  email: string
-  role: string
-}
-
 const UserDropdown = () => {
   const [open, setOpen] = useState(false)
-  const [user, setUser] = useState<ActiveUser>({
-    name: 'Super Admin Kanopi',
-    email: 'admin@kanopikita.id',
-    role: 'SUPERADMIN'
-  })
+  const { user, role, roleDef } = useActiveRole()
 
   const anchorRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const { settings } = useSettings()
-
-  useEffect(() => {
-    // 1. Cek localStorage terlebih dahulu
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('user')
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved)
-          if (parsed?.email) {
-            setUser({
-              id: parsed.id,
-              name: parsed.name || 'Admin Kanopi',
-              email: parsed.email,
-              role: parsed.role || 'SUPERADMIN'
-            })
-          }
-        } catch {}
-      }
-    }
-
-    // 2. Sinkronisasi dari /v1/me Backend
-    KanopiApi.getCurrentUser()
-      .then((res: any) => {
-        if (res?.email) {
-          const activeUser: ActiveUser = {
-            id: res.id,
-            name: res.name || 'Super Admin Kanopi',
-            email: res.email,
-            role: res.role || res.active_role || 'SUPERADMIN'
-          }
-          setUser(activeUser)
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('user', JSON.stringify(activeUser))
-          }
-        }
-      })
-      .catch(() => {})
-  }, [])
 
   const handleDropdownOpen = () => {
     setOpen(prev => !prev)
@@ -165,29 +117,42 @@ const UserDropdown = () => {
                       </Typography>
                       <Typography variant='caption'>{user.email}</Typography>
                       <Chip
-                        label={user.role}
+                        label={roleDef.label}
                         size='small'
-                        sx={{ mt: 0.5, height: 18, fontSize: '0.65rem', bgcolor: '#E7F3EC', color: '#176B4D', fontWeight: 700 }}
+                        sx={{
+                          mt: 0.5,
+                          height: 18,
+                          fontSize: '0.65rem',
+                          bgcolor: roleDef.bgColor,
+                          color: roleDef.color,
+                          fontWeight: 700
+                        }}
                       />
                     </div>
                   </div>
                   <Divider className='mlb-1' />
                   <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/settings/account')}>
                     <i className='ri-shield-user-line' />
-                    <Typography color='text.primary'>Kelola Akun & Profil</Typography>
+                    <Typography color='text.primary'>Kelola Akun & Peran</Typography>
                   </MenuItem>
-                  <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/settings/system')}>
-                    <i className='ri-key-2-line' />
-                    <Typography color='text.primary'>Kredensial Map & Sistem</Typography>
-                  </MenuItem>
-                  <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/master/species')}>
-                    <i className='ri-seedling-line' />
-                    <Typography color='text.primary'>Master Spesies & Form</Typography>
-                  </MenuItem>
-                  <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/users')}>
-                    <i className='ri-user-settings-line' />
-                    <Typography color='text.primary'>Manajemen Pengguna & RBAC</Typography>
-                  </MenuItem>
+                  {isRouteAllowedForRole('/areas', role) && (
+                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/areas')}>
+                      <i className='ri-map-2-line' />
+                      <Typography color='text.primary'>Peta Kawasan WebGIS</Typography>
+                    </MenuItem>
+                  )}
+                  {isRouteAllowedForRole('/settings/system', role) && (
+                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/settings/system')}>
+                      <i className='ri-key-2-line' />
+                      <Typography color='text.primary'>Kredensial Map & Sistem</Typography>
+                    </MenuItem>
+                  )}
+                  {isRouteAllowedForRole('/users', role) && (
+                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/users')}>
+                      <i className='ri-user-settings-line' />
+                      <Typography color='text.primary'>Manajemen Pengguna & RBAC</Typography>
+                    </MenuItem>
+                  )}
                   <div className='flex items-center plb-1.5 pli-4'>
                     <Button
                       fullWidth

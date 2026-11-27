@@ -15,6 +15,7 @@ import Divider from '@mui/material/Divider'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
 import { KanopiApi, setAuthCookie } from '@/libs/apiClient'
+import { broadcastRoleChange, normalizeRoleCode } from '@/libs/rbacConfig'
 
 const DEMO_ACCOUNTS = [
   { role: 'SUPERADMIN', label: 'Super Admin Platform', email: 'admin@kanopikita.id', color: '#D94B4B' },
@@ -75,6 +76,7 @@ export default function AccountSettingsPage() {
   }
 
   const handleQuickSwitchAccount = async (targetEmail: string, label: string) => {
+    if (process.env.NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCH !== 'true') return
     setSwitching(targetEmail)
     setFeedback(null)
     try {
@@ -84,6 +86,12 @@ export default function AccountSettingsPage() {
         localStorage.setItem('refresh_token', res.refresh_token)
         localStorage.setItem('user', JSON.stringify(res.user))
         setAuthCookie(res.access_token)
+        broadcastRoleChange({
+          id: res.user?.id,
+          name: res.user?.name || label,
+          email: res.user?.email || targetEmail,
+          role: normalizeRoleCode(res.user?.role)
+        })
       }
       setFeedback({
         type: 'success',
@@ -97,13 +105,7 @@ export default function AccountSettingsPage() {
     }
   }
 
-  const capabilities: string[] = profile?.capabilities || [
-    'system.admin',
-    'area.publish',
-    'tree.publish',
-    'submission.review.scoped',
-    'incident.triage'
-  ]
+  const capabilities: string[] = profile?.capabilities || []
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: '100%' }}>
@@ -210,7 +212,7 @@ export default function AccountSettingsPage() {
           <Grid size={{ xs: 12, md: 5 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {/* Quick Role Switcher */}
-              <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0' }}>
+              <Card sx={{ display: process.env.NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCH === 'true' ? 'block' : 'none', borderRadius: '16px', border: '1px solid #DFE7E0' }}>
                 <CardHeader
                   title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Pindah Sesi Akun Cepat (Multi-Role Test)</Typography>}
                 />
@@ -218,7 +220,7 @@ export default function AccountSettingsPage() {
                   <Typography variant='caption' sx={{ color: 'text.secondary', mb: 1 }}>
                     Beralih peran untuk meninjau tampilan dashboard sesuai tingkat wewenang:
                   </Typography>
-                  {DEMO_ACCOUNTS.map(acc => {
+                  {(process.env.NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCH === 'true' ? DEMO_ACCOUNTS : []).map(acc => {
                     const isCurrent = profile?.email === acc.email
                     return (
                       <Box
