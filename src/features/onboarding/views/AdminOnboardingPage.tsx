@@ -47,7 +47,11 @@ const ROLE_FILTER_LABELS: Record<AdminOnboardingRoleFilter, string> = {
   SURVEYOR: 'Surveyor'
 }
 
-const AdminOnboardingPage = () => {
+const AdminOnboardingPage = ({
+  initialRoleFilter = 'ALL'
+}: {
+  initialRoleFilter?: AdminOnboardingRoleFilter
+}) => {
   const {
     rows,
     counts,
@@ -67,7 +71,7 @@ const AdminOnboardingPage = () => {
     isFetching,
     isReviewing,
     refetch
-  } = useAdminOnboardingPage()
+  } = useAdminOnboardingPage(initialRoleFilter)
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '100%' }}>

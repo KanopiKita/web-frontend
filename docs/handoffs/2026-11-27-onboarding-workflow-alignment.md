@@ -89,9 +89,18 @@ npx eslint src/features/onboarding tests/onboarding.test.ts   lulus
 
 ## Halaman admin
 
-Menu sidebar: **Verifikasi** (satu menu induk, tanpa submenu).
+Menu sidebar di section **Operasional & Tim**:
 
-Filter peran ada di dalam halaman:
+```text
+Verifikasi
+  Pengelola Lahan
+  Adopter
+  Surveyor
+```
+
+"Verifikasi" adalah menu induk (menuju semua pengajuan). Menu per peran tampil datar di bawahnya, bukan submenu collapsible.
+
+Filter peran juga tersedia di dalam halaman:
 
 - Semua Peran
 - Pengelola Lahan

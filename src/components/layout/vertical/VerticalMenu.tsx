@@ -1,5 +1,7 @@
 'use client'
 
+import { Fragment } from 'react'
+
 import { useRouter } from 'next/navigation'
 
 import { useTheme } from '@mui/material/styles'
@@ -23,7 +25,8 @@ import useVerticalNav from '@menu/hooks/useVerticalNav'
 import { KanopiApi, clearAuthSession, getStoredAuth } from '@/libs/apiClient'
 import {
   useActiveRole,
-  getMenuSectionsForRole
+  getMenuSectionsForRole,
+  type RoleMenuSection
 } from '@/libs/rbacConfig'
 
 // Styled Component Imports
@@ -56,6 +59,57 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
   const { user, role } = useActiveRole()
 
   const menuSections = getMenuSectionsForRole(role)
+
+  const renderMenuItem = (item: RoleMenuSection['items'][number], key: string) => {
+    if (item.children?.length) {
+      return (
+        <Fragment key={key}>
+          <MenuItem href={item.href} icon={<i className={item.icon} />}>
+            {item.label}
+          </MenuItem>
+
+          {item.children.map(child => (
+            <MenuItem
+              key={child.href}
+              href={child.href}
+              level={1}
+              icon={child.icon ? <i className={child.icon} /> : <i className='ri-circle-fill' />}
+            >
+              {child.label}
+            </MenuItem>
+          ))}
+        </Fragment>
+      )
+    }
+
+    return (
+      <MenuItem
+        key={key}
+        href={item.href}
+        disabled={item.disabled}
+        icon={<i className={item.icon} />}
+        suffix={
+          item.badge ? (
+            <Chip
+              label={item.badge.text}
+              size='small'
+              sx={{
+                height: 20,
+                fontSize: '0.68rem',
+                bgcolor: item.badge.bg,
+                color: item.badge.color,
+                fontWeight: 700
+              }}
+            />
+          ) : item.disabled ? (
+            <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} />
+          ) : undefined
+        }
+      >
+        {item.label}
+      </MenuItem>
+    )
+  }
 
   const handleQuickLogout = async () => {
     try {
@@ -95,46 +149,10 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
             {menuSections.map((sec, idx) =>
               sec.sectionLabel ? (
                 <MenuSection key={sec.sectionLabel} label={sec.sectionLabel}>
-                  {sec.items.map(item => (
-                    <MenuItem
-                      key={item.href}
-                      href={item.href}
-                      disabled={item.disabled}
-                      icon={<i className={item.icon} />}
-                      suffix={
-                        item.badge ? (
-                          <Chip
-                            label={item.badge.text}
-                            size='small'
-                            sx={{
-                              height: 20,
-                              fontSize: '0.68rem',
-                              bgcolor: item.badge.bg,
-                              color: item.badge.color,
-                              fontWeight: 700
-                            }}
-                          />
-                        ) : item.disabled ? (
-                          <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} />
-                        ) : undefined
-                      }
-                    >
-                      {item.label}
-                    </MenuItem>
-                  ))}
+                  {sec.items.map(item => renderMenuItem(item, `${sec.sectionLabel}-${item.href}`))}
                 </MenuSection>
               ) : (
-                sec.items.map(item => (
-                  <MenuItem
-                    key={`${idx}-${item.href}`}
-                    href={item.href}
-                    disabled={item.disabled}
-                    icon={<i className={item.icon} />}
-                    suffix={item.disabled ? <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} /> : undefined}
-                  >
-                    {item.label}
-                  </MenuItem>
-                ))
+                sec.items.map(item => renderMenuItem(item, `${idx}-${item.href}`))
               )
             )}
           </Menu>

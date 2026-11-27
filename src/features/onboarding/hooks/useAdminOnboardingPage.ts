@@ -20,9 +20,9 @@ const EMPTY_COUNTS: Record<AdminOnboardingFilter, number> = {
   ALL: 0
 }
 
-export function useAdminOnboardingPage() {
+export function useAdminOnboardingPage(initialRoleFilter: AdminOnboardingRoleFilter = 'ALL') {
   const { query, review } = useAdminOnboarding()
-  const [roleFilter, setRoleFilter] = useState<AdminOnboardingRoleFilter>('ALL')
+  const [roleFilter, setRoleFilter] = useState<AdminOnboardingRoleFilter>(initialRoleFilter)
   const [filter, setFilter] = useState<AdminOnboardingFilter>('PENDING')
   const [selected, setSelected] = useState<AdminOnboardingApplication | null>(null)
   const [feedback, setFeedback] = useState<AdminOnboardingFeedback | null>(null)
