@@ -17,10 +17,18 @@ export type SurveyorActivityType = 'MITIGATION_ACTION' | 'TREE_MONITORING'
 
 export type OnboardingStep = 'role' | 'info' | 'documents' | 'status' | 'welcome'
 
-export interface OnboardingDocument {
+export type OnboardingDocumentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
+
+export interface OnboardingDocumentInput {
   kind: string
   name: string
   url: string
+}
+
+export interface OnboardingDocument extends OnboardingDocumentInput {
+  status: OnboardingDocumentStatus
+  review_notes: string | null
+  reviewed_at: string | null
 }
 
 export interface OnboardingApplication {
@@ -34,11 +42,55 @@ export interface OnboardingApplication {
   decided_at: string | null
 }
 
+export interface AdminOnboardingApplication extends OnboardingApplication {
+  id: string
+  created_at: string
+  updated_at: string
+  user: {
+    id: string
+    name: string
+    email: string
+  }
+}
+
+export interface OnboardingDocumentDecision {
+  kind: string
+  decision: 'VERIFIED' | 'REJECTED'
+  notes?: string
+}
+
+export interface ReviewOnboardingInput {
+  decision: 'APPROVED' | 'REJECTED' | 'NEEDS_REVISION'
+  notes?: string
+  documents?: OnboardingDocumentDecision[]
+}
+
+export interface ReviewOnboardingVariables {
+  id: string
+  input: ReviewOnboardingInput
+  user: AdminOnboardingApplication['user']
+}
+
+export type AdminOnboardingFilter = 'PENDING' | 'NEEDS_REVISION' | 'APPROVED' | 'REJECTED' | 'ALL'
+
+export interface AdminOnboardingFeedback {
+  type: 'success' | 'error' | 'info'
+  message: string
+}
+
+export interface AdminOnboardingReviewDialogProps {
+  open: boolean
+  application: AdminOnboardingApplication | null
+  isPending: boolean
+  onClose: () => void
+  onSubmit: (input: ReviewOnboardingInput) => void
+}
+
 export interface SaveOnboardingInput {
   requested_role: OnboardingRole
   account_type?: AdopterAccountType
   data: Record<string, unknown>
-  documents: OnboardingDocument[]
+  documents: OnboardingDocumentInput[]
 }
 
 export interface OnboardingFormValues {

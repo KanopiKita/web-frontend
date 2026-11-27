@@ -82,14 +82,66 @@ npm run verify   lulus
   test:dashboard 22
   test:auth 6
   test:features 2
-  test:onboarding 9
+  test:onboarding 12
   build
 npx eslint src/features/onboarding tests/onboarding.test.ts   lulus
 ```
+
+## Halaman admin
+
+Menu sidebar: **Verifikasi** (submenu), bukan "Verifikasi Onboarding".
+
+Submenu:
+
+- Semua Pengajuan — `/admin/onboarding`
+- Pengelola Lahan — `/admin/onboarding/pengelola-lahan`
+- Adopter — `/admin/onboarding/adopter`
+- Surveyor — `/admin/onboarding/surveyor`
+
+Halaman berjudul "Verifikasi" (atau "Verifikasi <peran>" pada submenu peran).
+
+Fitur:
+
+- Tab filter: Menunggu Review, Perlu Revisi, Disetujui, Ditolak, Semua.
+- Tabel pemohon: nama, email, peran, jenis, progres dokumen, tanggal, status.
+- Dialog review:
+  - ringkasan data pengajuan;
+  - daftar dokumen dengan status per dokumen;
+  - tombol Verifikasi / Tolak per dokumen;
+  - catatan penolakan per dokumen;
+  - catatan keseluruhan;
+  - aksi Setujui, Minta Revisi, Tolak.
+- Setujui diblokir jika masih ada dokumen ditolak.
+- Minta Revisi/Tolak wajib catatan.
+
+File utama:
+
+```text
+src/app/(dashboard)/admin/onboarding/page.tsx
+src/features/onboarding/views/AdminOnboardingPage.tsx
+src/features/onboarding/components/AdminOnboardingTable.tsx
+src/features/onboarding/components/AdminOnboardingReviewDialog.tsx
+src/features/onboarding/hooks/useAdminOnboarding.ts
+src/features/onboarding/hooks/useAdminOnboardingPage.ts
+```
+
+Hak akses:
+
+- `src/libs/rbacConfig.ts` menambahkan `/admin/onboarding`.
+- `src/proxy.ts` memasukkan route ke `ADMIN_ONLY`.
+
+## Status dokumen untuk pemohon
+
+Step Verifikasi sekarang menampilkan:
+
+- ringkasan data yang diajukan;
+- daftar dokumen;
+- status `Menunggu review`, `Terverifikasi`, atau `Ditolak`;
+- catatan penolakan per dokumen;
+- tanggal review dokumen.
 
 ## Catatan
 
 - Taksonomi frontend ada di `features/onboarding/lib.ts` dan harus disinkronkan dengan `web-backend/src/modules/onboarding/area-taxonomy.ts`.
 - Draft lama tanpa field baru akan meminta pengguna melengkapi saat revisi.
-- Halaman admin review belum menampilkan field baru.
 - Filter katalog dan laporan sponsor belum memakai data baru.

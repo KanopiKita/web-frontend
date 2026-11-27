@@ -3,6 +3,11 @@ import { test } from 'node:test'
 
 import {
   buildOnboardingDocuments,
+  getAdminApplicationTypeLabel,
+  getDocumentStatusColor,
+  getDocumentStatusLabel,
+  getOnboardingStatusLabel,
+  getOnboardingSummary,
   requiredDocumentKinds,
   requiresDocuments,
   requiresReview,
@@ -184,4 +189,52 @@ test('onboarding form mapper keeps known fields and ignores missing data', () =>
 
   assert.equal(payload.full_name, 'Owner')
   assert.equal(payload.organization_name, 'Org')
+})
+
+test('submitted summary describes the selected role and area', () => {
+  const summary = getOnboardingSummary({
+    requested_role: 'AREA_OWNER',
+    account_type: 'INDIVIDUAL',
+    data: {
+      full_name: 'Owner',
+      phone: '+628111111111',
+      province_name: 'Jawa Barat',
+      regency_name: 'Kabupaten Bandung',
+      district_name: 'Cileunyi',
+      organization_name: 'Yayasan Test',
+      area_name: 'Kawasan Test',
+      area_category: 'KAWASAN_HUTAN',
+      area_subcategory: 'KAWASAN_KONSERVASI',
+      area_type: 'TAMAN_NASIONAL'
+    }
+  })
+
+  const values = Object.fromEntries(summary.map(item => [item.label, item.value]))
+
+  assert.equal(values['Peran'], 'Pengelola Kawasan')
+  assert.equal(values['Nama Kawasan'], 'Kawasan Test')
+  assert.equal(values['Jenis Area'], 'Taman Nasional')
+  assert.equal(values['Wilayah'], 'Cileunyi, Kabupaten Bandung, Jawa Barat')
+})
+
+test('document review status labels and colors are stable', () => {
+  assert.equal(getDocumentStatusLabel('PENDING'), 'Menunggu review')
+  assert.equal(getDocumentStatusLabel('VERIFIED'), 'Terverifikasi')
+  assert.equal(getDocumentStatusLabel('REJECTED'), 'Ditolak')
+  assert.equal(getDocumentStatusColor('VERIFIED'), 'success')
+  assert.equal(getDocumentStatusColor('REJECTED'), 'error')
+  assert.equal(getDocumentStatusLabel(undefined), 'Menunggu review')
+})
+
+test('admin list labels distinguish sponsor and application status', () => {
+  assert.equal(
+    getAdminApplicationTypeLabel({
+      requested_role: 'ADOPTER',
+      account_type: 'CORPORATE',
+      data: { adopter_kind: 'SPONSOR' }
+    }),
+    'Sponsor'
+  )
+  assert.equal(getOnboardingStatusLabel('PENDING'), 'Menunggu review')
+  assert.equal(getOnboardingStatusLabel('NEEDS_REVISION'), 'Perlu revisi')
 })

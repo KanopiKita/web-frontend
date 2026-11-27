@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 const PUBLIC_PATHS = ['/login', '/register', '/verify-email']
-const ADMIN_ONLY = ['/users', '/master/species', '/master/form-templates', '/master/organizations', '/settings/system', '/settings/audit-log']
+const ADMIN_ONLY = ['/users', '/admin/onboarding', '/master/species', '/master/form-templates', '/master/organizations', '/settings/system', '/settings/audit-log']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

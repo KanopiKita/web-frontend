@@ -3,8 +3,11 @@ import type {
   AdopterKind,
   AreaCategory,
   DocumentRequirement,
-  OnboardingDocument,
+  OnboardingApplication,
+  OnboardingDocumentInput,
+  OnboardingDocumentStatus,
   OnboardingRole,
+  OnboardingStatus,
   RoleOption,
   SurveyorActivityType
 } from './types'
@@ -219,6 +222,178 @@ export function getAccountType(kind: AdopterKind): AdopterAccountType {
   return kind === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE'
 }
 
+export const DOCUMENT_STATUS_LABELS: Record<OnboardingDocumentStatus, string> = {
+  PENDING: 'Menunggu review',
+  VERIFIED: 'Terverifikasi',
+  REJECTED: 'Ditolak'
+}
+
+export const ONBOARDING_STATUS_LABELS: Record<OnboardingStatus, string> = {
+  NOT_STARTED: 'Belum dimulai',
+  DRAFT: 'Draft',
+  PENDING: 'Menunggu review',
+  NEEDS_REVISION: 'Perlu revisi',
+  APPROVED: 'Disetujui',
+  REJECTED: 'Ditolak'
+}
+
+export const ONBOARDING_STATUS_TONES: Record<
+  OnboardingStatus,
+  'success' | 'warning' | 'error' | 'info' | 'neutral'
+> = {
+  NOT_STARTED: 'neutral',
+  DRAFT: 'neutral',
+  PENDING: 'warning',
+  NEEDS_REVISION: 'info',
+  APPROVED: 'success',
+  REJECTED: 'error'
+}
+
+export function getOnboardingStatusLabel(status?: string): string {
+  return ONBOARDING_STATUS_LABELS[(status as OnboardingStatus) || 'NOT_STARTED'] || 'Belum dimulai'
+}
+
+export function getOnboardingStatusTone(
+  status?: string
+): 'success' | 'warning' | 'error' | 'info' | 'neutral' {
+  return ONBOARDING_STATUS_TONES[(status as OnboardingStatus) || 'NOT_STARTED'] || 'neutral'
+}
+
+export const DOCUMENT_STATUS_CHIP_COLORS: Record<
+  OnboardingDocumentStatus,
+  'default' | 'success' | 'error' | 'warning'
+> = {
+  PENDING: 'warning',
+  VERIFIED: 'success',
+  REJECTED: 'error'
+}
+
+export interface OnboardingSummaryItem {
+  label: string
+  value: string
+}
+
+export function getOnboardingSummary(
+  application: Pick<OnboardingApplication, 'requested_role' | 'account_type' | 'data'>
+): OnboardingSummaryItem[] {
+  const data = application.data || {}
+  const role = application.requested_role as OnboardingRole | null
+  const text = (key: string) => String(data[key] || '').trim()
+
+  const region = [text('district_name'), text('regency_name'), text('province_name')]
+    .filter(Boolean)
+    .join(', ')
+
+  const items: OnboardingSummaryItem[] = [
+    { label: 'Peran', value: role ? ROLE_LABELS[role] || role : '' },
+    { label: 'Nama', value: text('full_name') },
+    { label: 'Nomor HP', value: text('phone') },
+    { label: 'Wilayah', value: region }
+  ]
+
+  if (role === 'ADOPTER') {
+    const adopterKind = String(data.adopter_kind || application.account_type || 'INDIVIDUAL')
+      .toUpperCase() as AdopterKind
+
+    const adopterLabel =
+      ADOPTER_KIND_OPTIONS.find(option => option.value === adopterKind)?.label || 'Individu'
+
+    items.push(
+      { label: 'Jenis Adopter', value: adopterLabel },
+      { label: 'Nama Perusahaan/Lembaga', value: text('company_name') },
+      { label: 'Alasan Ketertarikan', value: text('interest_reason') },
+      { label: 'Skema Kerja Sama', value: text('cooperation_scheme') }
+    )
+  }
+
+  if (role === 'AREA_OWNER' || role === 'SURVEYOR') {
+    items.push({ label: 'Nama Organisasi', value: text('organization_name') })
+  }
+
+  if (role === 'AREA_OWNER') {
+    const category = text('area_category') as AreaCategory
+
+    const categoryLabel =
+      AREA_CATEGORY_OPTIONS.find(option => option.value === category)?.label || category
+
+    const subcategoryLabel =
+      getAreaSubcategories(category).find(item => item.code === text('area_subcategory'))?.label ||
+      text('area_subcategory')
+
+    items.push(
+      { label: 'Nama Kawasan', value: text('area_name') },
+      { label: 'Kategori Area', value: categoryLabel },
+      { label: 'Sub-kategori Area', value: subcategoryLabel },
+      {
+        label: 'Jenis Area',
+        value: areaTypeLabel(category, text('area_subcategory'), text('area_type'))
+      }
+    )
+  }
+
+  if (role === 'SURVEYOR') {
+    const activity = text('surveyor_activity_type') as SurveyorActivityType
+
+    const activityLabel =
+      SURVEYOR_ACTIVITY_OPTIONS.find(option => option.value === activity)?.label || activity
+
+    items.push(
+      { label: 'Jenis Aktivitas', value: activityLabel },
+      { label: 'Pengalaman', value: text('experience') }
+    )
+  }
+
+  return items.filter(item => item.value)
+}
+
+export function getDocumentStatusLabel(status?: string): string {
+  return DOCUMENT_STATUS_LABELS[(status as OnboardingDocumentStatus) || 'PENDING'] || 'Menunggu review'
+}
+
+export function getDocumentStatusColor(
+  status?: string
+): 'default' | 'success' | 'error' | 'warning' {
+  return DOCUMENT_STATUS_CHIP_COLORS[(status as OnboardingDocumentStatus) || 'PENDING'] || 'warning'
+}
+
+export function getAdminApplicationTypeLabel(
+  application: Pick<OnboardingApplication, 'requested_role' | 'account_type' | 'data'>
+): string {
+  const data = application.data || {}
+  const role = application.requested_role as OnboardingRole | null
+
+  if (role === 'ADOPTER') {
+    const kind = String(data.adopter_kind || application.account_type || 'INDIVIDUAL').toUpperCase()
+
+    return ADOPTER_KIND_OPTIONS.find(option => option.value === kind)?.label || 'Individu'
+  }
+
+  if (role === 'AREA_OWNER') {
+    const category = String(data.area_category || '') as AreaCategory
+
+    return (
+      areaTypeLabel(
+        category,
+        String(data.area_subcategory || ''),
+        String(data.area_type || '')
+      ) ||
+      AREA_CATEGORY_OPTIONS.find(option => option.value === category)?.label ||
+      'Pengelola Kawasan'
+    )
+  }
+
+  if (role === 'SURVEYOR') {
+    const activity = String(data.surveyor_activity_type || '') as SurveyorActivityType
+
+    return (
+      SURVEYOR_ACTIVITY_OPTIONS.find(option => option.value === activity)?.label ||
+      'Surveyor'
+    )
+  }
+
+  return '-'
+}
+
 export function requiredDocumentKinds(
   role: OnboardingRole | '',
   accountType: string
@@ -339,7 +514,7 @@ export function buildOnboardingDocuments(
   accountType: string,
   documentValues: Record<string, string>,
   requirements: DocumentRequirement[]
-): OnboardingDocument[] {
+): OnboardingDocumentInput[] {
   return requiredDocumentKinds(role, accountType)
     .map(kind => ({
       kind,

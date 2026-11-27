@@ -27,7 +27,7 @@ import type {
   AdopterAccountType,
   AdopterKind,
   OnboardingApplication,
-  OnboardingDocument,
+  OnboardingDocumentInput,
   OnboardingFormValues,
   OnboardingRole,
   OnboardingStep
@@ -124,7 +124,7 @@ export function useOnboardingDialog(onClose: () => void) {
     requested_role: OnboardingRole
     account_type: AdopterAccountType
     data: Record<string, unknown>
-    documents: OnboardingDocument[]
+    documents: OnboardingDocumentInput[]
   } => {
     const values = form.getValues()
 

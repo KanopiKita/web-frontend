@@ -6,7 +6,16 @@ import { useOptimistic } from '@/hooks/useOptimistic'
 
 import { onboardingApi } from '../api'
 import { onboardingQueryKeys } from '../queryKeys'
-import type { OnboardingApplication, SaveOnboardingInput } from '../types'
+import type { OnboardingApplication, OnboardingDocumentInput, SaveOnboardingInput } from '../types'
+
+function pendingDocuments(documents: OnboardingDocumentInput[]) {
+  return documents.map(document => ({
+    ...document,
+    status: 'PENDING' as const,
+    review_notes: null,
+    reviewed_at: null
+  }))
+}
 
 export function useOnboarding() {
   const query = useQuery({
@@ -28,7 +37,7 @@ export function useOnboarding() {
       requested_role: input.requested_role,
       account_type: input.account_type || 'INDIVIDUAL',
       data: input.data,
-      documents: input.documents,
+      documents: pendingDocuments(input.documents),
       review_notes: current?.review_notes || null,
       submitted_at: current?.submitted_at || null,
       decided_at: current?.decided_at || null
@@ -52,7 +61,7 @@ export function useOnboarding() {
       requested_role: input.requested_role,
       account_type: input.account_type || 'INDIVIDUAL',
       data: input.data,
-      documents: input.documents,
+      documents: pendingDocuments(input.documents),
       review_notes: null,
       submitted_at: new Date().toISOString(),
       decided_at: null
