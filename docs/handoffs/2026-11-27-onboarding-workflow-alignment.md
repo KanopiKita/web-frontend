@@ -92,20 +92,13 @@ npx eslint src/features/onboarding tests/onboarding.test.ts   lulus
 Menu sidebar di section **Operasional & Tim**:
 
 ```text
-Verifikasi
-  Pengelola Lahan
-  Adopter
-  Surveyor
+Verifikasi          <- label group, bukan link
+  Pengelola Lahan   -> /admin/onboarding/pengelola-lahan
+  Adopter           -> /admin/onboarding/adopter
+  Surveyor          -> /admin/onboarding/surveyor
 ```
 
-"Verifikasi" adalah menu induk (menuju semua pengajuan). Menu per peran tampil datar di bawahnya, bukan submenu collapsible.
-
-Filter peran juga tersedia di dalam halaman:
-
-- Semua Peran
-- Pengelola Lahan
-- Adopter
-- Surveyor
+"Verifikasi" hanya label group menu. Tidak ada tab filter peran di dalam halaman; filter peran dilakukan lewat menu per role.
 
 Halaman berjudul "Verifikasi".
 

@@ -64,9 +64,20 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
     if (item.children?.length) {
       return (
         <Fragment key={key}>
-          <MenuItem href={item.href} icon={<i className={item.icon} />}>
+          <Box
+            sx={{
+              px: 3,
+              pt: 2.5,
+              pb: 1,
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'text.disabled'
+            }}
+          >
             {item.label}
-          </MenuItem>
+          </Box>
 
           {item.children.map(child => (
             <MenuItem
