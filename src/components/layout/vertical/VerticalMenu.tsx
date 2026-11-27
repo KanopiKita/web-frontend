@@ -51,6 +51,43 @@ const RenderExpandIcon = ({ open, transitionDuration }: RenderExpandIconProps) =
   </StyledVerticalNavExpandIcon>
 )
 
+const MenuGroupLabel = ({ label }: { label: string }) => (
+  <Box
+    component='li'
+    role='presentation'
+    sx={{
+      listStyle: 'none',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 2.5,
+      mt: 2,
+      mb: 2,
+      color: 'text.disabled',
+      '&::before': {
+        content: '""',
+        height: '1px',
+        width: '0.875rem',
+        bgcolor: 'divider'
+      },
+      '&::after': {
+        content: '""',
+        height: '1px',
+        flexGrow: 1,
+        bgcolor: 'divider'
+      },
+      '& > span': {
+        textTransform: 'uppercase',
+        fontSize: '13px',
+        lineHeight: 1.38462,
+        letterSpacing: '0.4px',
+        flexGrow: 0
+      }
+    }}
+  >
+    <span>{label}</span>
+  </Box>
+)
+
 const VerticalMenu = ({ scrollMenu }: Props) => {
   const theme = useTheme()
   const router = useRouter()
@@ -64,20 +101,7 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
     if (item.children?.length) {
       return (
         <Fragment key={key}>
-          <Box
-            sx={{
-              px: 3,
-              pt: 2.5,
-              pb: 1,
-              fontSize: '0.7rem',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              color: 'text.disabled'
-            }}
-          >
-            {item.label}
-          </Box>
+          <MenuGroupLabel label={item.label} />
 
           {item.children.map(child => (
             <MenuItem
