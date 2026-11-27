@@ -73,6 +73,8 @@ export interface ReviewOnboardingVariables {
 
 export type AdminOnboardingFilter = 'PENDING' | 'NEEDS_REVISION' | 'APPROVED' | 'REJECTED' | 'ALL'
 
+export type AdminOnboardingRoleFilter = OnboardingRole | 'ALL'
+
 export interface AdminOnboardingFeedback {
   type: 'success' | 'error' | 'info'
   message: string

@@ -89,16 +89,16 @@ npx eslint src/features/onboarding tests/onboarding.test.ts   lulus
 
 ## Halaman admin
 
-Menu sidebar: **Verifikasi** (submenu), bukan "Verifikasi Onboarding".
+Menu sidebar: **Verifikasi** (satu menu induk, tanpa submenu).
 
-Submenu:
+Filter peran ada di dalam halaman:
 
-- Semua Pengajuan — `/admin/onboarding`
-- Pengelola Lahan — `/admin/onboarding/pengelola-lahan`
-- Adopter — `/admin/onboarding/adopter`
-- Surveyor — `/admin/onboarding/surveyor`
+- Semua Peran
+- Pengelola Lahan
+- Adopter
+- Surveyor
 
-Halaman berjudul "Verifikasi" (atau "Verifikasi <peran>" pada submenu peran).
+Halaman berjudul "Verifikasi".
 
 Fitur:
 

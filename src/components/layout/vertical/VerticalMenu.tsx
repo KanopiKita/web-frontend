@@ -16,15 +16,14 @@ import PerfectScrollbar from 'react-perfect-scrollbar'
 import type { VerticalMenuContextProps } from '@menu/components/vertical-menu/Menu'
 
 // Component Imports
-import { Menu, MenuItem, MenuSection, SubMenu } from '@menu/vertical-menu'
+import { Menu, MenuItem, MenuSection } from '@menu/vertical-menu'
 
 // Hook & API Imports
 import useVerticalNav from '@menu/hooks/useVerticalNav'
 import { KanopiApi, clearAuthSession, getStoredAuth } from '@/libs/apiClient'
 import {
   useActiveRole,
-  getMenuSectionsForRole,
-  type RoleMenuSection
+  getMenuSectionsForRole
 } from '@/libs/rbacConfig'
 
 // Styled Component Imports
@@ -57,52 +56,6 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
   const { user, role } = useActiveRole()
 
   const menuSections = getMenuSectionsForRole(role)
-
-  const renderMenuItem = (item: RoleMenuSection['items'][number], key: string) => {
-    if (item.children?.length) {
-      return (
-        <SubMenu key={key} label={item.label} icon={<i className={item.icon} />}>
-          {item.children.map(child => (
-            <MenuItem
-              key={child.href}
-              href={child.href}
-              icon={child.icon ? <i className={child.icon} /> : undefined}
-            >
-              {child.label}
-            </MenuItem>
-          ))}
-        </SubMenu>
-      )
-    }
-
-    return (
-      <MenuItem
-        key={key}
-        href={item.href}
-        disabled={item.disabled}
-        icon={<i className={item.icon} />}
-        suffix={
-          item.badge ? (
-            <Chip
-              label={item.badge.text}
-              size='small'
-              sx={{
-                height: 20,
-                fontSize: '0.68rem',
-                bgcolor: item.badge.bg,
-                color: item.badge.color,
-                fontWeight: 700
-              }}
-            />
-          ) : item.disabled ? (
-            <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} />
-          ) : undefined
-        }
-      >
-        {item.label}
-      </MenuItem>
-    )
-  }
 
   const handleQuickLogout = async () => {
     try {
@@ -142,10 +95,46 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
             {menuSections.map((sec, idx) =>
               sec.sectionLabel ? (
                 <MenuSection key={sec.sectionLabel} label={sec.sectionLabel}>
-                  {sec.items.map(item => renderMenuItem(item, `${sec.sectionLabel}-${item.href}`))}
+                  {sec.items.map(item => (
+                    <MenuItem
+                      key={item.href}
+                      href={item.href}
+                      disabled={item.disabled}
+                      icon={<i className={item.icon} />}
+                      suffix={
+                        item.badge ? (
+                          <Chip
+                            label={item.badge.text}
+                            size='small'
+                            sx={{
+                              height: 20,
+                              fontSize: '0.68rem',
+                              bgcolor: item.badge.bg,
+                              color: item.badge.color,
+                              fontWeight: 700
+                            }}
+                          />
+                        ) : item.disabled ? (
+                          <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} />
+                        ) : undefined
+                      }
+                    >
+                      {item.label}
+                    </MenuItem>
+                  ))}
                 </MenuSection>
               ) : (
-                sec.items.map(item => renderMenuItem(item, `${idx}-${item.href}`))
+                sec.items.map(item => (
+                  <MenuItem
+                    key={`${idx}-${item.href}`}
+                    href={item.href}
+                    disabled={item.disabled}
+                    icon={<i className={item.icon} />}
+                    suffix={item.disabled ? <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} /> : undefined}
+                  >
+                    {item.label}
+                  </MenuItem>
+                ))
               )
             )}
           </Menu>

@@ -7,7 +7,7 @@ import type {
   AdminOnboardingApplication,
   AdminOnboardingFeedback,
   AdminOnboardingFilter,
-  OnboardingRole,
+  AdminOnboardingRoleFilter,
   ReviewOnboardingInput
 } from '../types'
 import { useAdminOnboarding } from './useAdminOnboarding'
@@ -20,8 +20,9 @@ const EMPTY_COUNTS: Record<AdminOnboardingFilter, number> = {
   ALL: 0
 }
 
-export function useAdminOnboardingPage(roleFilter: OnboardingRole | 'ALL' = 'ALL') {
+export function useAdminOnboardingPage() {
   const { query, review } = useAdminOnboarding()
+  const [roleFilter, setRoleFilter] = useState<AdminOnboardingRoleFilter>('ALL')
   const [filter, setFilter] = useState<AdminOnboardingFilter>('PENDING')
   const [selected, setSelected] = useState<AdminOnboardingApplication | null>(null)
   const [feedback, setFeedback] = useState<AdminOnboardingFeedback | null>(null)
@@ -46,6 +47,23 @@ export function useAdminOnboardingPage(roleFilter: OnboardingRole | 'ALL' = 'ALL
       { ...EMPTY_COUNTS }
     )
   }, [applications])
+
+  const roleCounts = useMemo(() => {
+    const data = query.data || []
+
+    return data.reduce<Record<AdminOnboardingRoleFilter, number>>(
+      (accumulator, application) => {
+        accumulator.ALL += 1
+
+        const role = application.requested_role as AdminOnboardingRoleFilter
+
+        if (role in accumulator) accumulator[role] += 1
+
+        return accumulator
+      },
+      { ALL: 0, AREA_OWNER: 0, ADOPTER: 0, SURVEYOR: 0 }
+    )
+  }, [query.data])
 
   const rows = useMemo(() => {
     if (filter === 'ALL') return applications
@@ -89,6 +107,9 @@ export function useAdminOnboardingPage(roleFilter: OnboardingRole | 'ALL' = 'ALL
     applications,
     rows,
     counts,
+    roleCounts,
+    roleFilter,
+    setRoleFilter,
     filter,
     setFilter,
     selected,

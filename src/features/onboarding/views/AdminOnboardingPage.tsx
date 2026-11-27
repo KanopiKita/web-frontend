@@ -12,10 +12,12 @@ import { PageHeader } from '@/components/ui'
 import AdminOnboardingReviewDialog from '../components/AdminOnboardingReviewDialog'
 import AdminOnboardingTable from '../components/AdminOnboardingTable'
 import { useAdminOnboardingPage } from '../hooks/useAdminOnboardingPage'
-import { ROLE_LABELS } from '../lib'
-import type { AdminOnboardingFilter, OnboardingRole } from '../types'
+import type {
+  AdminOnboardingFilter,
+  AdminOnboardingRoleFilter
+} from '../types'
 
-const FILTERS: AdminOnboardingFilter[] = [
+const STATUS_FILTERS: AdminOnboardingFilter[] = [
   'PENDING',
   'NEEDS_REVISION',
   'APPROVED',
@@ -23,7 +25,7 @@ const FILTERS: AdminOnboardingFilter[] = [
   'ALL'
 ]
 
-const FILTER_LABELS: Record<AdminOnboardingFilter, string> = {
+const STATUS_FILTER_LABELS: Record<AdminOnboardingFilter, string> = {
   PENDING: 'Menunggu Review',
   NEEDS_REVISION: 'Perlu Revisi',
   APPROVED: 'Disetujui',
@@ -31,10 +33,27 @@ const FILTER_LABELS: Record<AdminOnboardingFilter, string> = {
   ALL: 'Semua'
 }
 
-const AdminOnboardingPage = ({ roleFilter = 'ALL' }: { roleFilter?: OnboardingRole | 'ALL' }) => {
+const ROLE_FILTERS: AdminOnboardingRoleFilter[] = [
+  'ALL',
+  'AREA_OWNER',
+  'ADOPTER',
+  'SURVEYOR'
+]
+
+const ROLE_FILTER_LABELS: Record<AdminOnboardingRoleFilter, string> = {
+  ALL: 'Semua Peran',
+  AREA_OWNER: 'Pengelola Lahan',
+  ADOPTER: 'Adopter',
+  SURVEYOR: 'Surveyor'
+}
+
+const AdminOnboardingPage = () => {
   const {
     rows,
     counts,
+    roleCounts,
+    roleFilter,
+    setRoleFilter,
     filter,
     setFilter,
     selected,
@@ -48,14 +67,12 @@ const AdminOnboardingPage = ({ roleFilter = 'ALL' }: { roleFilter?: OnboardingRo
     isFetching,
     isReviewing,
     refetch
-  } = useAdminOnboardingPage(roleFilter)
-
-  const title = roleFilter === 'ALL' ? 'Verifikasi' : `Verifikasi ${ROLE_LABELS[roleFilter]}`
+  } = useAdminOnboardingPage()
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '100%' }}>
       <PageHeader
-        title={title}
+        title='Verifikasi'
         description='Review pengajuan akun, verifikasi atau tolak dokumen, lalu tentukan keputusan akhir.'
         actions={
           <Button
@@ -79,17 +96,34 @@ const AdminOnboardingPage = ({ roleFilter = 'ALL' }: { roleFilter?: OnboardingRo
 
       <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
         <Tabs
+          value={roleFilter}
+          onChange={(_event, value: AdminOnboardingRoleFilter) => setRoleFilter(value)}
+          variant='scrollable'
+          allowScrollButtonsMobile
+          sx={{ px: 2, borderBottom: '1px solid', borderColor: 'divider' }}
+        >
+          {ROLE_FILTERS.map(item => (
+            <Tab
+              key={item}
+              value={item}
+              label={`${ROLE_FILTER_LABELS[item]} (${roleCounts[item]})`}
+              sx={{ textTransform: 'none', fontWeight: 600 }}
+            />
+          ))}
+        </Tabs>
+
+        <Tabs
           value={filter}
           onChange={(_event, value: AdminOnboardingFilter) => setFilter(value)}
           variant='scrollable'
           allowScrollButtonsMobile
           sx={{ px: 2, borderBottom: '1px solid', borderColor: 'divider' }}
         >
-          {FILTERS.map(item => (
+          {STATUS_FILTERS.map(item => (
             <Tab
               key={item}
               value={item}
-              label={`${FILTER_LABELS[item]} (${counts[item]})`}
+              label={`${STATUS_FILTER_LABELS[item]} (${counts[item]})`}
               sx={{ textTransform: 'none', fontWeight: 600 }}
             />
           ))}

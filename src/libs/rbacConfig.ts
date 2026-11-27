@@ -19,12 +19,6 @@ export interface RoleMenuItem {
   allowedRoles: KanopiRoleCode[]
 }
 
-export interface RoleMenuChild {
-  label: string
-  href: string
-  icon?: string
-}
-
 export interface RoleMenuSection {
   sectionLabel?: string
   items: {
@@ -37,7 +31,6 @@ export interface RoleMenuSection {
       bg: string
       color: string
     }
-    children?: RoleMenuChild[]
   }[]
 }
 
@@ -340,33 +333,7 @@ export function getMenuSectionsForRole(role: KanopiRoleCode): RoleMenuSection[] 
               badge: { text: '2', bg: '#FDECEC', color: '#D94B4B' }
             },
             { label: 'Jadwal Monitoring', href: '/calendar', icon: 'ri-calendar-line' },
-            {
-              label: 'Verifikasi',
-              href: '/admin/onboarding',
-              icon: 'ri-shield-check-line',
-              children: [
-                {
-                  label: 'Semua Pengajuan',
-                  href: '/admin/onboarding',
-                  icon: 'ri-list-check-2'
-                },
-                {
-                  label: 'Pengelola Lahan',
-                  href: '/admin/onboarding/pengelola-lahan',
-                  icon: 'ri-plant-line'
-                },
-                {
-                  label: 'Adopter',
-                  href: '/admin/onboarding/adopter',
-                  icon: 'ri-hand-heart-line'
-                },
-                {
-                  label: 'Surveyor',
-                  href: '/admin/onboarding/surveyor',
-                  icon: 'ri-compass-3-line'
-                }
-              ]
-            },
+            { label: 'Verifikasi', href: '/admin/onboarding', icon: 'ri-shield-check-line' },
             { label: 'Pengguna & RBAC', href: '/users', icon: 'ri-user-settings-line' }
           ]
         },
