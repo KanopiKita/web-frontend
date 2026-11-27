@@ -17,8 +17,8 @@ import '@/app/globals.css'
 import '@assets/iconify-icons/generated-icons.css'
 
 export const metadata = {
-  title: 'Kanopi Kita — Web Dashboard Backoffice',
-  description: 'Pusat Operasional, Verifikasi Lapangan, Adopsi Pohon dan Pemantauan Karbon Hutan Indonesia'
+  title: 'Kanopi Kita — Portal Web',
+  description: 'Portal pengelolaan kawasan konservasi, verifikasi lapangan, adopsi pohon, dan pemantauan lingkungan Kanopi Kita.'
 }
 
 const RootLayout = async (props: ChildrenType) => {

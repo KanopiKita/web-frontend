@@ -24,7 +24,7 @@ import Chip from '@mui/material/Chip'
 
 // Hook & API Imports
 import { useSettings } from '@core/hooks/useSettings'
-import { KanopiApi, clearAuthSession } from '@/libs/apiClient'
+import { KanopiApi, clearAuthSession, getStoredAuth } from '@/libs/apiClient'
 import { useActiveRole, isRouteAllowedForRole } from '@/libs/rbacConfig'
 
 const BadgeContentSpan = styled('span')({
@@ -62,7 +62,7 @@ const UserDropdown = () => {
 
   const handleUserLogout = async () => {
     try {
-      const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') || undefined : undefined
+      const refreshToken = getStoredAuth('refresh_token') || undefined
       await KanopiApi.logout(refreshToken).catch(() => {})
     } finally {
       clearAuthSession()

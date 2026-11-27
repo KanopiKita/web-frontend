@@ -21,6 +21,7 @@ import LinearProgress from '@mui/material/LinearProgress'
 import Box from '@mui/material/Box'
 import { KanopiApi } from '@/libs/apiClient'
 import { useActiveRole } from '@/libs/rbacConfig'
+import OnboardingBanner from '@/features/onboarding/components/OnboardingBanner'
 
 
 export default function DashboardPage() {
@@ -48,6 +49,7 @@ export default function DashboardPage() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: '100%' }}>
       {error && <Alert severity='error'>{error}</Alert>}
+      <OnboardingBanner />
       {/* Top Banner / Welcome Section */}
       <Card
         sx={{

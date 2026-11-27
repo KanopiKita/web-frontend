@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { KanopiApi, setAuthCookie } from '@/libs/apiClient'
 
-export type KanopiRoleCode = 'SUPERADMIN' | 'AREA_OWNER' | 'SURVEYOR' | 'ADOPTER'
+import { KanopiApi, persistAuthSession } from '@/libs/apiClient'
+
+export type KanopiRoleCode = 'SUPERADMIN' | 'ADMIN' | 'AREA_OWNER' | 'SURVEYOR' | 'ADOPTER' | 'USER'
 
 export interface RoleMenuItem {
   label: string
@@ -24,6 +25,7 @@ export interface RoleMenuSection {
     label: string
     href: string
     icon: string
+    disabled?: boolean
     badge?: {
       text: string
       bg: string
@@ -47,6 +49,17 @@ export interface RoleDefinition {
 }
 
 export const ROLE_DEFINITIONS: Record<KanopiRoleCode, RoleDefinition> = {
+  USER: {
+    code: 'USER', label: 'Akun Umum', shortLabel: 'Akun', email: '', defaultName: '',
+    color: '#176B4D', bgColor: '#E7F3EC', borderColor: '#B8DEC8', icon: 'ri-user-line',
+    description: 'Akun belum memiliki akses operasional.', allowedRoutes: ['/dashboard', '/settings/account', '/about']
+  },
+  ADMIN: {
+    code: 'ADMIN', label: 'Admin Organisasi', shortLabel: 'Admin', email: '', defaultName: '',
+    color: '#176B4D', bgColor: '#E7F3EC', borderColor: '#B8DEC8', icon: 'ri-shield-user-line',
+    description: 'Mengelola operasional dalam organisasi aktif, bukan administrasi platform.',
+    allowedRoutes: ['/dashboard', '/areas', '/trees', '/surveys', '/calendar', '/incidents', '/adoptions', '/carbon-certificates', '/master/evidence', '/settings/account', '/about']
+  },
   SUPERADMIN: {
     code: 'SUPERADMIN',
     label: 'Super Admin Platform',
@@ -114,17 +127,7 @@ export const ROLE_DEFINITIONS: Record<KanopiRoleCode, RoleDefinition> = {
     borderColor: '#FBD38D',
     icon: 'ri-compass-3-line',
     description: 'Menjalankan jadwal penugasan lapangan, memetakan titik koordinat pohon, mengunggah bukti foto ber-geotag EXIF, dan melaporkan insiden.',
-    allowedRoutes: [
-      '/dashboard',
-      '/calendar',
-      '/surveys',
-      '/areas',
-      '/trees',
-      '/incidents',
-      '/master/evidence',
-      '/settings/account',
-      '/about'
-    ]
+    allowedRoutes: ['/settings/account', '/about']
   },
   ADOPTER: {
     code: 'ADOPTER',
@@ -152,22 +155,29 @@ export const ROLE_DEFINITIONS: Record<KanopiRoleCode, RoleDefinition> = {
 
 export function normalizeRoleCode(rawRole?: string | null): KanopiRoleCode {
   const upper = (rawRole || '').toUpperCase().trim()
+
   if (upper === 'AREA_OWNER' || upper === 'OWNER') return 'AREA_OWNER'
   if (upper === 'SURVEYOR') return 'SURVEYOR'
   if (upper === 'ADOPTER') return 'ADOPTER'
   if (upper === 'SUPERADMIN') return 'SUPERADMIN'
-  return 'ADOPTER'
+  if (upper === 'ADMIN') return 'ADMIN'
+
+  return 'USER'
 }
 
 export function isRouteAllowedForRole(pathname: string, role: KanopiRoleCode): boolean {
   const cleanPath = pathname.split('?')[0].replace(/\/$/, '') || '/dashboard'
+
   if (cleanPath === '/' || cleanPath === '/home') return true
-  const def = ROLE_DEFINITIONS[role] || ROLE_DEFINITIONS.SUPERADMIN
+
+  const def = ROLE_DEFINITIONS[role] || ROLE_DEFINITIONS.USER
+
   return def.allowedRoutes.some(route => cleanPath === route || cleanPath.startsWith(`${route}/`))
 }
 
 export function getAllowedRolesForRoute(pathname: string): KanopiRoleCode[] {
   const cleanPath = pathname.split('?')[0].replace(/\/$/, '') || '/dashboard'
+
   return (Object.keys(ROLE_DEFINITIONS) as KanopiRoleCode[]).filter(role =>
     isRouteAllowedForRole(cleanPath, role)
   )
@@ -175,6 +185,34 @@ export function getAllowedRolesForRoute(pathname: string): KanopiRoleCode[] {
 
 export function getMenuSectionsForRole(role: KanopiRoleCode): RoleMenuSection[] {
   switch (role) {
+    case 'USER':
+      return [
+        {
+          sectionLabel: 'AKUN',
+          items: [
+            { label: 'Dashboard', href: '/dashboard', icon: 'ri-dashboard-line' },
+            { label: 'Profil Akun', href: '/settings/account', icon: 'ri-user-line' }
+          ]
+        },
+        {
+          sectionLabel: 'FITUR TERKUNCI',
+          items: [
+            { label: 'Kawasan', href: '/areas', icon: 'ri-map-2-line', disabled: true },
+            { label: 'Pohon', href: '/trees', icon: 'ri-plant-line', disabled: true },
+            { label: 'Survei', href: '/surveys', icon: 'ri-kanban-view', disabled: true },
+            { label: 'Kalender', href: '/calendar', icon: 'ri-calendar-line', disabled: true },
+            { label: 'Insiden', href: '/incidents', icon: 'ri-alarm-warning-line', disabled: true },
+            { label: 'Adopsi', href: '/adoptions', icon: 'ri-hand-heart-line', disabled: true },
+            {
+              label: 'Sertifikat',
+              href: '/carbon-certificates',
+              icon: 'ri-award-line',
+              disabled: true
+            }
+          ]
+        }
+      ]
+    case 'ADMIN':
     case 'AREA_OWNER':
       return [
         {
@@ -224,40 +262,7 @@ export function getMenuSectionsForRole(role: KanopiRoleCode): RoleMenuSection[] 
       ]
 
     case 'SURVEYOR':
-      return [
-        {
-          items: [
-            { label: 'Ringkasan Tugas Lapangan', href: '/dashboard', icon: 'ri-dashboard-line' }
-          ]
-        },
-        {
-          sectionLabel: 'TUGAS & PEMETAAN LAPANGAN',
-          items: [
-            {
-              label: 'Jadwal Penugasan Saya',
-              href: '/calendar',
-              icon: 'ri-calendar-check-line',
-              badge: { text: '3', bg: '#E7F3EC', color: '#176B4D' }
-            },
-            { label: 'Submisi Survei Lapangan', href: '/surveys', icon: 'ri-kanban-view' },
-            { label: 'Peta Kerja WebGIS', href: '/areas', icon: 'ri-map-2-line' },
-            { label: 'Data Pohon Lapangan', href: '/trees', icon: 'ri-plant-line' }
-          ]
-        },
-        {
-          sectionLabel: 'PELAPORAN & BUKTI FISIK',
-          items: [
-            { label: 'Lapor Insiden Pohon', href: '/incidents', icon: 'ri-alarm-warning-line' },
-            { label: 'Bukti Foto & Geotag EXIF', href: '/master/evidence', icon: 'ri-camera-lens-line' }
-          ]
-        },
-        {
-          sectionLabel: 'PENGATURAN AKUN',
-          items: [
-            { label: 'Kelola Akun & Profil', href: '/settings/account', icon: 'ri-shield-user-line' }
-          ]
-        }
-      ]
+      return [{ items: [{ label: 'Profil & Akses Mobile', href: '/settings/account', icon: 'ri-smartphone-line' }] }]
 
     case 'ADOPTER':
       return [
@@ -369,16 +374,20 @@ export async function switchActiveRoleSession(targetRole: KanopiRoleCode): Promi
   if (process.env.NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCH !== 'true') {
     throw new Error('Pergantian akun demo tidak diaktifkan. Gunakan login akun yang berwenang.');
   }
+
   const def = ROLE_DEFINITIONS[targetRole];
+
+  if (!def.email) throw new Error('Role ini tidak memiliki akun demo.');
   const res = await KanopiApi.login({ email: def.email, password: 'Password123!' });
+
   if (!res?.access_token) throw new Error('Login akun tujuan gagal.');
+
   const user: ActiveSessionUser = { id: res.user.id, name: res.user.name, email: res.user.email,
     role: normalizeRoleCode(res.user.role) };
-  localStorage.setItem('access_token', res.access_token);
-  localStorage.setItem('refresh_token', res.refresh_token);
-  localStorage.setItem('user', JSON.stringify(user));
-  setAuthCookie(res.access_token);
+
+  persistAuthSession({ access_token: res.access_token, refresh_token: res.refresh_token, user }, true);
   broadcastRoleChange(user);
+
   return user;
 }
 
@@ -386,58 +395,59 @@ export function useActiveRole() {
   const [user, setUser] = useState<ActiveSessionUser>({
     name: '',
     email: '',
-    role: 'ADOPTER'
+    role: 'USER'
   })
+
+  const [capabilities, setCapabilities] = useState<string[]>([])
   const [switchingRole, setSwitchingRole] = useState(false)
 
-  const syncFromStorage = useCallback(() => {
-    if (typeof window === 'undefined') return
-    const raw = localStorage.getItem('user')
-    if (!raw) return
-    try {
-      const parsed = JSON.parse(raw)
-      const normalizedRole = normalizeRoleCode(parsed?.role || parsed?.active_role)
-      const def = ROLE_DEFINITIONS[normalizedRole]
-      setUser({
-        id: parsed?.id,
-        name: parsed?.name || def.defaultName,
-        email: parsed?.email || def.email,
-        role: normalizedRole
-      })
-    } catch {}
-  }, [])
-
   useEffect(() => {
-    syncFromStorage()
+    let cancelled = false
+    let generation = 0
 
-    const handleCustomEvent = (e: Event) => {
-      const custom = e as CustomEvent<ActiveSessionUser>
-      if (custom.detail?.role) {
-        setUser({
-          id: custom.detail.id,
-          name: custom.detail.name,
-          email: custom.detail.email,
-          role: normalizeRoleCode(custom.detail.role)
-        })
-      } else {
-        syncFromStorage()
+    const loadVerifiedProfile = async () => {
+      const currentGeneration = ++generation
+
+      try {
+        const profile = await KanopiApi.getCurrentUser()
+
+        if (cancelled || currentGeneration !== generation) return
+        setCapabilities(profile.capabilities ?? [])
+        setUser({ id: profile.id, name: profile.name, email: profile.email,
+          role: normalizeRoleCode(profile.active_role) })
+      } catch {
+        if (!cancelled && currentGeneration === generation) {
+          setCapabilities([])
+          setUser({ name: '', email: '', role: 'USER' })
+        }
       }
     }
 
+    void loadVerifiedProfile()
+
+    const handleCustomEvent = () => {
+      setCapabilities([])
+      setUser({ name: '', email: '', role: 'USER' })
+      void loadVerifiedProfile()
+    }
+
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'user') syncFromStorage()
+      if (e.key === 'user') handleCustomEvent()
     }
 
     window.addEventListener(ROLE_CHANGED_EVENT, handleCustomEvent)
     window.addEventListener('storage', handleStorage)
+
     return () => {
+      cancelled = true
       window.removeEventListener(ROLE_CHANGED_EVENT, handleCustomEvent)
       window.removeEventListener('storage', handleStorage)
     }
-  }, [syncFromStorage])
+  }, [])
 
   const changeRole = useCallback(async (targetRole: KanopiRoleCode) => {
     setSwitchingRole(true)
+
     try {
       return await switchActiveRoleSession(targetRole)
     } finally {
@@ -448,7 +458,8 @@ export function useActiveRole() {
   return {
     user,
     role: user.role,
-    roleDef: ROLE_DEFINITIONS[user.role] || ROLE_DEFINITIONS.SUPERADMIN,
+    capabilities,
+    roleDef: ROLE_DEFINITIONS[user.role] || ROLE_DEFINITIONS.USER,
     switchingRole,
     changeRole
   }

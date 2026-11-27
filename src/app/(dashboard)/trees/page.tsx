@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Card from '@mui/material/Card'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
@@ -25,8 +25,10 @@ import { useActiveRole } from '@/libs/rbacConfig'
 import { KanopiApi } from '@/libs/apiClient'
 
 export default function TreesPage() {
-  const { role } = useActiveRole()
-  const canReview = role === 'SUPERADMIN' || role === 'AREA_OWNER'
+  const { role, capabilities } = useActiveRole()
+  const canReview = role === 'SUPERADMIN' || capabilities.includes('tree.publish')
+  const canReadInventory = role === 'SUPERADMIN' || capabilities.includes('submission.review.scoped')
+  const canCreate = role === 'SUPERADMIN' || capabilities.includes('tree.register.scoped')
   const [filterStatus, setFilterStatus] = useState('ALL')
   const [selectedTree, setSelectedTree] = useState<any>(null)
   const [openModal, setOpenModal] = useState(false)
@@ -40,13 +42,12 @@ export default function TreesPage() {
   // Register Tree Form State
   const [regAreaId, setRegAreaId] = useState('')
   const [regSpeciesId, setRegSpeciesId] = useState('')
-  const [regTreeCode, setRegTreeCode] = useState('')
+  const registrationAttempt = useRef<{ fingerprint: string; id: string } | null>(null)
   const [regBarcode, setRegBarcode] = useState('')
-  const [regLat, setRegLat] = useState('-5.9712')
-  const [regLng, setRegLng] = useState('107.0234')
-  const [regDbh, setRegDbh] = useState('25.0')
-  const [regHeight, setRegHeight] = useState('6.0')
-  const [regHealth, setRegHealth] = useState('HEALTHY')
+  const [regLat, setRegLat] = useState('')
+  const [regLng, setRegLng] = useState('')
+  const [regAccuracy, setRegAccuracy] = useState('')
+  const [regHealth, setRegHealth] = useState<'HEALTHY' | 'ATTENTION' | 'UNHEALTHY' | 'CRITICAL'>('HEALTHY')
 
   const [error, setError] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -58,8 +59,8 @@ export default function TreesPage() {
     setOpenRegisterModal(true)
     try {
       const [areasRes, speciesRes] = await Promise.all([
-        KanopiApi.getPublicAreas().catch(() => []),
-        KanopiApi.getMasterSpecies().catch(() => [])
+        KanopiApi.getAdminAreas(),
+        KanopiApi.getMasterSpecies()
       ])
       if (Array.isArray(areasRes)) {
         setAvailableAreas(areasRes)
@@ -69,7 +70,7 @@ export default function TreesPage() {
         setAvailableSpecies(speciesRes)
         if (speciesRes.length > 0 && !regSpeciesId) setRegSpeciesId(speciesRes[0].id)
       }
-    } catch {}
+    } catch (err: any) { setError(err?.message || 'Gagal memuat kawasan/spesies.') }
   }
 
   const handleRegisterTreeSubmit = async (e: React.FormEvent) => {
@@ -78,23 +79,31 @@ export default function TreesPage() {
       setError('Kawasan dan spesies wajib dipilih.')
       return
     }
+    const lat = Number(regLat), lon = Number(regLng), accuracy = Number(regAccuracy)
+    if (!regLat.trim() || !regLng.trim() || !regAccuracy.trim() || !Number.isFinite(lat) || !Number.isFinite(lon) ||
+      !Number.isFinite(accuracy) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || accuracy < 0) {
+      setError('Isi koordinat GPS dan akurasi yang valid; koordinat contoh tidak digunakan.')
+      return
+    }
     setSaving(true)
     setError(null)
     try {
-      await KanopiApi.registerTree({
+      const fields = {
         area_id: regAreaId,
         species_id: regSpeciesId,
-        tree_code: regTreeCode.trim() || undefined,
         barcode_uid: regBarcode.trim() || undefined,
-        latitude: parseFloat(regLat) || -5.9712,
-        longitude: parseFloat(regLng) || 107.0234,
-        dbh_cm: parseFloat(regDbh) || undefined,
-        height_m: parseFloat(regHeight) || undefined,
-        health_status: regHealth
-      })
-      setSuccessMsg(`Pohon baru (${regTreeCode || 'Tersimpan'}) berhasil didaftarkan ke inventaris!`)
+        lat, lon, accuracy_m: accuracy,
+        initial_health: regHealth
+      }
+      const fingerprint = JSON.stringify(fields)
+      if (registrationAttempt.current?.fingerprint !== fingerprint) registrationAttempt.current = { fingerprint, id: crypto.randomUUID() }
+      await KanopiApi.registerTree({ ...fields, client_uuid: registrationAttempt.current.id })
+      setSuccessMsg('Kandidat pohon tersimpan dan menunggu review; belum dipublikasikan.')
       setOpenRegisterModal(false)
-      setRegTreeCode('')
+      registrationAttempt.current = null
+      setRegLat('')
+      setRegLng('')
+      setRegAccuracy('')
       setRegBarcode('')
       await fetchTrees()
     } catch (err: any) {
@@ -104,7 +113,7 @@ export default function TreesPage() {
     }
   }
 
-  const handleUpdateAvailability = async (treeId: string, status: 'ELIGIBLE' | 'RESERVED' | 'ADOPTED' | 'UNAVAILABLE') => {
+  const handleUpdateAvailability = async (treeId: string, status: 'ELIGIBLE' | 'UNAVAILABLE' | 'SUSPENDED') => {
     setSaving(true)
     setError(null)
     try {
@@ -138,7 +147,7 @@ export default function TreesPage() {
     const fetchTrees = async () => {
       setLoading(true)
       try {
-        const res = canReview ? await KanopiApi.getAdminTrees() : await KanopiApi.getPublicTrees()
+        const res = canReadInventory ? await KanopiApi.getAdminTrees() : await KanopiApi.getPublicTrees()
 
         if (res && Array.isArray(res) && res.length > 0) {
           const mapped = res.map((t: any) => ({
@@ -169,7 +178,7 @@ export default function TreesPage() {
       }
     }
 
-  useEffect(() => { fetchTrees() }, [role])
+  useEffect(() => { fetchTrees() }, [role, canReadInventory])
 
   const handleReviewClick = (tree: any) => {
     setSelectedTree(tree)
@@ -248,7 +257,7 @@ export default function TreesPage() {
           >
             Ekspor Data (CSV)
           </Button>
-          {canReview && (
+          {canCreate && (
             <Button
               variant='contained'
               startIcon={<i className='ri-add-circle-line' />}
@@ -409,22 +418,6 @@ export default function TreesPage() {
                     </Button>
                     <Button
                       size='small'
-                      variant={selectedTree.adoptionStatus === 'RESERVED' ? 'contained' : 'outlined'}
-                      onClick={() => handleUpdateAvailability(selectedTree.rawId, 'RESERVED')}
-                      sx={{ textTransform: 'none', fontSize: '0.75rem', color: '#D99A25', borderColor: '#D99A25', bgcolor: selectedTree.adoptionStatus === 'RESERVED' ? '#FEF6E6' : undefined }}
-                    >
-                      Dipesan (Reserved)
-                    </Button>
-                    <Button
-                      size='small'
-                      variant={selectedTree.adoptionStatus === 'ADOPTED' ? 'contained' : 'outlined'}
-                      onClick={() => handleUpdateAvailability(selectedTree.rawId, 'ADOPTED')}
-                      sx={{ textTransform: 'none', fontSize: '0.75rem', color: '#3478C0', borderColor: '#3478C0', bgcolor: selectedTree.adoptionStatus === 'ADOPTED' ? '#E8F2FA' : undefined }}
-                    >
-                      Sudah Diadopsi
-                    </Button>
-                    <Button
-                      size='small'
                       variant={selectedTree.adoptionStatus === 'UNAVAILABLE' ? 'contained' : 'outlined'}
                       onClick={() => handleUpdateAvailability(selectedTree.rawId, 'UNAVAILABLE')}
                       sx={{ textTransform: 'none', fontSize: '0.75rem', color: '#888', borderColor: '#bbb' }}
@@ -525,7 +518,7 @@ export default function TreesPage() {
           <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             {error && <Alert severity='error'>{error}</Alert>}
             <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-              Fitur input sensus pohon mandiri oleh Area Owner / Superadmin dengan sinkronisasi langsung ke database geospasial.
+              Kandidat pohon belum dipublikasikan sampai lolos review. DBH dan tinggi dicatat melalui workflow pengukuran.
             </Typography>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
@@ -558,13 +551,6 @@ export default function TreesPage() {
 
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
               <TextField
-                label='Kode Pohon (Opsional)'
-                placeholder='KNP-MRG-006'
-                value={regTreeCode}
-                onChange={e => setRegTreeCode(e.target.value)}
-                fullWidth
-              />
-              <TextField
                 label='Tag Barcode / QR UID'
                 placeholder='BC-MRG-006'
                 value={regBarcode}
@@ -577,6 +563,7 @@ export default function TreesPage() {
               <TextField
                 label='Latitude (GPS) *'
                 type='number'
+                slotProps={{ htmlInput: { step: 'any', min: -90, max: 90 } }}
                 value={regLat}
                 onChange={e => setRegLat(e.target.value)}
                 required
@@ -585,6 +572,7 @@ export default function TreesPage() {
               <TextField
                 label='Longitude (GPS) *'
                 type='number'
+                slotProps={{ htmlInput: { step: 'any', min: -180, max: 180 } }}
                 value={regLng}
                 onChange={e => setRegLng(e.target.value)}
                 required
@@ -594,24 +582,19 @@ export default function TreesPage() {
 
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
               <TextField
-                label='DBH (cm)'
+                label='Akurasi GPS (meter) *'
                 type='number'
-                value={regDbh}
-                onChange={e => setRegDbh(e.target.value)}
-                fullWidth
-              />
-              <TextField
-                label='Tinggi (m)'
-                type='number'
-                value={regHeight}
-                onChange={e => setRegHeight(e.target.value)}
+                slotProps={{ htmlInput: { step: 'any', min: 0 } }}
+                value={regAccuracy}
+                onChange={e => setRegAccuracy(e.target.value)}
+                required
                 fullWidth
               />
               <TextField
                 select
                 label='Kondisi'
                 value={regHealth}
-                onChange={e => setRegHealth(e.target.value)}
+                onChange={e => setRegHealth(e.target.value as typeof regHealth)}
                 fullWidth
               >
                 <MenuItem value='HEALTHY'>Sehat</MenuItem>

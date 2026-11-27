@@ -181,8 +181,8 @@ export default function AreasPage() {
     setLoading(true)
     try {
       const [areasRes, treesRes] = await Promise.all([
-        KanopiApi.getAdminAreas().catch(() => KanopiApi.getPublicAreas().catch(() => [])),
-        KanopiApi.getAdminTrees().catch(() => KanopiApi.getPublicTrees().catch(() => []))
+        ['SUPERADMIN', 'ADMIN', 'AREA_OWNER'].includes(role) ? KanopiApi.getAdminAreas() : KanopiApi.getPublicAreas(),
+        ['SUPERADMIN', 'ADMIN', 'AREA_OWNER'].includes(role) ? KanopiApi.getAdminTrees() : KanopiApi.getPublicTrees()
       ])
 
       if (Array.isArray(areasRes)) {

@@ -114,7 +114,10 @@ export default function MasterOrganizationsPage() {
     if (!selectedOrg || !newMemberUserId) return
     setSubmitting(true)
     try {
-      await KanopiApi.setOrgMembership(selectedOrg.id, newMemberUserId, { role_code: newMemberRole, status: 'active' })
+      const roles = await KanopiApi.getRoles()
+      const role = roles.find(item => item.code === newMemberRole)
+      if (!role) throw new Error('Role tidak tersedia. Muat ulang katalog role.')
+      await KanopiApi.setOrgMembership(selectedOrg.id, newMemberUserId, { role_id: role.id, status: 'active' })
       setFeedback({ type: 'success', message: 'Anggota staf baru berhasil ditugaskan ke organisasi!' })
       const updated = await KanopiApi.getOrgMembers(selectedOrg.id).catch(() => [])
       if (Array.isArray(updated)) setMembers(updated)

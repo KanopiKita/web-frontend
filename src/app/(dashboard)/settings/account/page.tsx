@@ -14,7 +14,7 @@ import Avatar from '@mui/material/Avatar'
 import Divider from '@mui/material/Divider'
 import CircularProgress from '@mui/material/CircularProgress'
 import Alert from '@mui/material/Alert'
-import { KanopiApi, setAuthCookie } from '@/libs/apiClient'
+import { KanopiApi, persistAuthSession } from '@/libs/apiClient'
 import { broadcastRoleChange, normalizeRoleCode } from '@/libs/rbacConfig'
 
 const DEMO_ACCOUNTS = [
@@ -41,7 +41,7 @@ export default function AccountSettingsPage() {
       if (me) {
         setProfile(me)
         setName(me.name || '')
-        setPhone(me.phone || '+6281111111111')
+        setPhone(me.phone || '')
       }
     } catch (err) {
       console.error('Error loading profile:', err)
@@ -60,10 +60,9 @@ export default function AccountSettingsPage() {
     setSaving(true)
     setFeedback(null)
     try {
-      await KanopiApi.updateUser(profile.id, {
+      await KanopiApi.updateMyProfile({
         name: name.trim(),
-        phone: phone.trim() || undefined,
-        ...(newPassword.trim().length >= 8 ? { password: newPassword.trim() } : {})
+        phone: phone.trim() || null
       })
       setNewPassword('')
       setFeedback({ type: 'success', message: 'Profil akun Anda berhasil diperbarui!' })
@@ -82,10 +81,7 @@ export default function AccountSettingsPage() {
     try {
       const res = await KanopiApi.login({ email: targetEmail, password: 'Password123!' })
       if (res?.access_token && typeof window !== 'undefined') {
-        localStorage.setItem('access_token', res.access_token)
-        localStorage.setItem('refresh_token', res.refresh_token)
-        localStorage.setItem('user', JSON.stringify(res.user))
-        setAuthCookie(res.access_token)
+        persistAuthSession({ access_token: res.access_token, refresh_token: res.refresh_token, user: res.user }, true)
         broadcastRoleChange({
           id: res.user?.id,
           name: res.user?.name || label,
@@ -109,6 +105,8 @@ export default function AccountSettingsPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: '100%' }}>
+      {profile?.active_role === 'SURVEYOR' && <Alert severity='info'>Pekerjaan Surveyor dilakukan melalui Mobile App. Website hanya menyediakan profil akun.</Alert>}
+      {profile && !profile.active_role && <Alert severity='info'>Akun umum Anda aktif, tetapi belum memiliki akses operasional. Alur pengajuan Pengelola Lahan akan tersedia pada tahap berikutnya.</Alert>}
       <Box>
         <Typography variant='h5' sx={{ fontWeight: 700, color: 'text.primary' }}>
           Kelola Akun, Profil & Hak Akses
@@ -188,8 +186,9 @@ export default function AccountSettingsPage() {
                   <TextField
                     fullWidth
                     type='password'
-                    label='Kata Sandi Baru (Kosongkan jika tidak ingin mengubah)'
-                    placeholder='Minimal 8 karakter...'
+                    label='Perubahan Kata Sandi'
+                    helperText='Belum tersedia; menunggu endpoint keamanan khusus.'
+                    disabled
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
                   />

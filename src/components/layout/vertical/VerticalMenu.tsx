@@ -19,7 +19,7 @@ import { Menu, MenuItem, MenuSection } from '@menu/vertical-menu'
 
 // Hook & API Imports
 import useVerticalNav from '@menu/hooks/useVerticalNav'
-import { KanopiApi, clearAuthSession } from '@/libs/apiClient'
+import { KanopiApi, clearAuthSession, getStoredAuth } from '@/libs/apiClient'
 import {
   useActiveRole,
   getMenuSectionsForRole,
@@ -62,7 +62,7 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
 
   const handleQuickLogout = async () => {
     try {
-      const rt = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') || undefined : undefined
+      const rt = getStoredAuth('refresh_token') || undefined
       await KanopiApi.logout(rt).catch(() => {})
     } finally {
       clearAuthSession()
@@ -101,6 +101,7 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
                     <MenuItem
                       key={item.href}
                       href={item.href}
+                      disabled={item.disabled}
                       icon={<i className={item.icon} />}
                       suffix={
                         item.badge ? (
@@ -115,6 +116,8 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
                               fontWeight: 700
                             }}
                           />
+                        ) : item.disabled ? (
+                          <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} />
                         ) : undefined
                       }
                     >
@@ -124,7 +127,13 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
                 </MenuSection>
               ) : (
                 sec.items.map(item => (
-                  <MenuItem key={`${idx}-${item.href}`} href={item.href} icon={<i className={item.icon} />}>
+                  <MenuItem
+                    key={`${idx}-${item.href}`}
+                    href={item.href}
+                    disabled={item.disabled}
+                    icon={<i className={item.icon} />}
+                    suffix={item.disabled ? <i className='ri-lock-line' style={{ fontSize: '0.9rem' }} /> : undefined}
+                  >
                     {item.label}
                   </MenuItem>
                 ))

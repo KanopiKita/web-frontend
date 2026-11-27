@@ -14,6 +14,8 @@ export interface KanopiUser {
   org_id?: string
   status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
   platformVerification?: 'PENDING' | 'VERIFIED' | 'REJECTED'
+  email_verified?: boolean
+  email_verified_at?: string | null
   capabilities?: string[]
   createdAt?: string
   memberships?: {

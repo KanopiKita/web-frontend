@@ -2,21 +2,21 @@
 import type { Metadata } from 'next'
 
 // Component Imports
-import Login from '@views/Login'
-
-// Server Action Imports
-import { getServerMode } from '@core/utils/serverHelpers'
+import LoginPageView from '@/features/auth/views/LoginPage'
 
 export const metadata: Metadata = {
-  title: 'Login',
-  description: 'Login to your account'
+  title: 'Masuk — Kanopi Kita',
+  description: 'Masuk ke portal web Kanopi Kita sesuai peran akun Anda'
 }
 
-const LoginPage = async () => {
-  // Vars
-  const mode = await getServerMode()
+type LoginRouteProps = {
+  searchParams: Promise<{ redirect?: string | string[] }>
+}
 
-  return <Login mode={mode} />
+const LoginPage = async ({ searchParams }: LoginRouteProps) => {
+  const { redirect } = await searchParams
+
+  return <LoginPageView redirect={typeof redirect === 'string' ? redirect : undefined} />
 }
 
 export default LoginPage

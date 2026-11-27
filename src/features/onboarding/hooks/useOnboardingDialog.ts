@@ -1,0 +1,290 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { useRouter } from 'next/navigation'
+
+import { useForm } from 'react-hook-form'
+
+import { useOnboarding } from './useOnboarding'
+import { getOnboardingErrorMessage } from '../errors'
+import {
+  buildOnboardingDocuments,
+  getDocumentRequirements,
+  requiresDocuments,
+  toFormValues,
+  toOnboardingData
+} from '../lib'
+import {
+  basicInfoSchema,
+  mapBasicInfoErrors,
+  roleStepSchema,
+  validateDocuments
+} from '../schemas'
+import type {
+  AdopterAccountType,
+  OnboardingApplication,
+  OnboardingDocument,
+  OnboardingFormValues,
+  OnboardingRole,
+  OnboardingStep
+} from '../types'
+
+const DEFAULT_FORM: OnboardingFormValues = {
+  role: '',
+  accountType: 'INDIVIDUAL',
+  fullName: '',
+  phone: '',
+  provinceCode: '',
+  provinceName: '',
+  regencyCode: '',
+  regencyName: '',
+  districtCode: '',
+  districtName: '',
+  companyName: '',
+  organizationName: '',
+  organizationType: 'COMMUNITY',
+  areaName: '',
+  areaLocation: '',
+  experience: ''
+}
+
+export function useOnboardingDialog(onClose: () => void) {
+  const router = useRouter()
+  const { query, saveDraft, submit } = useOnboarding()
+
+  const [step, setStep] = useState<OnboardingStep>('role')
+  const [roleError, setRoleError] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [documentValues, setDocumentValues] = useState<Record<string, string>>({})
+  const [documentErrors, setDocumentErrors] = useState<Record<string, string>>({})
+  const hydrated = useRef(false)
+  const submittedInSession = useRef(false)
+
+  const form = useForm<OnboardingFormValues>({ defaultValues: DEFAULT_FORM })
+
+  const role = form.watch('role') as OnboardingRole | ''
+  const accountType = form.watch('accountType') as AdopterAccountType
+  const application = query.data
+
+  useEffect(() => {
+    if (!application || hydrated.current) return
+
+    hydrated.current = true
+    form.reset(toFormValues(application))
+    setDocumentValues(
+      Object.fromEntries(application.documents.map(document => [document.kind, document.url]))
+    )
+
+    if (application.status === 'APPROVED') setStep('welcome')
+    else if (['PENDING', 'NEEDS_REVISION', 'REJECTED'].includes(application.status)) setStep('status')
+    else if (application.requested_role) setStep('info')
+  }, [application, form])
+
+  useEffect(() => {
+    if (application) {
+      if (application.status === 'APPROVED') {
+        if (!submittedInSession.current) setStep('welcome')
+      } else if (['PENDING', 'NEEDS_REVISION', 'REJECTED'].includes(application.status)) {
+        setStep('status')
+      }
+    }
+  }, [application])
+
+  const requirements = useMemo(
+    () => getDocumentRequirements(role, accountType),
+    [role, accountType]
+  )
+
+  const steps = useMemo<OnboardingStep[]>(() => {
+    const list: OnboardingStep[] = ['role', 'info']
+
+    if (requiresDocuments(role, accountType)) list.push('documents')
+
+    list.push('status', 'welcome')
+
+    return list
+  }, [role, accountType])
+
+  const activeStep = Math.max(steps.indexOf(step), 0)
+
+  const buildPayload = (): {
+    requested_role: OnboardingRole
+    account_type: AdopterAccountType
+    data: Record<string, unknown>
+    documents: OnboardingDocument[]
+  } => {
+    const values = form.getValues()
+
+    return {
+      requested_role: values.role as OnboardingRole,
+      account_type: values.accountType,
+      data: toOnboardingData(values),
+      documents: buildOnboardingDocuments(values.role, values.accountType, documentValues, requirements)
+    }
+  }
+
+  const submitApplication = async () => {
+    const payload = buildPayload()
+
+    try {
+      const result = await submit.mutateAsync(payload)
+
+      submittedInSession.current = true
+      setStep('status')
+      if (result.status === 'APPROVED') setErrorMessage(null)
+    } catch (error) {
+      setErrorMessage(getOnboardingErrorMessage(error, 'Gagal mengirim pengajuan onboarding.'))
+    }
+  }
+
+  const goNext = async () => {
+    setErrorMessage(null)
+
+    if (step === 'role') {
+      const parsed = roleStepSchema.safeParse({ role })
+
+      if (!parsed.success) {
+        setRoleError(parsed.error.issues[0]?.message || 'Pilih salah satu peran.')
+
+        return
+      }
+
+      setRoleError(null)
+      setStep('info')
+
+      return
+    }
+
+    if (step === 'info') {
+      if (!role) {
+        setStep('role')
+
+        return
+      }
+
+      const parsed = basicInfoSchema(role, accountType).safeParse(form.getValues())
+
+      if (!parsed.success) {
+        const errors = mapBasicInfoErrors(parsed.error.issues)
+
+        Object.entries(errors).forEach(([field, message]) => {
+          form.setError(field as keyof OnboardingFormValues, { message })
+        })
+
+        return
+      }
+
+      try {
+        await saveDraft.mutateAsync(buildPayload())
+      } catch (error) {
+        setErrorMessage(getOnboardingErrorMessage(error, 'Gagal menyimpan draft onboarding.'))
+
+        return
+      }
+
+      if (requiresDocuments(role, accountType)) setStep('documents')
+      else await submitApplication()
+
+      return
+    }
+
+    if (step === 'documents') {
+      const errors = validateDocuments(requirements, documentValues)
+
+      if (Object.keys(errors).length > 0) {
+        setDocumentErrors(errors)
+
+        return
+      }
+
+      setDocumentErrors({})
+
+      try {
+        await saveDraft.mutateAsync(buildPayload())
+      } catch (error) {
+        setErrorMessage(getOnboardingErrorMessage(error, 'Gagal menyimpan dokumen onboarding.'))
+
+        return
+      }
+
+      await submitApplication()
+    }
+  }
+
+  const goBack = () => {
+    setErrorMessage(null)
+
+    if (step === 'info') setStep('role')
+    else if (step === 'documents') setStep('info')
+    else if (step === 'status') setStep('info')
+  }
+
+  const selectRole = (value: OnboardingRole) => {
+    form.setValue('role', value, { shouldDirty: true })
+    form.clearErrors()
+    setRoleError(null)
+  }
+
+  const changeAccountType = (value: AdopterAccountType) => {
+    form.setValue('accountType', value, { shouldDirty: true })
+  }
+
+  const changeDocument = (kind: string, url: string) => {
+    setDocumentValues(current => ({ ...current, [kind]: url }))
+    setDocumentErrors(current => {
+      const next = { ...current }
+
+      delete next[kind]
+
+      return next
+    })
+  }
+
+  const refreshStatus = async () => {
+    await query.refetch()
+  }
+
+  const finish = () => {
+    onClose()
+    router.push('/dashboard')
+    router.refresh()
+  }
+
+  const continueFromStatus = () => {
+    if (application?.status === 'APPROVED') setStep('welcome')
+  }
+
+  const revise = () => {
+    setErrorMessage(null)
+    setStep('info')
+  }
+
+  return {
+    application: application as OnboardingApplication | undefined,
+    step,
+    steps,
+    activeStep,
+    form,
+    role,
+    accountType,
+    roleError,
+    errorMessage,
+    documentValues,
+    documentErrors,
+    requirements,
+    isSaving: saveDraft.isPending,
+    isSubmitting: submit.isPending,
+    isRefreshing: query.isFetching,
+    selectRole,
+    changeAccountType,
+    changeDocument,
+    goNext,
+    goBack,
+    refreshStatus,
+    continueFromStatus,
+    revise,
+    finish,
+    onClose
+  }
+}

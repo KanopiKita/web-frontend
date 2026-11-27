@@ -238,42 +238,8 @@ const NavbarContent = () => {
         </Box>
       </div>
 
-      {/* Right: Status Pill, Map Credentials (Admin), Notifications, Mode, User Profile */}
+      {/* Right: Map Credentials (Admin), Notifications, Mode, User Profile */}
       <div className='flex items-center gap-2.5'>
-        <Chip
-          label='Portal Aktif'
-          size='small'
-          icon={
-            <span
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                backgroundColor: '#21865B',
-                display: 'inline-block',
-                marginLeft: 10,
-                boxShadow: '0 0 0 2px rgba(33, 134, 91, 0.3)'
-              }}
-            />
-          }
-          sx={{
-            display: { xs: 'none', lg: 'inline-flex' },
-            bgcolor: '#E7F3EC',
-            color: '#176B4D',
-            fontWeight: 700,
-            fontSize: '0.74rem',
-            border: '1px solid #C6E3D2',
-            borderRadius: '20px',
-            px: 0.5,
-            transition: 'all 0.2s ease',
-            '&:hover': {
-              bgcolor: '#DBEFE3',
-              borderColor: '#176B4D',
-              transform: 'translateY(-1px)'
-            }
-          }}
-        />
-
         {role === 'SUPERADMIN' && (
           <IconButton
             size='small'
@@ -320,7 +286,7 @@ const NavbarContent = () => {
           }}
         >
           <Badge
-            badgeContent={notifications.filter(n => !n.readAt).length || (notifications.length === 0 ? 3 : 0)}
+            badgeContent={notifications.filter(n => !n.readAt).length}
             color='error'
             sx={{
               '& .MuiBadge-badge': {
@@ -346,7 +312,7 @@ const NavbarContent = () => {
           <Box sx={{ px: 3, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant='subtitle1' sx={{ fontWeight: 700 }}>Notifikasi Operasional</Typography>
             <Chip
-              label={`${notifications.filter(n => !n.readAt).length || (notifications.length === 0 ? 3 : 0)} Baru`}
+              label={`${notifications.filter(n => !n.readAt).length} Baru`}
               size='small'
               color='error'
               sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
@@ -369,6 +335,16 @@ const NavbarContent = () => {
                     if (!n.readAt) {
                       await KanopiApi.markNotificationRead(n.id).catch(() => {})
                       fetchNotifications()
+                    }
+
+                    if (n.action_url) {
+                      setNotifAnchor(null)
+
+                      if (n.action_url === '/onboarding') {
+                        window.dispatchEvent(new Event('kanopi:open-onboarding'))
+                      } else {
+                        router.push(n.action_url)
+                      }
                     }
                   }}
                 >

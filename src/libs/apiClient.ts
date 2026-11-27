@@ -10,6 +10,14 @@ import type {
   KanopiOrganization,
   DashboardAggregates
 } from '@/types/kanopiTypes'
+import { clearStoredAuth, getStoredAuth, isPersistentSession, persistAuthSession } from '@/libs/auth/session'
+
+export {
+  getStoredAuth,
+  isPersistentSession,
+  persistAuthSession,
+  setAuthCookie
+} from '@/libs/auth/session'
 
 export function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
@@ -25,6 +33,11 @@ export interface ApiResponse<T = unknown> {
   meta?: {
     request_id?: string
     server_time?: string
+    page?: number
+    limit?: number
+    total?: number
+    total_pages?: number
+    next_cursor?: string | null
   }
   error?: {
     code: string
@@ -37,6 +50,15 @@ export interface ApiRequestOptions extends RequestInit {
   token?: string
   _retry?: boolean
   skipCache?: boolean
+  preserveEnvelope?: boolean
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string,
+    public details?: unknown, public requestId?: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
 }
 
 const CACHE_TTL_MS = 12_000
@@ -44,18 +66,8 @@ const getCache = new Map<string, { timestamp: number; data: unknown }>()
 const inflightRequests = new Map<string, Promise<unknown>>()
 let refreshPromise: Promise<string | null> | null = null
 
-export function setAuthCookie(accessToken: string) {
-  if (typeof document === 'undefined') return
-  const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:'
-  document.cookie = `access_token=${accessToken}; path=/; max-age=86400; SameSite=Lax${isSecure ? '; Secure' : ''}`
-}
-
 export function clearAuthSession() {
-  if (typeof window === 'undefined') return
-  localStorage.removeItem('access_token')
-  localStorage.removeItem('refresh_token')
-  localStorage.removeItem('user')
-  document.cookie = 'access_token=; path=/; max-age=0; SameSite=Lax'
+  clearStoredAuth()
   getCache.clear()
 }
 
@@ -66,7 +78,8 @@ async function rotateAccessToken(): Promise<string | null> {
   refreshPromise = (async () => {
     try {
       const baseUrl = getApiBaseUrl().replace(/\/$/, '')
-      const storedRefresh = localStorage.getItem('refresh_token')
+      const storedRefresh = getStoredAuth('refresh_token')
+      const remember = isPersistentSession()
 
       if (storedRefresh && storedRefresh.length >= 20) {
         const res = await fetch(`${baseUrl}/auth/refresh`, {
@@ -74,13 +87,17 @@ async function rotateAccessToken(): Promise<string | null> {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ refresh_token: storedRefresh })
         })
+
         if (res.ok) {
           const json = await res.json().catch(() => ({}))
           const data = json.data || json
+
           if (data?.access_token) {
-            localStorage.setItem('access_token', data.access_token)
-            if (data.refresh_token) localStorage.setItem('refresh_token', data.refresh_token)
-            setAuthCookie(data.access_token)
+            persistAuthSession(
+              { access_token: data.access_token, refresh_token: data.refresh_token || storedRefresh },
+              remember
+            )
+
             return data.access_token as string
           }
         }
@@ -98,7 +115,7 @@ async function rotateAccessToken(): Promise<string | null> {
 }
 
 export async function apiRequest<T = any>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { token, _retry = false, skipCache = false, headers = {}, ...customConfig } = options
+  const { token, _retry = false, skipCache = false, preserveEnvelope = false, headers = {}, ...customConfig } = options
   const method = (customConfig.method || 'GET').toUpperCase()
 
   // Invalidasi cache GET setiap kali ada mutasi data
@@ -107,12 +124,12 @@ export async function apiRequest<T = any>(endpoint: string, options: ApiRequestO
   }
 
   const resolvedToken =
-    token || (typeof window !== 'undefined' ? localStorage.getItem('access_token') || undefined : undefined)
+    token || getStoredAuth('access_token') || undefined
 
   const baseUrl = getApiBaseUrl().replace(/\/$/, '')
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
   const url = `${baseUrl}${cleanEndpoint}`
-  const cacheKey = `${method}:${url}:${resolvedToken || 'anon'}`
+  const cacheKey = `${method}:${url}:${resolvedToken || 'anon'}:${preserveEnvelope}`
 
   // Deduplikasi & Short-lived Cache untuk GET request paralel
   if (method === 'GET' && !skipCache && typeof window !== 'undefined') {
@@ -154,7 +171,7 @@ export async function apiRequest<T = any>(endpoint: string, options: ApiRequestO
       if (response.status === 401 && !_retry && typeof window !== 'undefined' && !endpoint.includes('/auth/login')) {
         const newToken = await rotateAccessToken()
         if (newToken) {
-          return apiRequest<T>(endpoint, { ...options, token: newToken, _retry: true, skipCache: true })
+          return apiRequest<T>(endpoint, { ...options, headers: defaultHeaders, token: newToken, _retry: true, skipCache: true })
         }
       }
 
@@ -162,10 +179,11 @@ export async function apiRequest<T = any>(endpoint: string, options: ApiRequestO
 
       if (!response.ok) {
         const errorMsg = json?.error?.message || json?.message || `Gagal memproses permintaan (${response.status})`
-        throw new Error(errorMsg)
+        throw new ApiError(errorMsg, response.status, json?.error?.code, json?.error?.details,
+          json?.meta?.request_id || response.headers.get('x-request-id') || undefined)
       }
 
-      const unpacked = (json.data !== undefined ? json.data : json) as T
+      const unpacked = (preserveEnvelope ? json : json.data !== undefined ? json.data : json) as T
       if (method === 'GET' && typeof window !== 'undefined') {
         getCache.set(cacheKey, { timestamp: Date.now(), data: unpacked })
       }
@@ -182,22 +200,53 @@ export async function apiRequest<T = any>(endpoint: string, options: ApiRequestO
   return requestPromise
 }
 
+export function apiListRequest<T>(endpoint: string, options: ApiRequestOptions = {}) {
+  return apiRequest<ApiResponse<T[]>>(endpoint, { ...options, preserveEnvelope: true })
+}
+
 export const KanopiApi = {
   // 1. IAM & Authentication
+  registerAccount: (payload: { name: string; email: string; password: string; phone?: string }) =>
+    apiRequest<{
+      id: string
+      email: string
+      name: string
+      verification_token?: string
+      verification_mode?: 'dummy' | 'disabled'
+      verification_expires_in?: number
+    }>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+
   login: (credentials: { email: string; password: string }) =>
     apiRequest<{ access_token: string; refresh_token: string; user: KanopiUser }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials)
     }),
 
+  verifyEmail: (payload: { token: string; code: string }) =>
+    apiRequest<{ access_token: string; refresh_token: string; user: KanopiUser }>('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+
+  resendVerification: (payload: { email: string; password: string }) =>
+    apiRequest<{
+      email: string
+      verification_token: string
+      verification_mode?: 'dummy' | 'disabled'
+      verification_expires_in?: number
+    }>('/auth/verification/resend', { method: 'POST', body: JSON.stringify(payload) }),
+
   registerAdopter: (payload: { name: string; email: string; password: string; phone?: string }) =>
-    apiRequest('/adopters/register', {
+    apiRequest<{ id: string; email: string; name: string; verification_token?: string }>('/adopters/register', {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
 
   getCurrentUser: (token?: string) =>
     apiRequest<KanopiUser>('/me', { token }),
+
+  updateMyProfile: (payload: { name?: string; phone?: string | null }) =>
+    apiRequest<KanopiUser>('/me', { method: 'PATCH', body: JSON.stringify(payload) }),
 
   logout: (refreshToken?: string, token?: string) =>
     apiRequest('/auth/logout', {
@@ -212,11 +261,11 @@ export const KanopiApi = {
   createUser: (payload: { email: string; name: string; password: string; phone?: string }, token?: string) =>
     apiRequest<KanopiUser>('/users', { method: 'POST', body: JSON.stringify(payload), token }),
 
-  updateUser: (userId: string, payload: { name?: string; phone?: string; password?: string }, token?: string) =>
+  updateUser: (userId: string, payload: { name?: string; phone?: string }, token?: string) =>
     apiRequest<KanopiUser>(`/users/${userId}`, { method: 'PATCH', body: JSON.stringify(payload), token }),
 
   verifyUser: (userId: string, status: 'VERIFIED' | 'REJECTED', token?: string) =>
-    apiRequest<KanopiUser>(`/users/${userId}/verify`, { method: 'PATCH', body: JSON.stringify({ status }), token }),
+    apiRequest<KanopiUser>(`/users/${userId}/verify`, { method: 'PATCH', body: JSON.stringify({ verification_status: status }), token }),
 
   getRoles: (token?: string) =>
     apiRequest<any[]>('/roles', { token }),
@@ -259,9 +308,7 @@ export const KanopiApi = {
 
   // 3. Kawasan Konservasi & Batas WebGIS (Area Module)
   getAdminAreas: (token?: string) =>
-    apiRequest<KanopiArea[]>('/admin/areas', { token }).catch(() =>
-      apiRequest<KanopiArea[]>('/areas', { token })
-    ),
+    apiRequest<KanopiArea[]>('/admin/areas', { token }),
 
   getPublicAreas: (token?: string) =>
     apiRequest<KanopiArea[]>('/areas', { token }),
@@ -317,7 +364,7 @@ export const KanopiApi = {
 
   updateTreeAvailability: (
     treeId: string,
-    status: 'ELIGIBLE' | 'RESERVED' | 'ADOPTED' | 'UNAVAILABLE',
+    status: 'ELIGIBLE' | 'UNAVAILABLE' | 'SUSPENDED',
     token?: string
   ) =>
     apiRequest<KanopiTree>(`/admin/trees/${treeId}/availability`, {
@@ -353,10 +400,10 @@ export const KanopiApi = {
   // 6. Penugasan Lapangan & Jadwal (Assignment Module)
   getAdminAssignments: (status?: string, token?: string) => {
     const qs = status ? `?status=${encodeURIComponent(status)}` : ''
-    return apiRequest<KanopiAssignment[]>(`/admin/assignments${qs}`, { token }).catch(() =>
-      apiRequest<KanopiAssignment[]>(`/surveyor/assignments${qs}`, { token }).catch(() => [])
-    )
+    return apiRequest<KanopiAssignment[]>(`/admin/assignments${qs}`, { token })
   },
+
+  getAssignedAssignments: (token?: string) => apiRequest<KanopiAssignment[]>('/assignments', { token }),
 
   createAssignment: (
     payload: {
@@ -428,8 +475,9 @@ export const KanopiApi = {
   updateAreaZone: (areaId: string, zoneId: string, payload: { name?: string; geojson_polygon?: any }, token?: string) =>
     apiRequest(`/admin/areas/${encodeURIComponent(areaId)}/zones/${encodeURIComponent(zoneId)}`, { method: 'PATCH', body: JSON.stringify(payload), token }),
 
-  registerTree: (payload: { area_id: string; species_id: string; tree_code?: string; barcode_uid?: string; latitude: number; longitude: number; dbh_cm?: number; height_m?: number; health_status?: string }, token?: string) =>
-    apiRequest<KanopiTree>('/tree-registrations', { method: 'POST', body: JSON.stringify(payload), token }),
+  registerTree: (payload: { client_uuid: string; assignment_id?: string; area_id: string; species_id: string; barcode_uid?: string; lat: number; lon: number; accuracy_m: number; initial_health: 'HEALTHY' | 'ATTENTION' | 'UNHEALTHY' | 'CRITICAL' }, token?: string) =>
+    apiRequest<KanopiTree>('/tree-registrations', { method: 'POST', body: JSON.stringify(payload), token,
+      headers: { 'X-Idempotency-Key': `tree-${payload.client_uuid}` } }),
 
   resolveTree: (query: { code?: string; barcode?: string }) => {
     const params = new URLSearchParams()
@@ -441,7 +489,7 @@ export const KanopiApi = {
   getOrgMembers: (orgId: string, token?: string) =>
     apiRequest<any[]>(`/organizations/${encodeURIComponent(orgId)}/members`, { token }),
 
-  setOrgMembership: (orgId: string, userId: string, payload: { role_code: string; status?: string }, token?: string) =>
+  setOrgMembership: (orgId: string, userId: string, payload: { role_id: string; status?: string }, token?: string) =>
     apiRequest(`/organizations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}`, { method: 'PUT', body: JSON.stringify(payload), token }),
 
   startAssignment: (assignmentId: string, token?: string) =>
@@ -453,9 +501,9 @@ export const KanopiApi = {
   markNotificationRead: (notificationId: string, token?: string) =>
     apiRequest(`/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'PATCH', token }),
 
-  initEvidenceUpload: (payload: { filename: string; mime_type: string; file_size_bytes: number; area_id?: string }, token?: string) =>
+  initEvidenceUpload: (payload: { submission_id: string; mime: string; bytes: number; checksum_sha256: string; lat: number; lon: number; accuracy_m: number; captured_at: string; target_id?: string }, token?: string) =>
     apiRequest<{ upload_url: string; evidence_id: string }>('/evidence/uploads/init', { method: 'POST', body: JSON.stringify(payload), token }),
 
-  completeEvidenceUpload: (payload: { evidence_id: string; metadata?: Record<string, any> }, token?: string) =>
+  completeEvidenceUpload: (payload: { evidence_id: string; checksum_sha256: string }, token?: string) =>
     apiRequest('/evidence/uploads/complete', { method: 'POST', body: JSON.stringify(payload), token })
 }

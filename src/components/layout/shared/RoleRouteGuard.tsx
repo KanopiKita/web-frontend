@@ -1,13 +1,16 @@
 'use client'
 
 import type { ReactNode } from 'react'
+
 import { usePathname, useRouter } from 'next/navigation'
+
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
+
 import {
   useActiveRole,
   isRouteAllowedForRole,
@@ -77,6 +80,7 @@ export default function RoleRouteGuard({ children }: { children: ReactNode }) {
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
               {allowedRoles.map(r => {
                 const def = ROLE_DEFINITIONS[r]
+
                 return (
                   <Chip
                     key={r}
@@ -92,7 +96,7 @@ export default function RoleRouteGuard({ children }: { children: ReactNode }) {
               <Button
                 variant='contained'
                 startIcon={<i className='ri-dashboard-line' />}
-                onClick={() => router.push('/dashboard')}
+                onClick={() => router.push(role === 'USER' ? '/dashboard' : role === 'SURVEYOR' ? '/settings/account' : '/dashboard')}
                 sx={{
                   bgcolor: '#176B4D',
                   color: '#ffffff',

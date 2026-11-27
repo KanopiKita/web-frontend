@@ -48,10 +48,10 @@ export default function CalendarPage() {
   const [openModal, setOpenModal] = useState(false)
   const [selectedItem, setSelectedItem] = useState<ScheduleAssignment | null>(null)
   const [taskType, setTaskType] = useState('monitoring')
-  const [areaId, setAreaId] = useState('20000000-0000-0000-0000-000000000001')
-  const [assigneeId, setAssigneeId] = useState('10000000-0000-0000-0000-000000000003')
+  const [areaId, setAreaId] = useState('')
+  const [assigneeId, setAssigneeId] = useState('')
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('MEDIUM')
-  const [dueDate, setDueDate] = useState('2026-11-30')
+  const [dueDate, setDueDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -59,9 +59,9 @@ export default function CalendarPage() {
     setLoading(true)
     try {
       const [asnRes, areasRes, usersRes] = await Promise.all([
-        KanopiApi.getAdminAssignments().catch(() => []),
-        KanopiApi.getPublicAreas().catch(() => []),
-        KanopiApi.getUsers().catch(() => [])
+        KanopiApi.getAdminAssignments(),
+        KanopiApi.getAdminAreas(),
+        KanopiApi.getUsers()
       ])
 
       if (Array.isArray(areasRes) && areasRes.length > 0) {
@@ -71,9 +71,9 @@ export default function CalendarPage() {
 
       if (Array.isArray(usersRes) && usersRes.length > 0) {
         const srvList = usersRes.filter((u: any) =>
-          u.memberships?.some((m: any) => m.role?.code === 'SURVEYOR')
+          u.status === 'ACTIVE' && u.memberships?.some((m: any) => m.role?.code === 'SURVEYOR' && m.status === 'active')
         )
-        const list = srvList.length > 0 ? srvList : usersRes
+        const list = srvList
         setSurveyors(list)
         if (list[0]?.id) setAssigneeId(list[0].id)
       }
@@ -95,8 +95,8 @@ export default function CalendarPage() {
         }))
         setScheduleItems(mapped)
       }
-    } catch (err) {
-      console.error('Error fetching assignments:', err)
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Gagal memuat penugasan.' })
     } finally {
       setLoading(false)
     }
