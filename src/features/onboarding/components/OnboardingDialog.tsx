@@ -61,19 +61,11 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
   const busy = isSaving || isSubmitting
 
   const primaryLabel =
-    step === 'welcome'
-      ? 'Masuk ke Dashboard'
-      : step === 'documents'
-        ? 'Kirim Pengajuan'
-        : 'Lanjut'
+    step === 'documents'
+      ? 'Kirim Pengajuan'
+      : 'Lanjut'
 
   const handlePrimary = () => {
-    if (step === 'welcome') {
-      finish()
-
-      return
-    }
-
     if (step === 'status') {
       continueFromStatus()
 
@@ -177,7 +169,8 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
         )}
       </DialogContent>
 
-      <DialogActions sx={{ p: 3, gap: 1 }}>
+      {step !== 'welcome' && (
+        <DialogActions sx={{ p: 3, gap: 1 }}>
         <Button onClick={onClose} sx={{ textTransform: 'none', color: 'text.secondary' }}>
           Nanti Saja
         </Button>
@@ -198,7 +191,8 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
             {isSaving || isSubmitting ? 'Memproses...' : primaryLabel}
           </Button>
         )}
-      </DialogActions>
+        </DialogActions>
+      )}
     </Dialog>
   )
 }

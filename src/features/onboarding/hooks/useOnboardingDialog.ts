@@ -12,6 +12,7 @@ import {
   buildOnboardingDocuments,
   getDocumentRequirements,
   requiresDocuments,
+  requiresReview,
   toFormValues,
   toOnboardingData
 } from '../lib'
@@ -101,7 +102,9 @@ export function useOnboardingDialog(onClose: () => void) {
 
     if (requiresDocuments(role, accountType)) list.push('documents')
 
-    list.push('status', 'welcome')
+    if (role && requiresReview(role, accountType)) list.push('status')
+
+    list.push('welcome')
 
     return list
   }, [role, accountType])
@@ -131,8 +134,12 @@ export function useOnboardingDialog(onClose: () => void) {
       const result = await submit.mutateAsync(payload)
 
       submittedInSession.current = true
-      setStep('status')
-      if (result.status === 'APPROVED') setErrorMessage(null)
+
+      const needsReviewStatus =
+        (role && requiresReview(role, accountType)) ||
+        ['PENDING', 'NEEDS_REVISION', 'REJECTED'].includes(result.status)
+
+      setStep(needsReviewStatus ? 'status' : 'welcome')
     } catch (error) {
       setErrorMessage(getOnboardingErrorMessage(error, 'Gagal mengirim pengajuan onboarding.'))
     }

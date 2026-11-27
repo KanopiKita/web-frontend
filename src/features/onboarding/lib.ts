@@ -77,6 +77,10 @@ export function requiresDocuments(role: OnboardingRole | '', accountType: string
   return requiredDocumentKinds(role, accountType).length > 0
 }
 
+export function requiresReview(role: OnboardingRole | '', accountType: string): boolean {
+  return !(role === 'ADOPTER' && accountType === 'INDIVIDUAL')
+}
+
 export function getDocumentRequirements(
   role: OnboardingRole | '',
   accountType: string

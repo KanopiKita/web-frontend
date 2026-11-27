@@ -5,6 +5,7 @@ import {
   buildOnboardingDocuments,
   requiredDocumentKinds,
   requiresDocuments,
+  requiresReview,
   toFormValues,
   toOnboardingData
 } from '../src/features/onboarding/lib'
@@ -64,6 +65,13 @@ test('onboarding document builder omits empty draft URLs', () => {
   assert.deepEqual(documents, [
     { kind: 'PIC_ID', name: 'KTP', url: 'https://example.test/ktp.pdf' }
   ])
+})
+
+test('only roles that need review show the verification step', () => {
+  assert.equal(requiresReview('ADOPTER', 'INDIVIDUAL'), false)
+  assert.equal(requiresReview('ADOPTER', 'CORPORATE'), true)
+  assert.equal(requiresReview('AREA_OWNER', 'INDIVIDUAL'), true)
+  assert.equal(requiresReview('SURVEYOR', 'INDIVIDUAL'), true)
 })
 
 test('onboarding form mapper keeps known fields and ignores missing data', () => {

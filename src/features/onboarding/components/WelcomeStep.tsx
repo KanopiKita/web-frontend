@@ -1,6 +1,5 @@
 'use client'
 
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
@@ -32,23 +31,20 @@ const WelcomeStep = ({ application, onFinish }: WelcomeStepProps) => {
 
       <div>
         <Typography variant='h5' sx={{ fontWeight: 700 }}>
-          Selamat datang di Kanopi Kita
+          Akun Anda telah siap
         </Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-          Onboarding selesai. Akun Anda terdaftar sebagai {roleLabel}.
+          Silakan nikmati akses Kanopi Kita sebagai {roleLabel}. Seluruh fitur sesuai peran Anda
+          sudah dapat digunakan.
         </Typography>
       </div>
-
-      <Alert severity='success' sx={{ textAlign: 'left' }}>
-        Anda sekarang dapat mengakses fitur sesuai peran yang telah disetujui.
-      </Alert>
 
       <Button
         variant='contained'
         onClick={onFinish}
         sx={{ alignSelf: 'center', textTransform: 'none', fontWeight: 600, bgcolor: '#176B4D' }}
       >
-        Masuk ke Dashboard
+        Mengerti
       </Button>
     </Box>
   )
