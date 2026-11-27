@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import type { AdopterAccountType, OnboardingFormValues, OnboardingRole } from './types'
+import { isValidAreaTypePath } from './lib'
+import type {
+  AdopterAccountType,
+  OnboardingFormValues,
+  OnboardingRole
+} from './types'
 
 export const roleStepSchema = z.object({
   role: z.enum(['ADOPTER', 'AREA_OWNER', 'SURVEYOR'], {
@@ -12,6 +17,7 @@ const requiredText = (message: string) => z.string().trim().min(1, message)
 
 export function basicInfoSchema(role: OnboardingRole, accountType: AdopterAccountType) {
   const base = z.object({
+    adopterKind: z.enum(['INDIVIDUAL', 'CORPORATE', 'SPONSOR']),
     fullName: requiredText('Nama lengkap wajib diisi'),
     phone: requiredText('Nomor telepon wajib diisi'),
     provinceCode: requiredText('Provinsi wajib dipilih'),
@@ -21,23 +27,43 @@ export function basicInfoSchema(role: OnboardingRole, accountType: AdopterAccoun
 
   if (role === 'ADOPTER' && accountType === 'CORPORATE') {
     return base.extend({
-      companyName: requiredText('Nama perusahaan wajib diisi')
+      companyName: requiredText('Nama perusahaan wajib diisi'),
+      interestReason: requiredText('Alasan ketertarikan wajib diisi'),
+      cooperationScheme: requiredText('Skema kerja sama wajib diisi')
     })
   }
 
   if (role === 'AREA_OWNER') {
-    return base.extend({
-      organizationName: requiredText('Nama organisasi wajib diisi'),
-      organizationType: requiredText('Jenis organisasi wajib diisi'),
-      areaName: requiredText('Nama kawasan wajib diisi'),
-      areaLocation: requiredText('Lokasi kawasan wajib diisi')
-    })
+    return base
+      .extend({
+        organizationName: requiredText('Nama organisasi wajib diisi'),
+        organizationType: requiredText('Jenis organisasi wajib diisi'),
+        areaName: requiredText('Nama kawasan wajib diisi'),
+        areaLocation: requiredText('Lokasi kawasan wajib diisi'),
+        areaCategory: z.enum(['KAWASAN_HUTAN', 'NON_KAWASAN_HUTAN'], {
+          required_error: 'Kategori area wajib dipilih'
+        }),
+        areaSubcategory: requiredText('Sub-kategori area wajib dipilih'),
+        areaType: requiredText('Jenis area wajib dipilih')
+      })
+      .superRefine((values, ctx) => {
+        if (!isValidAreaTypePath(values.areaCategory, values.areaSubcategory, values.areaType)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['areaType'],
+            message: 'Kombinasi kategori, sub-kategori, dan jenis area tidak valid'
+          })
+        }
+      })
   }
 
   if (role === 'SURVEYOR') {
     return base.extend({
       organizationName: requiredText('Organisasi pengelola wajib diisi'),
-      experience: requiredText('Pengalaman singkat wajib diisi')
+      experience: requiredText('Pengalaman singkat wajib diisi'),
+      surveyorActivityType: z.enum(['MITIGATION_ACTION', 'TREE_MONITORING'], {
+        required_error: 'Jenis aktivitas surveyor wajib dipilih'
+      })
     })
   }
 

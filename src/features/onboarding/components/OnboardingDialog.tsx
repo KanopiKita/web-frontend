@@ -38,6 +38,7 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
     activeStep,
     form,
     role,
+    adopterKind,
     accountType,
     roleError,
     errorMessage,
@@ -48,7 +49,7 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
     isSubmitting,
     isRefreshing,
     selectRole,
-    changeAccountType,
+    changeAdopterKind,
     changeDocument,
     goNext,
     goBack,
@@ -138,8 +139,9 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
               <BasicInfoStep
                 form={form}
                 role={role}
+                adopterKind={adopterKind}
                 accountType={accountType}
-                onAccountTypeChange={changeAccountType}
+                onAdopterKindChange={changeAdopterKind}
               />
             )}
 

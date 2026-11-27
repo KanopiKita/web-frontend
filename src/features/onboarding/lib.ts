@@ -1,4 +1,13 @@
-import type { DocumentRequirement, OnboardingDocument, OnboardingRole, RoleOption } from './types'
+import type {
+  AdopterAccountType,
+  AdopterKind,
+  AreaCategory,
+  DocumentRequirement,
+  OnboardingDocument,
+  OnboardingRole,
+  RoleOption,
+  SurveyorActivityType
+} from './types'
 
 export const ROLE_OPTIONS: RoleOption[] = [
   {
@@ -64,6 +73,152 @@ export const ROLE_LABELS: Record<OnboardingRole, string> = {
   SURVEYOR: 'Surveyor'
 }
 
+export const ADOPTER_KIND_OPTIONS: { value: AdopterKind; label: string; description: string }[] = [
+  {
+    value: 'INDIVIDUAL',
+    label: 'Individu',
+    description: 'Adopsi pohon sebagai perorangan.'
+  },
+  {
+    value: 'CORPORATE',
+    label: 'Corporate / Perusahaan',
+    description: 'Adopsi pohon atas nama perusahaan atau lembaga.'
+  },
+  {
+    value: 'SPONSOR',
+    label: 'Sponsor',
+    description: 'Dukungan sponsor area dengan skema kerja sama.'
+  }
+]
+
+export interface AreaTypeOption {
+  code: string
+  label: string
+}
+
+export interface AreaSubcategoryOption {
+  code: string
+  label: string
+  types: AreaTypeOption[]
+}
+
+export const AREA_TAXONOMY: Record<AreaCategory, AreaSubcategoryOption[]> = {
+  KAWASAN_HUTAN: [
+    {
+      code: 'KAWASAN_KONSERVASI',
+      label: 'Kawasan Konservasi',
+      types: [
+        { code: 'TAMAN_NASIONAL', label: 'Taman Nasional' },
+        { code: 'TAMAN_WISATA_ALAM', label: 'Taman Wisata Alam' },
+        { code: 'TAMAN_HUTAN_RAYA', label: 'Taman Hutan Raya' },
+        { code: 'CAGAR_ALAM', label: 'Cagar Alam' },
+        { code: 'SUAKA_MARGASATWA', label: 'Suaka Margasatwa' },
+        { code: 'TAMAN_BURU', label: 'Taman Buru' },
+        { code: 'KAWASAN_PRESERVASI', label: 'Kawasan Preservasi' }
+      ]
+    },
+    {
+      code: 'PERIZINAN_BERUSAHA_PEMANFAATAN_HUTAN',
+      label: 'Perizinan Berusaha Pemanfaatan Hutan / Perhutani / Inhutani',
+      types: [
+        {
+          code: 'PERIZINAN_BERUSAHA_PEMANFAATAN_HUTAN',
+          label: 'Perizinan Berusaha Pemanfaatan Hutan'
+        }
+      ]
+    },
+    {
+      code: 'PERHUTANAN_SOSIAL',
+      label: 'Perhutanan Sosial',
+      types: [
+        { code: 'HUTAN_KEMASYARAKATAN', label: 'Hutan Kemasyarakatan' },
+        { code: 'HUTAN_TANAMAN_RAKYAT', label: 'Hutan Tanaman Rakyat' },
+        { code: 'HUTAN_ADAT', label: 'Hutan Adat' },
+        { code: 'HUTAN_DESA', label: 'Hutan Desa' }
+      ]
+    },
+    {
+      code: 'KAWASAN_HUTAN_DENGAN_TUJUAN_KHUSUS',
+      label: 'Kawasan Hutan dengan Tujuan Khusus',
+      types: [
+        { code: 'PENDIDIKAN_DAN_PELATIHAN', label: 'Pendidikan dan Pelatihan' },
+        { code: 'PENELITIAN_DAN_PENGEMBANGAN', label: 'Penelitian dan Pengembangan' },
+        { code: 'RELIGI_DAN_BUDAYA', label: 'Religi dan Budaya' }
+      ]
+    }
+  ],
+  NON_KAWASAN_HUTAN: [
+    {
+      code: 'HAK_GUNA_USAHA',
+      label: 'Hak Guna Usaha',
+      types: [{ code: 'HAK_GUNA_USAHA', label: 'Hak Guna Usaha' }]
+    },
+    {
+      code: 'HUTAN_KOTA',
+      label: 'Hutan Kota',
+      types: [{ code: 'HUTAN_KOTA', label: 'Hutan Kota' }]
+    },
+    {
+      code: 'LAINNYA',
+      label: 'Lainnya',
+      types: [{ code: 'LAINNYA', label: 'Hutan Kampus dan lain-lain' }]
+    }
+  ]
+}
+
+export const AREA_CATEGORY_OPTIONS: { value: AreaCategory; label: string }[] = [
+  { value: 'KAWASAN_HUTAN', label: 'Kawasan Hutan' },
+  { value: 'NON_KAWASAN_HUTAN', label: 'Non Kawasan Hutan' }
+]
+
+export const SURVEYOR_ACTIVITY_OPTIONS: {
+  value: SurveyorActivityType
+  label: string
+  description: string
+}[] = [
+  {
+    value: 'MITIGATION_ACTION',
+    label: 'Surveyor Aksi Mitigasi',
+    description: 'Penanaman, pemeliharaan, dan pemantauan aksi mitigasi.'
+  },
+  {
+    value: 'TREE_MONITORING',
+    label: 'Surveyor Monitoring Pohon',
+    description: 'Pengukuran pertumbuhan, kesehatan, dan stok karbon.'
+  }
+]
+
+export function getAreaSubcategories(category: AreaCategory | ''): AreaSubcategoryOption[] {
+  return category && category in AREA_TAXONOMY ? AREA_TAXONOMY[category] : []
+}
+
+export function getAreaTypes(
+  category: AreaCategory | '',
+  subcategory: string
+): AreaTypeOption[] {
+  return getAreaSubcategories(category).find(item => item.code === subcategory)?.types || []
+}
+
+export function isValidAreaTypePath(
+  category: AreaCategory | '',
+  subcategory: string,
+  areaType: string
+): boolean {
+  return getAreaTypes(category, subcategory).some(item => item.code === areaType)
+}
+
+export function areaTypeLabel(
+  category: AreaCategory | '',
+  subcategory: string,
+  areaType: string
+): string {
+  return getAreaTypes(category, subcategory).find(item => item.code === areaType)?.label || areaType
+}
+
+export function getAccountType(kind: AdopterKind): AdopterAccountType {
+  return kind === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE'
+}
+
 export function requiredDocumentKinds(
   role: OnboardingRole | '',
   accountType: string
@@ -95,9 +250,19 @@ export function toFormValues(application?: {
 }) {
   const data = application?.data || {}
 
+  const accountType =
+    application?.account_type === 'CORPORATE' ? 'CORPORATE' : 'INDIVIDUAL'
+
+  const rawAdopterKind = String(data.adopter_kind || accountType).toUpperCase()
+
+  const adopterKind: AdopterKind =
+    rawAdopterKind === 'SPONSOR' || rawAdopterKind === 'CORPORATE' || rawAdopterKind === 'INDIVIDUAL'
+      ? (rawAdopterKind as AdopterKind)
+      : accountType
+
   return {
     role: (application?.requested_role || '') as OnboardingRole | '',
-    accountType: (application?.account_type || 'INDIVIDUAL') as 'INDIVIDUAL' | 'CORPORATE',
+    adopterKind,
     fullName: String(data.full_name || ''),
     phone: String(data.phone || ''),
     provinceCode: String(data.province_code || ''),
@@ -107,15 +272,22 @@ export function toFormValues(application?: {
     districtCode: String(data.district_code || ''),
     districtName: String(data.district_name || ''),
     companyName: String(data.company_name || ''),
+    interestReason: String(data.interest_reason || ''),
+    cooperationScheme: String(data.cooperation_scheme || ''),
     organizationName: String(data.organization_name || ''),
     organizationType: String(data.organization_type || 'COMMUNITY'),
     areaName: String(data.area_name || ''),
     areaLocation: String(data.area_location || ''),
+    areaCategory: (String(data.area_category || '') as AreaCategory | ''),
+    areaSubcategory: String(data.area_subcategory || ''),
+    areaType: String(data.area_type || ''),
+    surveyorActivityType: (String(data.surveyor_activity_type || '') as SurveyorActivityType | ''),
     experience: String(data.experience || '')
   }
 }
 
 export function toOnboardingData(values: {
+  adopterKind: AdopterKind
   fullName: string
   phone: string
   provinceCode: string
@@ -125,13 +297,20 @@ export function toOnboardingData(values: {
   districtCode: string
   districtName: string
   companyName: string
+  interestReason: string
+  cooperationScheme: string
   organizationName: string
   organizationType: string
   areaName: string
   areaLocation: string
+  areaCategory: AreaCategory | ''
+  areaSubcategory: string
+  areaType: string
+  surveyorActivityType: SurveyorActivityType | ''
   experience: string
 }) {
   return {
+    adopter_kind: values.adopterKind,
     full_name: values.fullName.trim(),
     phone: values.phone.trim(),
     province_code: values.provinceCode,
@@ -141,10 +320,16 @@ export function toOnboardingData(values: {
     district_code: values.districtCode,
     district_name: values.districtName,
     company_name: values.companyName.trim(),
+    interest_reason: values.interestReason.trim(),
+    cooperation_scheme: values.cooperationScheme.trim(),
     organization_name: values.organizationName.trim(),
     organization_type: values.organizationType,
     area_name: values.areaName.trim(),
     area_location: values.areaLocation.trim(),
+    area_category: values.areaCategory,
+    area_subcategory: values.areaSubcategory,
+    area_type: values.areaType,
+    surveyor_activity_type: values.surveyorActivityType,
     experience: values.experience.trim()
   }
 }

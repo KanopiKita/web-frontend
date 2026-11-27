@@ -2,6 +2,7 @@
 
 import { Controller as RhfController } from 'react-hook-form'
 
+import Alert from '@mui/material/Alert'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -9,7 +10,14 @@ import Typography from '@mui/material/Typography'
 import RegionFieldset from '@/features/regions/components/RegionFieldset'
 import type { RegionValue } from '@/features/regions/types'
 
-import type { BasicInfoStepProps } from '../types'
+import {
+  ADOPTER_KIND_OPTIONS,
+  AREA_CATEGORY_OPTIONS,
+  getAreaSubcategories,
+  getAreaTypes,
+  SURVEYOR_ACTIVITY_OPTIONS
+} from '../lib'
+import type { AdopterKind, AreaCategory, BasicInfoStepProps } from '../types'
 
 const ORGANIZATION_TYPES = [
   { value: 'COMMUNITY', label: 'Komunitas' },
@@ -18,7 +26,13 @@ const ORGANIZATION_TYPES = [
   { value: 'CORPORATE', label: 'Perusahaan' }
 ]
 
-const BasicInfoStep = ({ form, role, accountType, onAccountTypeChange }: BasicInfoStepProps) => {
+const BasicInfoStep = ({
+  form,
+  role,
+  adopterKind,
+  accountType,
+  onAdopterKindChange
+}: BasicInfoStepProps) => {
   const {
     register,
     control,
@@ -34,6 +48,11 @@ const BasicInfoStep = ({ form, role, accountType, onAccountTypeChange }: BasicIn
     districtName: form.watch('districtName')
   }
 
+  const areaCategory = form.watch('areaCategory')
+  const areaSubcategory = form.watch('areaSubcategory')
+  const areaSubcategories = getAreaSubcategories(areaCategory)
+  const areaTypes = getAreaTypes(areaCategory, areaSubcategory)
+
   const handleRegionChange = (value: RegionValue) => {
     form.setValue('provinceCode', value.provinceCode, { shouldDirty: true })
     form.setValue('provinceName', value.provinceName, { shouldDirty: true })
@@ -41,6 +60,26 @@ const BasicInfoStep = ({ form, role, accountType, onAccountTypeChange }: BasicIn
     form.setValue('regencyName', value.regencyName, { shouldDirty: true })
     form.setValue('districtCode', value.districtCode, { shouldDirty: true })
     form.setValue('districtName', value.districtName, { shouldDirty: true })
+  }
+
+  const handleAreaCategoryChange = (value: AreaCategory) => {
+    form.setValue('areaCategory', value, { shouldDirty: true })
+    form.setValue('areaSubcategory', '', { shouldDirty: true })
+    form.setValue('areaType', '', { shouldDirty: true })
+    form.clearErrors(['areaCategory', 'areaSubcategory', 'areaType'])
+  }
+
+  const handleAreaSubcategoryChange = (value: string) => {
+    const types = getAreaTypes(areaCategory, value)
+
+    form.setValue('areaSubcategory', value, { shouldDirty: true })
+    form.setValue('areaType', types.length === 1 ? types[0].code : '', { shouldDirty: true })
+    form.clearErrors(['areaSubcategory', 'areaType'])
+  }
+
+  const handleAreaTypeChange = (value: string) => {
+    form.setValue('areaType', value, { shouldDirty: true })
+    form.clearErrors('areaType')
   }
 
   return (
@@ -55,25 +94,28 @@ const BasicInfoStep = ({ form, role, accountType, onAccountTypeChange }: BasicIn
       </div>
 
       {role === 'ADOPTER' && (
-        <RhfController
-          control={control}
-          name='accountType'
-          render={({ field }) => (
-            <TextField
-              select
-              fullWidth
-              label='Jenis Adopter'
-              value={field.value}
-              onChange={event => {
-                field.onChange(event.target.value)
-                onAccountTypeChange(event.target.value as 'INDIVIDUAL' | 'CORPORATE')
-              }}
-            >
-              <MenuItem value='INDIVIDUAL'>Individu</MenuItem>
-              <MenuItem value='CORPORATE'>Corporate / Perusahaan</MenuItem>
-            </TextField>
+        <>
+          <TextField
+            select
+            fullWidth
+            label='Jenis Adopter'
+            value={adopterKind}
+            onChange={event => onAdopterKindChange(event.target.value as AdopterKind)}
+          >
+            {ADOPTER_KIND_OPTIONS.map(option => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          {adopterKind === 'SPONSOR' && (
+            <Alert severity='info'>
+              Sponsor memakai akun corporate dan akan ditampilkan terpisah pada daftar sponsor
+              setelah disetujui.
+            </Alert>
           )}
-        />
+        </>
       )}
 
       <TextField
@@ -104,13 +146,35 @@ const BasicInfoStep = ({ form, role, accountType, onAccountTypeChange }: BasicIn
       />
 
       {role === 'ADOPTER' && accountType === 'CORPORATE' && (
-        <TextField
-          fullWidth
-          label='Nama Perusahaan'
-          error={Boolean(errors.companyName)}
-          helperText={errors.companyName?.message}
-          {...register('companyName')}
-        />
+        <>
+          <TextField
+            fullWidth
+            label={adopterKind === 'SPONSOR' ? 'Nama Perusahaan/Lembaga' : 'Nama Perusahaan'}
+            error={Boolean(errors.companyName)}
+            helperText={errors.companyName?.message}
+            {...register('companyName')}
+          />
+
+          <TextField
+            fullWidth
+            multiline
+            rows={2}
+            label='Alasan Ketertarikan'
+            error={Boolean(errors.interestReason)}
+            helperText={errors.interestReason?.message}
+            {...register('interestReason')}
+          />
+
+          <TextField
+            fullWidth
+            multiline
+            rows={2}
+            label='Skema Kerja Sama yang Diharapkan'
+            error={Boolean(errors.cooperationScheme)}
+            helperText={errors.cooperationScheme?.message}
+            {...register('cooperationScheme')}
+          />
+        </>
       )}
 
       {(role === 'AREA_OWNER' || role === 'SURVEYOR') && (
@@ -155,19 +219,93 @@ const BasicInfoStep = ({ form, role, accountType, onAccountTypeChange }: BasicIn
             helperText={errors.areaLocation?.message}
             {...register('areaLocation')}
           />
+
+          <TextField
+            select
+            fullWidth
+            label='Kategori Area'
+            value={areaCategory}
+            error={Boolean(errors.areaCategory)}
+            helperText={errors.areaCategory?.message}
+            onChange={event => handleAreaCategoryChange(event.target.value as AreaCategory)}
+          >
+            {AREA_CATEGORY_OPTIONS.map(option => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            fullWidth
+            label='Sub-kategori Area'
+            value={areaSubcategory}
+            disabled={!areaCategory}
+            error={Boolean(errors.areaSubcategory)}
+            helperText={errors.areaSubcategory?.message}
+            onChange={event => handleAreaSubcategoryChange(event.target.value)}
+          >
+            {areaSubcategories.map(option => (
+              <MenuItem key={option.code} value={option.code}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            fullWidth
+            label='Jenis Area'
+            value={form.watch('areaType')}
+            disabled={!areaSubcategory}
+            error={Boolean(errors.areaType)}
+            helperText={errors.areaType?.message}
+            onChange={event => handleAreaTypeChange(event.target.value)}
+          >
+            {areaTypes.map(option => (
+              <MenuItem key={option.code} value={option.code}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
         </>
       )}
 
       {role === 'SURVEYOR' && (
-        <TextField
-          fullWidth
-          multiline
-          rows={3}
-          label='Pengalaman / Keahlian'
-          error={Boolean(errors.experience)}
-          helperText={errors.experience?.message}
-          {...register('experience')}
-        />
+        <>
+          <RhfController
+            control={control}
+            name='surveyorActivityType'
+            render={({ field }) => (
+              <TextField
+                select
+                fullWidth
+                label='Jenis Aktivitas'
+                value={field.value}
+                onChange={field.onChange}
+                error={Boolean(errors.surveyorActivityType)}
+                helperText={errors.surveyorActivityType?.message}
+              >
+                {SURVEYOR_ACTIVITY_OPTIONS.map(option => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
+
+          <TextField
+            fullWidth
+            multiline
+            rows={3}
+            label='Pengalaman / Keahlian'
+            error={Boolean(errors.experience)}
+            helperText={errors.experience?.message}
+            {...register('experience')}
+          />
+        </>
       )}
     </div>
   )

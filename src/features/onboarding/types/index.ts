@@ -11,6 +11,9 @@ export type OnboardingStatus =
 export type OnboardingRole = 'ADOPTER' | 'AREA_OWNER' | 'SURVEYOR'
 
 export type AdopterAccountType = 'INDIVIDUAL' | 'CORPORATE'
+export type AdopterKind = 'INDIVIDUAL' | 'CORPORATE' | 'SPONSOR'
+export type AreaCategory = 'KAWASAN_HUTAN' | 'NON_KAWASAN_HUTAN'
+export type SurveyorActivityType = 'MITIGATION_ACTION' | 'TREE_MONITORING'
 
 export type OnboardingStep = 'role' | 'info' | 'documents' | 'status' | 'welcome'
 
@@ -40,7 +43,7 @@ export interface SaveOnboardingInput {
 
 export interface OnboardingFormValues {
   role: OnboardingRole | ''
-  accountType: AdopterAccountType
+  adopterKind: AdopterKind
   fullName: string
   phone: string
   provinceCode: string
@@ -50,10 +53,16 @@ export interface OnboardingFormValues {
   districtCode: string
   districtName: string
   companyName: string
+  interestReason: string
+  cooperationScheme: string
   organizationName: string
   organizationType: string
   areaName: string
   areaLocation: string
+  areaCategory: AreaCategory | ''
+  areaSubcategory: string
+  areaType: string
+  surveyorActivityType: SurveyorActivityType | ''
   experience: string
 }
 
@@ -85,8 +94,9 @@ export interface RoleStepProps {
 export interface BasicInfoStepProps {
   form: UseFormReturn<OnboardingFormValues>
   role: OnboardingRole
+  adopterKind: AdopterKind
   accountType: AdopterAccountType
-  onAccountTypeChange: (type: AdopterAccountType) => void
+  onAdopterKindChange: (kind: AdopterKind) => void
 }
 
 export interface DocumentsStepProps {

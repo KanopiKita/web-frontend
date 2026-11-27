@@ -37,18 +37,108 @@ test('onboarding document validation rejects missing and invalid links', () => {
   assert.equal(errors.AREA_LEGAL, undefined)
 })
 
-test('corporate adopter requires a company name', () => {
+test('corporate adopter requires company, interest, and cooperation fields', () => {
   const schema = basicInfoSchema('ADOPTER', 'CORPORATE')
-  const result = schema.safeParse({
+
+  const missing = schema.safeParse({
+    adopterKind: 'CORPORATE',
     fullName: 'Corporate PIC',
     phone: '+628123456789',
     provinceCode: '32',
     regencyCode: '3204',
     districtCode: '320405',
-    companyName: ''
+    companyName: 'PT Kanopi'
   })
 
-  assert.equal(result.success, false)
+  assert.equal(missing.success, false)
+
+  const complete = schema.safeParse({
+    adopterKind: 'CORPORATE',
+    fullName: 'Corporate PIC',
+    phone: '+628123456789',
+    provinceCode: '32',
+    regencyCode: '3204',
+    districtCode: '320405',
+    companyName: 'PT Kanopi',
+    interestReason: 'Mendukung restorasi mangrove',
+    cooperationScheme: 'Adopsi 100 pohon per tahun'
+  })
+
+  assert.equal(complete.success, true)
+})
+
+test('sponsor is a corporate adopter subtype', () => {
+  const form = toFormValues({
+    requested_role: 'ADOPTER',
+    account_type: 'CORPORATE',
+    data: {
+      adopter_kind: 'SPONSOR',
+      full_name: 'Sponsor PIC',
+      phone: '+628111111111',
+      company_name: 'PT Sponsor',
+      interest_reason: 'CSR',
+      cooperation_scheme: 'Sponsor area'
+    }
+  })
+
+  assert.equal(form.adopterKind, 'SPONSOR')
+  assert.equal(toOnboardingData(form).adopter_kind, 'SPONSOR')
+})
+
+test('area owner must submit a valid area taxonomy path', () => {
+  const schema = basicInfoSchema('AREA_OWNER', 'INDIVIDUAL')
+
+  const base = {
+    adopterKind: 'INDIVIDUAL',
+    fullName: 'Owner',
+    phone: '+628111111111',
+    provinceCode: '32',
+    regencyCode: '3204',
+    districtCode: '320405',
+    organizationName: 'Org',
+    organizationType: 'COMMUNITY',
+    areaName: 'Area',
+    areaLocation: 'Lokasi'
+  }
+
+  const invalid = schema.safeParse({
+    ...base,
+    areaCategory: 'KAWASAN_HUTAN',
+    areaSubcategory: 'KAWASAN_KONSERVASI',
+    areaType: 'HUTAN_KOTA'
+  })
+
+  assert.equal(invalid.success, false)
+
+  const valid = schema.safeParse({
+    ...base,
+    areaCategory: 'KAWASAN_HUTAN',
+    areaSubcategory: 'KAWASAN_KONSERVASI',
+    areaType: 'TAMAN_NASIONAL'
+  })
+
+  assert.equal(valid.success, true)
+})
+
+test('surveyor requires an activity type', () => {
+  const schema = basicInfoSchema('SURVEYOR', 'INDIVIDUAL')
+
+  const base = {
+    adopterKind: 'INDIVIDUAL',
+    fullName: 'Surveyor',
+    phone: '+628111111111',
+    provinceCode: '32',
+    regencyCode: '3204',
+    districtCode: '320405',
+    organizationName: 'Org',
+    experience: '5 tahun'
+  }
+
+  assert.equal(schema.safeParse(base).success, false)
+  assert.equal(
+    schema.safeParse({ ...base, surveyorActivityType: 'TREE_MONITORING' }).success,
+    true
+  )
 })
 
 test('onboarding document builder omits empty draft URLs', () => {

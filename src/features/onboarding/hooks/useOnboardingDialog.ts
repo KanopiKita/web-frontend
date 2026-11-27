@@ -10,6 +10,7 @@ import { useOnboarding } from './useOnboarding'
 import { getOnboardingErrorMessage } from '../errors'
 import {
   buildOnboardingDocuments,
+  getAccountType,
   getDocumentRequirements,
   requiresDocuments,
   requiresReview,
@@ -24,6 +25,7 @@ import {
 } from '../schemas'
 import type {
   AdopterAccountType,
+  AdopterKind,
   OnboardingApplication,
   OnboardingDocument,
   OnboardingFormValues,
@@ -33,7 +35,7 @@ import type {
 
 const DEFAULT_FORM: OnboardingFormValues = {
   role: '',
-  accountType: 'INDIVIDUAL',
+  adopterKind: 'INDIVIDUAL',
   fullName: '',
   phone: '',
   provinceCode: '',
@@ -43,10 +45,16 @@ const DEFAULT_FORM: OnboardingFormValues = {
   districtCode: '',
   districtName: '',
   companyName: '',
+  interestReason: '',
+  cooperationScheme: '',
   organizationName: '',
   organizationType: 'COMMUNITY',
   areaName: '',
   areaLocation: '',
+  areaCategory: '',
+  areaSubcategory: '',
+  areaType: '',
+  surveyorActivityType: '',
   experience: ''
 }
 
@@ -65,7 +73,8 @@ export function useOnboardingDialog(onClose: () => void) {
   const form = useForm<OnboardingFormValues>({ defaultValues: DEFAULT_FORM })
 
   const role = form.watch('role') as OnboardingRole | ''
-  const accountType = form.watch('accountType') as AdopterAccountType
+  const adopterKind = form.watch('adopterKind') as AdopterKind
+  const accountType: AdopterAccountType = getAccountType(adopterKind)
   const application = query.data
 
   useEffect(() => {
@@ -121,9 +130,9 @@ export function useOnboardingDialog(onClose: () => void) {
 
     return {
       requested_role: values.role as OnboardingRole,
-      account_type: values.accountType,
+      account_type: accountType,
       data: toOnboardingData(values),
-      documents: buildOnboardingDocuments(values.role, values.accountType, documentValues, requirements)
+      documents: buildOnboardingDocuments(values.role, accountType, documentValues, requirements)
     }
   }
 
@@ -233,8 +242,14 @@ export function useOnboardingDialog(onClose: () => void) {
     setRoleError(null)
   }
 
-  const changeAccountType = (value: AdopterAccountType) => {
-    form.setValue('accountType', value, { shouldDirty: true })
+  const changeAdopterKind = (value: AdopterKind) => {
+    form.setValue('adopterKind', value, { shouldDirty: true })
+
+    if (value === 'INDIVIDUAL') {
+      form.setValue('companyName', '', { shouldDirty: true })
+      form.setValue('interestReason', '', { shouldDirty: true })
+      form.setValue('cooperationScheme', '', { shouldDirty: true })
+    }
   }
 
   const changeDocument = (kind: string, url: string) => {
@@ -274,6 +289,7 @@ export function useOnboardingDialog(onClose: () => void) {
     activeStep,
     form,
     role,
+    adopterKind,
     accountType,
     roleError,
     errorMessage,
@@ -284,7 +300,7 @@ export function useOnboardingDialog(onClose: () => void) {
     isSubmitting: submit.isPending,
     isRefreshing: query.isFetching,
     selectRole,
-    changeAccountType,
+    changeAdopterKind,
     changeDocument,
     goNext,
     goBack,
