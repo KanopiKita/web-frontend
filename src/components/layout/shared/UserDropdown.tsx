@@ -25,7 +25,8 @@ import Chip from '@mui/material/Chip'
 // Hook & API Imports
 import { useSettings } from '@core/hooks/useSettings'
 import { KanopiApi, clearAuthSession, getStoredAuth } from '@/libs/apiClient'
-import { useActiveRole, isRouteAllowedForRole } from '@/libs/rbacConfig'
+import { useAccess } from '@/features/access/hooks/useAccess'
+import { isRouteAllowed } from '@/features/access/lib'
 
 const BadgeContentSpan = styled('span')({
   width: 8,
@@ -38,7 +39,9 @@ const BadgeContentSpan = styled('span')({
 
 const UserDropdown = () => {
   const [open, setOpen] = useState(false)
-  const { user, role, roleDef } = useActiveRole()
+  const { access } = useAccess()
+  const user = access?.user ?? { name: 'Pengguna', email: '' }
+  const primaryRole = access?.roles[0]
 
   const anchorRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
@@ -117,38 +120,38 @@ const UserDropdown = () => {
                       </Typography>
                       <Typography variant='caption'>{user.email}</Typography>
                       <Chip
-                        label={roleDef.label}
+                        label={primaryRole?.name ?? primaryRole?.code ?? 'USER'}
                         size='small'
                         sx={{
                           mt: 0.5,
                           height: 18,
                           fontSize: '0.65rem',
-                          bgcolor: roleDef.bgColor,
-                          color: roleDef.color,
+                          bgcolor: '#E7F3EC',
+                          color: '#176B4D',
                           fontWeight: 700
                         }}
                       />
                     </div>
                   </div>
                   <Divider className='mlb-1' />
-                  <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/settings/account')}>
+                  <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/dashboard/settings/account')}>
                     <i className='ri-shield-user-line' />
                     <Typography color='text.primary'>Kelola Akun & Peran</Typography>
                   </MenuItem>
-                  {isRouteAllowedForRole('/areas', role) && (
-                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/areas')}>
+                  {isRouteAllowed(access, '/dashboard/areas') && (
+                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/dashboard/areas')}>
                       <i className='ri-map-2-line' />
                       <Typography color='text.primary'>Peta Kawasan WebGIS</Typography>
                     </MenuItem>
                   )}
-                  {isRouteAllowedForRole('/settings/system', role) && (
-                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/settings/system')}>
+                  {isRouteAllowed(access, '/dashboard/settings/system') && (
+                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/dashboard/settings/system')}>
                       <i className='ri-key-2-line' />
                       <Typography color='text.primary'>Kredensial Map & Sistem</Typography>
                     </MenuItem>
                   )}
-                  {isRouteAllowedForRole('/users', role) && (
-                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/users')}>
+                  {isRouteAllowed(access, '/dashboard/users') && (
+                    <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/dashboard/users')}>
                       <i className='ri-user-settings-line' />
                       <Typography color='text.primary'>Manajemen Pengguna & RBAC</Typography>
                     </MenuItem>

@@ -1,10 +1,12 @@
 'use client'
 
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
 import { DataTable, StatusChip } from '@/components/ui'
+import { useCan } from '@/features/access/hooks/useAccess'
 import type { DataTableColumn } from '@/components/ui'
 
 import {
@@ -14,7 +16,9 @@ import {
 } from '../lib'
 import type { UserRow, UsersTableProps } from '../types'
 
-const UsersTable = ({ rows, loading, error, onEdit, onManage, onDelete }: UsersTableProps) => {
+const UsersTable = ({ rows, loading, error, onEdit, onManage, onRoles, onDelete }: UsersTableProps) => {
+  const can = useCan()
+
   const columns: DataTableColumn<UserRow>[] = [
     {
       id: 'name',
@@ -65,31 +69,75 @@ const UsersTable = ({ rows, loading, error, onEdit, onManage, onDelete }: UsersT
       align: 'right',
       cell: row => (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-          <Button
-            variant='outlined'
-            size='small'
-            onClick={() => onEdit(row)}
-            sx={{ borderColor: '#21865B', color: '#21865B', textTransform: 'none', fontWeight: 600 }}
-          >
-            Edit
-          </Button>
-          <Button
-            variant='outlined'
-            size='small'
-            onClick={() => onManage(row)}
-            sx={{ borderColor: '#176B4D', color: '#176B4D', textTransform: 'none', fontWeight: 600 }}
-          >
-            Kelola Izin
-          </Button>
-          <Button
-            variant='outlined'
-            color='error'
-            size='small'
-            onClick={() => onDelete(row)}
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            Hapus
-          </Button>
+          {can('users.update') && (
+          <Tooltip title='Edit'>
+            <IconButton
+              size='small'
+              aria-label={`Edit ${row.name}`}
+              onClick={() => onEdit(row)}
+              sx={{
+                border: '1px solid #21865B',
+                borderRadius: 1.5,
+                color: '#21865B',
+                '&:hover': { backgroundColor: 'rgba(33, 134, 91, 0.08)' }
+              }}
+            >
+              <i className='ri-edit-line' />
+            </IconButton>
+          </Tooltip>
+          )}
+          {can('users.roles.manage') && (
+          <Tooltip title='Atur Role'>
+            <IconButton
+              size='small'
+              aria-label={`Atur role ${row.name}`}
+              onClick={() => onRoles(row)}
+              sx={{
+                border: '1px solid #176B4D',
+                borderRadius: 1.5,
+                color: '#176B4D',
+                '&:hover': { backgroundColor: 'rgba(23, 107, 77, 0.08)' }
+              }}
+            >
+              <i className='ri-user-settings-line' />
+            </IconButton>
+          </Tooltip>
+          )}
+          {can('users.verify') && (
+          <Tooltip title='Kelola Izin'>
+            <IconButton
+              size='small'
+              aria-label={`Kelola izin ${row.name}`}
+              onClick={() => onManage(row)}
+              sx={{
+                border: '1px solid #176B4D',
+                borderRadius: 1.5,
+                color: '#176B4D',
+                '&:hover': { backgroundColor: 'rgba(23, 107, 77, 0.08)' }
+              }}
+            >
+              <i className='ri-key-2-line' />
+            </IconButton>
+          </Tooltip>
+          )}
+          {can('users.delete') && (
+          <Tooltip title='Hapus'>
+            <IconButton
+              size='small'
+              color='error'
+              aria-label={`Hapus ${row.name}`}
+              onClick={() => onDelete(row)}
+              sx={{
+                border: '1px solid',
+                borderColor: 'error.main',
+                borderRadius: 1.5,
+                '&:hover': { backgroundColor: 'rgba(211, 47, 47, 0.08)' }
+              }}
+            >
+              <i className='ri-delete-bin-6-line' />
+            </IconButton>
+          </Tooltip>
+          )}
         </Box>
       )
     }

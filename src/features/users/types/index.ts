@@ -39,6 +39,7 @@ export interface UserRow {
   phone: string
   role: string
   organization: string
+  organizationId: string | null
   verificationStatus: string
   joinedAt: string
 }
@@ -83,6 +84,7 @@ export interface UsersTableProps {
   error: string | null
   onEdit: (row: UserRow) => void
   onManage: (row: UserRow) => void
+  onRoles: (row: UserRow) => void
   onDelete: (row: UserRow) => void
 }
 
@@ -107,6 +109,12 @@ export interface VerifyUserDialogProps {
   onClose: () => void
   onVerify: (status: 'VERIFIED' | 'REJECTED') => void
   isPending: boolean
+}
+
+export interface ManageUserRolesDialogProps {
+  user: UserRow | null
+  onClose: () => void
+  onSaved: (message: string) => void
 }
 
 export interface DeleteUserDialogProps {

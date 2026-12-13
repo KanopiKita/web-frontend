@@ -12,7 +12,8 @@ import VerticalNavContent from './VerticalNavContent'
 
 // Hook Imports
 import useVerticalNav from '@menu/hooks/useVerticalNav'
-import { useActiveRole, getMenuSectionsForRole } from '@/libs/rbacConfig'
+import { useAccess } from '@/features/access/hooks/useAccess'
+import { flattenPageMenus } from '@/features/access/lib'
 
 // Styled Component Imports
 import StyledHorizontalNavExpandIcon from '@menu/styles/horizontal/StyledHorizontalNavExpandIcon'
@@ -49,9 +50,9 @@ const HorizontalMenu = () => {
   const verticalNavOptions = useVerticalNav()
   const theme = useTheme()
   const { transitionDuration } = verticalNavOptions
-  const { role } = useActiveRole()
+  const { access } = useAccess()
 
-  const flatItems = getMenuSectionsForRole(role).flatMap(sec => sec.items)
+  const flatItems = flattenPageMenus(access?.menus ?? [])
 
   return (
     <HorizontalNav
@@ -80,7 +81,7 @@ const HorizontalMenu = () => {
         }}
       >
         {flatItems.map(item => (
-          <MenuItem key={item.href} href={item.href} icon={<i className={item.icon} />}>
+          <MenuItem key={item.key} href={item.href ?? '#'} icon={<i className={item.icon ?? 'ri-circle-fill'} />}>
             {item.label}
           </MenuItem>
         ))}

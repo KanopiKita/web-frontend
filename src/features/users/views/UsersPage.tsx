@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -9,15 +11,19 @@ import Typography from '@mui/material/Typography'
 
 import ToastAlert from '@/components/shared/ToastAlert'
 import { PageHeader } from '@/components/ui'
+import Can from '@/features/access/components/Can'
 
 import EditUserDialog from '../components/EditUserDialog'
 import DeleteUserDialog from '../components/DeleteUserDialog'
 import InviteUserDialog from '../components/InviteUserDialog'
 import UsersTable from '../components/UsersTable'
 import VerifyUserDialog from '../components/VerifyUserDialog'
+import ManageUserRolesDialog from '../components/ManageUserRolesDialog'
 import { useUsersPage } from '../hooks/useUsersPage'
+import type { UserRow } from '../types'
 
 const UsersPage = () => {
+  const [rolesUser, setRolesUser] = useState<UserRow | null>(null)
   const {
     rows,
     loading,
@@ -64,19 +70,21 @@ const UsersPage = () => {
             >
               Ekspor CSV
             </Button>
-            <Button
-              variant='contained'
-              startIcon={<i className='ri-user-add-line' />}
-              onClick={openInvite}
-              sx={{
-                bgcolor: '#176B4D',
-                textTransform: 'none',
-                fontWeight: 600,
-                '&:hover': { bgcolor: '#104D39' }
-              }}
-            >
-              Undang Pengguna
-            </Button>
+            <Can permission='users.create'>
+              <Button
+                variant='contained'
+                startIcon={<i className='ri-user-add-line' />}
+                onClick={openInvite}
+                sx={{
+                  bgcolor: '#176B4D',
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  '&:hover': { bgcolor: '#104D39' }
+                }}
+              >
+                Undang Pengguna
+              </Button>
+            </Can>
           </>
         }
       />
@@ -106,6 +114,7 @@ const UsersPage = () => {
           error={error}
           onEdit={openEdit}
           onManage={openManage}
+          onRoles={setRolesUser}
           onDelete={openDelete}
         />
       </Card>
@@ -132,6 +141,8 @@ const UsersPage = () => {
         onVerify={verifyUser}
         isPending={isVerifying}
       />
+
+      <ManageUserRolesDialog user={rolesUser} onClose={() => setRolesUser(null)} onSaved={() => setRolesUser(null)} />
 
       <DeleteUserDialog
         user={deletingUser}

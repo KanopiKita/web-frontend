@@ -28,58 +28,15 @@ import UserDropdown from '@components/layout/shared/UserDropdown'
 // Util & API Imports
 import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
 import { KanopiApi } from '@/libs/apiClient'
-import {
-  useActiveRole,
-  isRouteAllowedForRole,
-  ROLE_DEFINITIONS,
-  type KanopiRoleCode
-} from '@/libs/rbacConfig'
+import { useAccess } from '@/features/access/hooks/useAccess'
+import { findMenuSectionLabel, findPageMenu, flattenPageMenus, isRouteAllowed } from '@/features/access/lib'
 
-const ROUTE_TITLES: Record<string, { section: string; title: string }> = {
-  '/dashboard': { section: 'Overview', title: 'Dashboard Ringkasan Ekologis' },
-  '/areas': { section: 'Konservasi & Spasial', title: 'Kawasan & Batas WebGIS (Mapbox GL)' },
-  '/trees': { section: 'Konservasi & Spasial', title: 'Inventaris & Review Pohon' },
-  '/surveys': { section: 'Konservasi & Spasial', title: 'Review Survei & Kanban Board' },
-  '/adoptions': { section: 'Adopsi & Transaksi', title: 'Paket Adopsi & Rekonsiliasi Order' },
-  '/carbon-certificates': { section: 'Adopsi & Transaksi', title: 'Sertifikat Digital & Metodologi Karbon' },
-  '/incidents': { section: 'Operasional & Tim', title: 'Triage Insiden & Pergantian Pohon' },
-  '/calendar': { section: 'Operasional & Tim', title: 'Jadwal Penugasan & Monitoring' },
-  '/users': { section: 'Operasional & Tim', title: 'Manajemen Pengguna & RBAC' },
-  '/master/species': { section: 'Master Data & Skema', title: 'Master Spesies Pohon & Biomassa' },
-  '/master/form-templates': { section: 'Master Data & Skema', title: 'Template Form Survei Mobile' },
-  '/master/organizations': { section: 'Master Data & Skema', title: 'Organisasi & Mitra Konservasi' },
-  '/master/evidence': { section: 'Master Data & Skema', title: 'Pusat Dokumen SK & Bukti Lapangan (EXIF GPS)' },
-  '/settings/account': { section: 'Pengaturan & Kredensial', title: 'Kelola Akun & Profil Saya' },
-  '/settings/system': { section: 'Pengaturan & Kredensial', title: 'Kredensial Mapbox, API & Sistem' },
-  '/settings/audit-log': { section: 'Pengaturan & Kredensial', title: 'Audit Log & Jejak Aktivitas Sistem' },
-  '/about': { section: 'Informasi', title: 'Tentang Platform Kanopi Kita' }
-}
-
-const QUICK_NAV_ITEMS = [
-  { label: 'Dashboard Ringkasan Ekologis', category: 'Modul', href: '/dashboard', icon: 'ri-dashboard-line' },
-  { label: 'Peta WebGIS & Polygon Kawasan (Muara Gembong)', category: 'Spasial', href: '/areas', icon: 'ri-map-2-line' },
-  { label: 'Inventaris Pohon (KNP-MRG-001 s/d 005)', category: 'Pohon', href: '/trees', icon: 'ri-plant-line' },
-  { label: 'Kanban Board & Review Survei Lapangan', category: 'Survei', href: '/surveys', icon: 'ri-kanban-view' },
-  { label: 'Paket Adopsi & Order Adopsi Pohon', category: 'Adopsi', href: '/adoptions', icon: 'ri-hand-heart-line' },
-  { label: 'Sertifikat Karbon & Cetak PDF (CERT-KNP-2026-0001)', category: 'Sertifikat', href: '/carbon-certificates', icon: 'ri-award-line' },
-  { label: 'Triage Insiden & Pergantian Pohon', category: 'Operasional', href: '/incidents', icon: 'ri-alarm-warning-line' },
-  { label: 'Jadwal Penugasan & Monitoring Berkala', category: 'Jadwal', href: '/calendar', icon: 'ri-calendar-line' },
-  { label: 'Pusat Dokumen SK & Foto Bukti EXIF GPS', category: 'Dokumen', href: '/master/evidence', icon: 'ri-folder-shield-2-line' },
-  { label: 'Manajemen Pengguna & RBAC', category: 'Admin', href: '/users', icon: 'ri-user-settings-line' },
-  { label: 'Master Spesies Pohon (Rhizophora, Mahoni, Meranti)', category: 'Master', href: '/master/species', icon: 'ri-seedling-line' },
-  { label: 'Template Form Survei Mobile (Offline Sync)', category: 'Master', href: '/master/form-templates', icon: 'ri-survey-line' },
-  { label: 'Organisasi & Lembaga Mitra Konservasi', category: 'Master', href: '/master/organizations', icon: 'ri-building-2-line' },
-  { label: 'Audit Log & Riwayat Aktivitas Sistem', category: 'Keamanan', href: '/settings/audit-log', icon: 'ri-history-line' },
-  { label: 'Kredensial Mapbox GL & Pengaturan Sistem', category: 'Sistem', href: '/settings/system', icon: 'ri-key-2-line' },
-  { label: 'Kelola Akun & Pindah Sesi Role Cepat', category: 'Akun', href: '/settings/account', icon: 'ri-shield-user-line' }
-]
-
-const ROLE_ORDER: KanopiRoleCode[] = ['SUPERADMIN', 'AREA_OWNER', 'SURVEYOR', 'ADOPTER']
 
 const NavbarContent = () => {
   const pathname = usePathname()
   const router = useRouter()
-  const { role, roleDef, switchingRole, changeRole } = useActiveRole()
+  const { access } = useAccess()
+  const roleLabel = access?.roles[0]?.name ?? access?.roles[0]?.code ?? 'Pengguna'
   const [notifAnchor, setNotifAnchor] = useState<HTMLElement | null>(null)
   const [roleAnchor, setRoleAnchor] = useState<HTMLElement | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -99,9 +56,10 @@ const NavbarContent = () => {
     fetchNotifications()
   }, [pathname])
 
-  const currentMeta = ROUTE_TITLES[pathname] || {
-    section: 'Kanopi Kita Backoffice',
-    title: 'Pusat Kendali Konservasi'
+  const currentPage = findPageMenu(access?.menus ?? [], pathname)
+  const currentMeta = {
+    section: findMenuSectionLabel(access?.menus ?? [], pathname),
+    title: currentPage?.label ?? 'Pusat Kendali Konservasi'
   }
 
   useEffect(() => {
@@ -114,10 +72,16 @@ const NavbarContent = () => {
     }
   }, [searchOpen, liveTrees.length])
 
-  // Filter quick nav items based on active role access
-  const filteredNav = QUICK_NAV_ITEMS.filter(
+  const navItems = flattenPageMenus(access?.menus ?? []).map(item => ({
+    label: item.label,
+    href: item.href as string,
+    icon: item.icon ?? 'ri-circle-fill',
+    category: findMenuSectionLabel(access?.menus ?? [], item.href as string)
+  }))
+
+  const filteredNav = navItems.filter(
     item =>
-      isRouteAllowedForRole(item.href, role) &&
+      isRouteAllowed(access, item.href) &&
       (item.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.category.toLowerCase().includes(searchQuery.toLowerCase()))
   )
@@ -240,11 +204,11 @@ const NavbarContent = () => {
 
       {/* Right: Map Credentials (Admin), Notifications, Mode, User Profile */}
       <div className='flex items-center gap-2.5'>
-        {role === 'SUPERADMIN' && (
+        {access?.is_superadmin && (
           <IconButton
             size='small'
             title='Kredensial Mapbox & Pengaturan Sistem'
-            onClick={() => router.push('/settings/system')}
+            onClick={() => router.push('/dashboard/settings/system')}
             sx={{
               width: 38,
               height: 38,
@@ -363,13 +327,13 @@ const NavbarContent = () => {
               ))
             ) : (
               <>
-                {isRouteAllowedForRole('/surveys', role) && (
+                {isRouteAllowed(access, '/dashboard/surveys') && (
                   <>
                     <ListItem
                       sx={{ px: 3, py: 1.5, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                       onClick={() => {
                         setNotifAnchor(null)
-                        router.push('/surveys')
+                        router.push('/dashboard/surveys')
                       }}
                     >
                       <ListItemText
@@ -384,7 +348,7 @@ const NavbarContent = () => {
                   sx={{ px: 3, py: 1.5, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                   onClick={() => {
                     setNotifAnchor(null)
-                    router.push('/incidents')
+                    router.push('/dashboard/incidents')
                   }}
                 >
                   <ListItemText
@@ -392,14 +356,14 @@ const NavbarContent = () => {
                     secondary='Laporan kemiringan batang akibat gelombang pasang membutuhkan tindak lanjut.'
                   />
                 </ListItem>
-                {isRouteAllowedForRole('/carbon-certificates', role) && (
+                {isRouteAllowed(access, '/dashboard/carbon-certificates') && (
                   <>
                     <Divider component='li' />
                     <ListItem
                       sx={{ px: 3, py: 1.5, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                       onClick={() => {
                         setNotifAnchor(null)
-                        router.push('/carbon-certificates')
+                        router.push('/dashboard/carbon-certificates')
                       }}
                     >
                       <ListItemText
@@ -419,11 +383,11 @@ const NavbarContent = () => {
               fullWidth
               onClick={() => {
                 setNotifAnchor(null)
-                router.push(role === 'SUPERADMIN' ? '/settings/audit-log' : '/dashboard')
+                router.push(access?.is_superadmin ? '/dashboard/settings/audit-log' : '/dashboard')
               }}
               sx={{ color: '#176B4D', fontWeight: 700, textTransform: 'none' }}
             >
-              {role === 'SUPERADMIN' ? 'Lihat Audit Log Aktivitas' : 'Kembali ke Dashboard'}
+              {access?.is_superadmin ? 'Lihat Audit Log Aktivitas' : 'Kembali ke Dashboard'}
             </Button>
           </Box>
         </Popover>
@@ -464,7 +428,7 @@ const NavbarContent = () => {
                   key={t.id}
                   onClick={() => {
                     setSearchOpen(false)
-                    router.push('/trees')
+                    router.push('/dashboard/trees')
                   }}
                   sx={{
                     p: 1.5,
@@ -492,7 +456,7 @@ const NavbarContent = () => {
 
           <Box sx={{ p: 2 }}>
             <Typography variant='caption' sx={{ fontWeight: 700, color: 'text.secondary', px: 1, display: 'block', mb: 1 }}>
-              MODUL & HALAMAN SESUAI PERAN {roleDef.shortLabel.toUpperCase()} ({filteredNav.length})
+              MODUL & HALAMAN SESUAI AKSES {roleLabel.toUpperCase()} ({filteredNav.length})
             </Typography>
             {filteredNav.map(nav => (
               <Box

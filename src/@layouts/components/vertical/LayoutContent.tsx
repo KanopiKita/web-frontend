@@ -17,7 +17,7 @@ import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
 
 // Styled Component Imports
 import StyledMain from '@layouts/styles/shared/StyledMain'
-import RoleRouteGuard from '@components/layout/shared/RoleRouteGuard'
+import AccessRouteGuard from '@components/layout/shared/AccessRouteGuard'
 
 const LayoutContent = ({ children }: ChildrenType) => {
   // Hooks
@@ -44,7 +44,7 @@ const LayoutContent = ({ children }: ChildrenType) => {
         [verticalLayoutClasses.contentWide]: contentWide
       })}
     >
-      <RoleRouteGuard>{children}</RoleRouteGuard>
+      <AccessRouteGuard>{children}</AccessRouteGuard>
     </StyledMain>
   )
 }

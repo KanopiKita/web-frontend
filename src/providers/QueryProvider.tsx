@@ -2,15 +2,16 @@
 
 import { useState, type ReactNode } from 'react'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { HydrationBoundary, QueryClient, QueryClientProvider, type DehydratedState } from '@tanstack/react-query'
 
 import { ApiError } from '@/libs/api/errors'
 
 type QueryProviderProps = {
   children: ReactNode
+  dehydratedState?: DehydratedState
 }
 
-const QueryProvider = ({ children }: QueryProviderProps) => {
+const QueryProvider = ({ children, dehydratedState }: QueryProviderProps) => {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -33,7 +34,11 @@ const QueryProvider = ({ children }: QueryProviderProps) => {
       })
   )
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return (
+    <QueryClientProvider client={queryClient}>
+      {dehydratedState ? <HydrationBoundary state={dehydratedState}>{children}</HydrationBoundary> : children}
+    </QueryClientProvider>
+  )
 }
 
 export default QueryProvider

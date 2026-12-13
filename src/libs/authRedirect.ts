@@ -5,7 +5,7 @@
 export function getPostLoginPath(role?: string | null): string {
   if (!role || role === 'USER') return '/dashboard'
 
-  if (role === 'SURVEYOR') return '/settings/account'
+  if (role === 'SURVEYOR') return '/dashboard/settings/account'
 
   return '/dashboard'
 }
@@ -23,7 +23,7 @@ export function getSafeRedirectPath(value: string | null | undefined, fallback: 
 
   const path = value.split(/[?#]/)[0]
 
-  if (path === '/login' || path === '/register' || path === '/forgot-password' || path === '/verify-email') {
+  if (path === '/login' || path === '/register' || path === '/forgot-password' || path === '/verify-email' || path === '/session-unavailable') {
     return fallback
   }
 

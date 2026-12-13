@@ -17,6 +17,9 @@ export interface KanopiUser {
   email_verified?: boolean
   email_verified_at?: string | null
   capabilities?: string[]
+  permissions?: string[]
+  roles?: string[]
+  is_superadmin?: boolean
   createdAt?: string
   memberships?: {
     id: string
@@ -35,6 +38,7 @@ export interface KanopiSpecies {
   native: boolean
   iucnStatus?: string
   status: string
+  image_url?: string | null
   createdAt?: string
 }
 

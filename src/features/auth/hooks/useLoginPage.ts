@@ -4,6 +4,8 @@ import { useState } from 'react'
 
 import { useRouter } from 'next/navigation'
 
+import { useQueryClient } from '@tanstack/react-query'
+
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 
@@ -23,6 +25,7 @@ type UseLoginPageOptions = {
 
 export function useLoginPage({ redirect }: UseLoginPageOptions = {}): LoginPageController {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { login, fetchMe } = useAuth()
 
   const [showPassword, setShowPassword] = useState(false)
@@ -49,6 +52,7 @@ export function useLoginPage({ redirect }: UseLoginPageOptions = {}): LoginPageC
       const session = await login.mutateAsync({ email, password: values.password })
 
       persistAuthSession(session, values.remember)
+      queryClient.clear()
       sessionStorage.removeItem('kanopi_onboarding_dismissed')
 
       let user: AuthUser = session.user

@@ -63,6 +63,7 @@ export function toUserRow(user: UserDto): UserRow {
     phone: user.phone || '',
     role: membership?.role?.code || '',
     organization: membership?.organization?.name || '-',
+    organizationId: membership?.organization?.id || null,
     verificationStatus: user.platformVerification || 'PENDING',
     joinedAt: formatDate(user.createdAt)
   }

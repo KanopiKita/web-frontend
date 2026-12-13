@@ -1,6 +1,9 @@
 // Type Imports
 import type { ChildrenType, Direction } from '@core/types'
 
+// Third-party Imports
+import type { DehydratedState } from '@tanstack/react-query'
+
 // Context Imports
 import { VerticalNavProvider } from '@menu/contexts/verticalNavContext'
 import { SettingsProvider } from '@core/contexts/settingsContext'
@@ -12,11 +15,12 @@ import { getMode, getSettingsFromCookie, getSystemMode } from '@core/utils/serve
 
 type Props = ChildrenType & {
   direction: Direction
+  dehydratedState?: DehydratedState
 }
 
 const Providers = async (props: Props) => {
   // Props
-  const { children, direction } = props
+  const { children, direction, dehydratedState } = props
 
   // Vars
   const mode = await getMode()
@@ -24,7 +28,7 @@ const Providers = async (props: Props) => {
   const systemMode = await getSystemMode()
 
   return (
-    <QueryProvider>
+    <QueryProvider dehydratedState={dehydratedState}>
       <VerticalNavProvider>
         <SettingsProvider settingsCookie={settingsCookie} mode={mode}>
           <ThemeProvider direction={direction} systemMode={systemMode}>
