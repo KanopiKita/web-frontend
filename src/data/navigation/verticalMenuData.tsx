@@ -9,67 +9,67 @@ const verticalMenuData = (): VerticalMenuDataType[] => [
   },
   {
     label: 'Kawasan & WebGIS',
-    href: '/areas',
+    href: '/dashboard/areas',
     icon: 'ri-map-2-line'
   },
   {
     label: 'Inventaris & Review Pohon',
-    href: '/trees',
+    href: '/dashboard/trees',
     icon: 'ri-plant-line'
   },
   {
     label: 'Hasil Survei Lapangan',
-    href: '/surveys',
+    href: '/dashboard/surveys',
     icon: 'ri-file-list-3-line'
   },
   {
     label: 'Adopsi & Invoice',
-    href: '/adoptions',
+    href: '/dashboard/adoptions',
     icon: 'ri-hand-heart-line'
   },
   {
     label: 'Sertifikat & Karbon',
-    href: '/carbon-certificates',
+    href: '/dashboard/carbon-certificates',
     icon: 'ri-award-line'
   },
   {
     label: 'Triage Insiden Pohon',
-    href: '/incidents',
+    href: '/dashboard/incidents',
     icon: 'ri-alarm-warning-line'
   },
   {
     label: 'Jadwal Monitoring',
-    href: '/calendar',
+    href: '/dashboard/calendar',
     icon: 'ri-calendar-line'
   },
   {
     label: 'Pengguna & RBAC',
-    href: '/users',
+    href: '/dashboard/users',
     icon: 'ri-user-settings-line'
   },
   {
     label: 'Master Spesies Pohon',
-    href: '/master/species',
+    href: '/dashboard/master/species',
     icon: 'ri-seedling-line'
   },
   {
     label: 'Template Form Survei',
-    href: '/master/form-templates',
+    href: '/dashboard/master/form-templates',
     icon: 'ri-survey-line'
   },
   {
     label: 'Organisasi & Mitra',
-    href: '/master/organizations',
+    href: '/dashboard/master/organizations',
     icon: 'ri-building-2-line'
   },
   {
     label: 'Kelola Akun & Profil',
-    href: '/settings/account',
+    href: '/dashboard/settings/account',
     icon: 'ri-shield-user-line'
   },
   {
     label: 'Kredensial Map & Sistem',
-    href: '/settings/system',
+    href: '/dashboard/settings/system',
     icon: 'ri-key-2-line'
   }
 ]

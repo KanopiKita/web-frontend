@@ -9,7 +9,7 @@ const horizontalMenuData = (): HorizontalMenuDataType[] => [
   },
   {
     label: 'About',
-    href: '/about',
+    href: '/dashboard/about',
     icon: 'ri-information-line'
   }
 ]

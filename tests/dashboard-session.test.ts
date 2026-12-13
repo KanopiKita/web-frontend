@@ -13,38 +13,60 @@ process.on('exit', () => { if (apiUrl === undefined) delete process.env.INTERNAL
 const request = (path: string, token?: string) => new NextRequest(`https://dashboard.test${path}`, { headers: token ? { cookie: `access_token=${token}` } : {} })
 
 test('protected pages without a session redirect to login', async () => {
-  const response = await proxy(request('/trees'))
+  const response = await proxy(request('/dashboard/trees'))
   assert.equal(response.status, 307)
   assert.equal(new URL(response.headers.get('location')!).pathname, '/login')
 })
 
 test('a fabricated access cookie cannot open protected pages', async () => {
   globalThis.fetch = async () => new Response('{}', { status: 401 })
-  const response = await proxy(request('/trees', 'fabricated'))
+  const response = await proxy(request('/dashboard/trees', 'fabricated'))
   assert.equal(response.status, 307)
   assert.match(response.headers.get('set-cookie')!, /access_token=;/)
 })
 
 test('backend session validation prevents area owners from opening admin settings', async () => {
   globalThis.fetch = async (url, options) => {
-    assert.equal(String(url), 'http://backend.test/v1/me')
+    assert.equal(String(url), 'http://backend.test/v1/me/access')
     assert.equal((options?.headers as Record<string, string>).Authorization, 'Bearer owner-token')
-    return Response.json({ data: { active_role: 'AREA_OWNER' } })
+    return Response.json({ data: { is_superadmin: false, routes: ['/dashboard', '/dashboard/trees', '/dashboard/settings/account'] } })
   }
-  const response = await proxy(request('/settings/system', 'owner-token'))
+  const response = await proxy(request('/dashboard/settings/system', 'owner-token'))
   assert.equal(response.status, 403)
 })
 
 test('verified admin sessions can open protected admin pages', async () => {
-  globalThis.fetch = async () => Response.json({ data: { active_role: 'SUPERADMIN' } })
-  const response = await proxy(request('/settings/system', 'admin-token'))
+  globalThis.fetch = async () => Response.json({ data: { is_superadmin: false, routes: ['/dashboard', '/dashboard/settings/system'] } })
+  const response = await proxy(request('/dashboard/settings/system', 'admin-token'))
   assert.equal(response.status, 200)
+})
+
+test('Duitku settings are restricted to platform superadmin sessions', async () => {
+  for (const role of ['ADMIN', 'AREA_OWNER', 'ADOPTER']) {
+    globalThis.fetch = async () => Response.json({ data: { is_superadmin: false, routes: ['/dashboard'] } })
+    assert.equal((await proxy(request('/settings/payment-gateway', 'token'))).status, 403)
+  }
+  globalThis.fetch = async () => Response.json({ data: { is_superadmin: true, routes: [] } })
+  assert.equal((await proxy(request('/settings/payment-gateway', 'token'))).status, 200)
 })
 
 test('backend downtime does not silently accept unverified sessions', async () => {
   globalThis.fetch = async () => { throw new Error('offline') }
-  assert.equal((await proxy(request('/trees', 'token'))).status, 503)
+  const response = await proxy(request('/trees?page=2', 'token'))
+  assert.equal(response.status, 307)
+  const location = new URL(response.headers.get('location')!)
+  assert.equal(location.pathname, '/session-unavailable')
+  assert.equal(location.searchParams.get('redirect'), '/trees?page=2')
+  assert.equal(response.headers.get('set-cookie'), null)
   assert.equal((await proxy(request('/login'))).status, 200)
+})
+
+test('session recovery page is accessible without calling the unavailable backend', async () => {
+  globalThis.fetch = async () => { throw new Error('Backend must not be called') }
+  assert.equal((await proxy(request('/session-unavailable?redirect=/dashboard', 'token'))).status, 200)
+  assert.equal((await proxy(request('/session-unavailable'))).status, 200)
+  assert.equal(getSafeRedirectPath('/session-unavailable', '/dashboard'), '/dashboard')
+  assert.equal(getSafeRedirectPath('//external.example', '/dashboard'), '/dashboard')
 })
 
 test('tree availability uses the backend adoption_status contract', async () => {
@@ -63,27 +85,23 @@ test('incident API failures remain errors instead of empty success responses', a
 })
 
 test('organization admins keep their identity without gaining platform settings access', async () => {
-  globalThis.fetch = async () => Response.json({ data: { active_role: 'ADMIN' } })
-  assert.equal((await proxy(request('/trees', 'admin-token'))).status, 200)
-  assert.equal((await proxy(request('/settings/system', 'admin-token'))).status, 403)
+  globalThis.fetch = async () => Response.json({ data: { is_superadmin: false, routes: ['/dashboard', '/dashboard/trees'] } })
+  assert.equal((await proxy(request('/dashboard/trees', 'admin-token'))).status, 200)
+  assert.equal((await proxy(request('/dashboard/settings/system', 'admin-token'))).status, 403)
 })
 
 test('common accounts land on dashboard and cannot open operational pages', async () => {
-  globalThis.fetch = async () => Response.json({ data: { active_role: null } })
-  assert.equal((await proxy(request('/settings/account', 'common-token'))).status, 200)
+  globalThis.fetch = async () => Response.json({ data: { is_superadmin: false, routes: ['/dashboard', '/dashboard/settings/account'] } })
+  assert.equal((await proxy(request('/dashboard/settings/account', 'common-token'))).status, 200)
   assert.equal((await proxy(request('/dashboard', 'common-token'))).status, 200)
-  const response = await proxy(request('/trees', 'common-token'))
-  assert.equal(response.status, 307)
-  assert.equal(new URL(response.headers.get('location')!).pathname, '/dashboard')
+  assert.equal((await proxy(request('/dashboard/trees', 'common-token'))).status, 403)
   assert.equal((await proxy(request('/onboarding', 'common-token'))).status, 307)
 })
 
-test('surveyor web sessions are directed to profile without disabling the mobile API', async () => {
-  globalThis.fetch = async () => Response.json({ data: { active_role: 'SURVEYOR' } })
-  const response = await proxy(request('/trees', 'surveyor-token'))
-  assert.equal(response.status, 307)
-  assert.equal(new URL(response.headers.get('location')!).pathname, '/settings/account')
-  assert.equal((await proxy(request('/settings/account', 'surveyor-token'))).status, 200)
+test('surveyor web sessions are restricted to their granted routes', async () => {
+  globalThis.fetch = async () => Response.json({ data: { is_superadmin: false, routes: ['/dashboard/settings/account'] } })
+  assert.equal((await proxy(request('/dashboard/trees', 'surveyor-token'))).status, 403)
+  assert.equal((await proxy(request('/dashboard/settings/account', 'surveyor-token'))).status, 200)
 })
 
 test('user verification uses verification_status rather than status', async () => {
@@ -207,19 +225,19 @@ test('login destination follows the effective role from the server', () => {
   assert.equal(getPostLoginPath('ADMIN'), '/dashboard')
   assert.equal(getPostLoginPath('AREA_OWNER'), '/dashboard')
   assert.equal(getPostLoginPath('ADOPTER'), '/dashboard')
-  assert.equal(getPostLoginPath('SURVEYOR'), '/settings/account')
+  assert.equal(getPostLoginPath('SURVEYOR'), '/dashboard/settings/account')
   assert.equal(getPostLoginPath('USER'), '/dashboard')
   assert.equal(getPostLoginPath(null), '/dashboard')
 })
 
 test('login redirect only accepts internal dashboard paths', () => {
   assert.equal(getSafeRedirectPath('/trees?status=PENDING', '/dashboard'), '/trees?status=PENDING')
-  assert.equal(getSafeRedirectPath('/settings/account', '/dashboard'), '/settings/account')
+  assert.equal(getSafeRedirectPath('/dashboard/settings/account', '/dashboard'), '/dashboard/settings/account')
   assert.equal(getSafeRedirectPath('//evil.example', '/dashboard'), '/dashboard')
   assert.equal(getSafeRedirectPath('https://evil.example', '/dashboard'), '/dashboard')
   assert.equal(getSafeRedirectPath('/\\evil.example', '/dashboard'), '/dashboard')
   assert.equal(getSafeRedirectPath('/login', '/dashboard'), '/dashboard')
-  assert.equal(getSafeRedirectPath(undefined, '/settings/account'), '/settings/account')
+  assert.equal(getSafeRedirectPath(undefined, '/dashboard/settings/account'), '/dashboard/settings/account')
 })
 
 test('remember me chooses persistent storage and a long-lived cookie', () => {

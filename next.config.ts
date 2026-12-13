@@ -41,7 +41,32 @@ const nextConfig: NextConfig = {
         destination: '/dashboard',
         permanent: true,
         locale: false
-      }
+      },
+      {
+        source: '/users',
+        destination: '/dashboard/users',
+        permanent: false,
+        locale: false
+      },
+      {
+        source: '/home',
+        destination: '/dashboard',
+        permanent: false,
+        locale: false
+      },
+      { source: '/areas', destination: '/dashboard/areas', permanent: false, locale: false },
+      { source: '/areas/:id', destination: '/dashboard/areas/:id', permanent: false, locale: false },
+      { source: '/trees', destination: '/dashboard/trees', permanent: false, locale: false },
+      { source: '/surveys', destination: '/dashboard/surveys', permanent: false, locale: false },
+      { source: '/adoptions', destination: '/dashboard/adoptions', permanent: false, locale: false },
+      { source: '/carbon-certificates', destination: '/dashboard/carbon-certificates', permanent: false, locale: false },
+      { source: '/incidents', destination: '/dashboard/incidents', permanent: false, locale: false },
+      { source: '/calendar', destination: '/dashboard/calendar', permanent: false, locale: false },
+      { source: '/about', destination: '/dashboard/about', permanent: false, locale: false },
+      { source: '/admin/onboarding', destination: '/dashboard/admin/onboarding', permanent: false, locale: false },
+      { source: '/admin/onboarding/:path*', destination: '/dashboard/admin/onboarding/:path*', permanent: false, locale: false },
+      { source: '/master/:path*', destination: '/dashboard/master/:path*', permanent: false, locale: false },
+      { source: '/settings/:path*', destination: '/dashboard/settings/:path*', permanent: false, locale: false }
     ]
   }
 }

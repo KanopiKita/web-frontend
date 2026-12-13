@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { toIncidentRow } from '../src/features/incidents/lib'
 import { toUserRow } from '../src/features/users/lib'
+import { checkoutSchema, gatewaySchema } from '../src/features/payment-gateway/schemas'
 
 test('user mapper keeps API data and avoids fabricated fallbacks', () => {
   const row = toUserRow({
@@ -54,4 +55,20 @@ test('incident mapper normalizes severity and triage labels', () => {
   assert.equal(row.severityLabel, 'High')
   assert.equal(row.triageLabel, 'Inspeksi Ditugaskan')
   assert.equal(row.reportedBy, 'Surveyor (mobile)')
+})
+
+test('Duitku configuration requires HTTPS callback with the exact backend path', () => {
+  const valid = { enabled: false, environment: 'sandbox', merchantCode: 'D123', apiKey: '', callbackUrl: 'https://api.example.id/v1/webhooks/payments/duitku', returnUrl: 'https://example.id/adoptions' }
+
+  assert.equal(gatewaySchema.safeParse(valid).success, true)
+  for (const callbackUrl of ['invalid', 'https://', 'http://api.example.id/v1/webhooks/payments/duitku', 'https://api.example.id/wrong-path']) {
+    assert.equal(gatewaySchema.safeParse({ ...valid, callbackUrl }).success, false)
+  }
+  assert.equal(gatewaySchema.safeParse({ ...valid, environment: 'unknown' }).success, false)
+})
+
+test('Duitku checkout rejects missing or malformed payment method codes', () => {
+  assert.equal(checkoutSchema.safeParse({ paymentMethod: 'VA' }).success, true)
+  assert.equal(checkoutSchema.safeParse({ paymentMethod: '' }).success, false)
+  assert.equal(checkoutSchema.safeParse({ paymentMethod: 'invalid' }).success, false)
 })
