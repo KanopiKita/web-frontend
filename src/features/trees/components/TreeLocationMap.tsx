@@ -117,12 +117,12 @@ export default function TreeLocationMap({
               <Layer
                 id='tree-area-halo'
                 type='line'
-                paint={{ 'line-color': theme.palette.common.black, 'line-width': 7 }}
+                paint={{ 'line-color': theme.palette.common.black, 'line-width': 3 }}
               />
               <Layer
                 id='tree-area-line'
                 type='line'
-                paint={{ 'line-color': theme.palette.warning.light, 'line-width': 3 }}
+                paint={{ 'line-color': theme.palette.warning.light, 'line-width': 1.5 }}
               />
             </Source>
           )}

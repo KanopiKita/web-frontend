@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import {
@@ -20,8 +20,6 @@ import {
   IconButton,
   List,
   ListItemButton,
-  Menu,
-  MenuItem,
   Stack,
   TextField,
   Tooltip,
@@ -47,9 +45,6 @@ export default function AreasPage() {
   const page = useAreasPage()
   const router = useRouter()
   const fileInput = useRef<HTMLInputElement>(null)
-  const [editAnchor, setEditAnchor] = useState<HTMLElement | null>(null)
-  const [editId, setEditId] = useState<string | null>(null)
-  const editArea = page.areaList.find(area => area.id === editId)
   if (page.session.isError)
     return (
       <Alert severity='error' action={<Button onClick={() => void page.session.refetch()}>Coba Lagi</Button>}>
@@ -195,15 +190,12 @@ export default function AreasPage() {
                           <i className='ri-information-line' />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title='Edit kawasan'>
+                      <Tooltip title='Buka & edit kawasan'>
                         <IconButton
                           size='small'
                           aria-label={`Edit ${area.name}`}
                           disabled={page.pending}
-                          onClick={event => {
-                            setEditId(area.id)
-                            setEditAnchor(event.currentTarget)
-                          }}
+                          onClick={() => router.push(`/dashboard/areas/${area.id}?edit=info`)}
                         >
                           <i className='ri-edit-line' />
                         </IconButton>
@@ -227,30 +219,10 @@ export default function AreasPage() {
             </List>
           </Box>
           <Typography variant='caption' color='text.secondary' sx={{ p: 2 }}>
-            Pilih kawasan untuk fokus peta. Gunakan ikon detail, edit, atau hapus.
+            Pilih kawasan untuk fokus peta. Detail dan edit kawasan dibuka di halaman kawasan.
           </Typography>
         </Stack>
       </Card>
-      <Menu anchorEl={editAnchor} open={Boolean(editAnchor)} onClose={() => setEditAnchor(null)}>
-        <MenuItem
-          onClick={() => {
-            if (editId) page.openForm(editId)
-            setEditAnchor(null)
-          }}
-        >
-          <i className='ri-edit-line' style={{ marginInlineEnd: 8 }} />
-          Edit Informasi
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            if (editId) page.beginEdit(editId)
-            setEditAnchor(null)
-          }}
-        >
-          <i className='ri-shape-line' style={{ marginInlineEnd: 8 }} />
-          {editArea?.boundaries_geojson ? 'Edit Batas' : 'Buat Batas'}
-        </MenuItem>
-      </Menu>
       <Dialog
         open={Boolean(page.deleteAreaItem)}
         onClose={page.pending ? undefined : page.closeDelete}

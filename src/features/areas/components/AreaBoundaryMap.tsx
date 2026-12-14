@@ -121,7 +121,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           type: 'line',
           filter: ['any', ['==', '$type', 'Polygon'], ['==', '$type', 'LineString']],
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': haloColor, 'line-width': 8, 'line-opacity': 0.9 }
+          paint: { 'line-color': haloColor, 'line-width': 3, 'line-opacity': 0.6 }
         },
         {
           id: 'boundary-draw-outline',
@@ -130,7 +130,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': ['case', ['==', ['get', 'active'], 'true'], activeColor, boundaryColor],
-            'line-width': 4
+            'line-width': 1.5
           }
         },
         {
@@ -407,8 +407,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
                 'line-color': haloColor,
-                'line-width': ['case', ['get', 'selected'], 9, 7],
-                'line-opacity': 0.9
+                'line-width': ['case', ['get', 'selected'], 3, 2],
+                'line-opacity': 0.55
               }}
             />
             <Layer
@@ -417,7 +417,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
                 'line-color': ['case', ['get', 'selected'], activeColor, boundaryColor],
-                'line-width': ['case', ['get', 'selected'], 5, 3]
+                'line-width': ['case', ['get', 'selected'], 1.8, 1.2]
               }}
             />
           </Source>

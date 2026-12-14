@@ -50,6 +50,7 @@ import type {
   AreaMeasurement,
   AreaProfile,
   AreaProfileFormValues,
+  AreaGeometry,
   CarbonStratumFormValues,
   MeasurementFormValues
 } from '../types'
@@ -72,6 +73,20 @@ type Props = {
   pending: boolean
   onReviewLegal: (status: 'verified' | 'pending') => void
   onPublish: () => void
+  editingMap: boolean
+  mapDraft: AreaGeometry | null
+  mapDisabled: boolean
+  canRegisterTree: boolean
+  placingTree: boolean
+  onMapChange: (geometry: AreaGeometry | null) => void
+  onDrawingChange: (drawing: boolean) => void
+  onMapImport: () => void
+  onSaveMap: () => void
+  onCancelMap: () => void
+  onRegisterTree: () => void
+  onCancelTree: () => void
+  onPickTree: (latitude: number, longitude: number) => void
+  onEditTree: (id: string) => void
 }
 
 const EMPTY_PROFILE: AreaProfileFormValues = {
@@ -203,7 +218,21 @@ export default function AreaDetailDashboard({
   canPublish,
   pending,
   onReviewLegal,
-  onPublish
+  onPublish,
+  editingMap,
+  mapDraft,
+  mapDisabled,
+  canRegisterTree,
+  placingTree,
+  onMapChange,
+  onDrawingChange,
+  onMapImport,
+  onSaveMap,
+  onCancelMap,
+  onRegisterTree,
+  onCancelTree,
+  onPickTree,
+  onEditTree
 }: Props) {
   const areaId = area?.id ?? null
   const can = useCan()
@@ -379,23 +408,23 @@ export default function AreaDetailDashboard({
                 <AreaBoundaryMap
                   areas={[area]}
                   selectedId={area.id}
-                  editing={false}
-                  disabled={false}
-                  draft={null}
-                  onChange={() => undefined}
-                  onDrawingChange={() => undefined}
+                  editing={editingMap}
+                  disabled={mapDisabled}
+                  draft={mapDraft}
+                  onChange={onMapChange}
+                  onDrawingChange={onDrawingChange}
                   onError={setMapError}
-                  onImport={() => undefined}
-                  onSave={() => undefined}
-                  onCancel={() => undefined}
+                  onImport={onMapImport}
+                  onSave={onSaveMap}
+                  onCancel={onCancelMap}
                   onSelect={() => undefined}
                   trees={trees.filter(tree => tree.areaId === area.id)}
-                  placingTree={false}
-                  canRegisterTree={false}
-                  onRegisterTree={() => undefined}
-                  onCancelTree={() => undefined}
-                  onPickTree={() => undefined}
-                  onEditTree={() => undefined}
+                  placingTree={placingTree}
+                  canRegisterTree={canRegisterTree}
+                  onRegisterTree={onRegisterTree}
+                  onCancelTree={onCancelTree}
+                  onPickTree={onPickTree}
+                  onEditTree={onEditTree}
                   height={440}
                 />
               )}
