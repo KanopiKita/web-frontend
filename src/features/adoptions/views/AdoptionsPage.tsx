@@ -3,12 +3,9 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
-import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
 
 import AdoptionOrdersTable from '../components/AdoptionOrdersTable'
-import AdoptionPackageCard from '../components/AdoptionPackageCard'
 import CreateAdoptionOrderDialog from '../components/CreateAdoptionOrderDialog'
 import { useAdoptionsPage } from '../hooks/useAdoptionsPage'
 
@@ -29,10 +26,10 @@ export default function AdoptionsPage() {
       >
         <Box sx={{ flex: '1 1 300px', minWidth: 0 }}>
           <Typography variant='h5' sx={{ fontWeight: 700, color: 'text.primary' }}>
-            Transaksi, Rekonsiliasi & Katalog Paket Adopsi
+            Transaksi & Rekonsiliasi Adopsi
           </Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Pengelolaan katalog paket adopsi pohon, pemesanan kontribusi, rekonsiliasi pembayaran, dan
+            Daftar transaksi adopsi pohon, pemesanan kontribusi, rekonsiliasi pembayaran, dan
             penerbitan sertifikat digital.
           </Typography>
         </Box>
@@ -61,33 +58,6 @@ export default function AdoptionsPage() {
           {page.feedback.message}
         </Alert>
       )}
-
-      {/* Packages Grid */}
-      <Box>
-        <Typography variant='h6' sx={{ fontWeight: 700, mb: 2, color: 'text.primary' }}>
-          Katalog Paket Adopsi Pohon Resmi
-        </Typography>
-        {page.loading ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 3 }}>
-            <CircularProgress size={24} sx={{ color: '#176B4D' }} />
-            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              Memuat katalog paket adopsi...
-            </Typography>
-          </Box>
-        ) : page.packages.length === 0 ? (
-          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            Belum ada paket adopsi aktif.
-          </Typography>
-        ) : (
-          <Grid container spacing={4}>
-            {page.packages.map(pkg => (
-              <Grid size={{ xs: 12, md: 4 }} key={pkg.id}>
-                <AdoptionPackageCard pkg={pkg} />
-              </Grid>
-            ))}
-          </Grid>
-        )}
-      </Box>
 
       {/* Orders Table */}
       <AdoptionOrdersTable

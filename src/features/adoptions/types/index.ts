@@ -85,9 +85,6 @@ export interface FeedbackState {
   message: string
 }
 
-export interface AdoptionPackageCardProps {
-  pkg: AdoptionPackageDto
-}
 
 export interface AdoptionOrdersTableProps {
   rows: AdoptionOrderRow[]
