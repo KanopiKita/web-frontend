@@ -102,6 +102,9 @@ fi
 
 log "Build ke $NEW_BUILD_DIR (service lama tetap berjalan)..."
 rm -rf "$NEW_BUILD_DIR"
+# Hapus cache TypeScript dan tipe rute build lama; jika tidak, tsconfig masih
+# memuat .next/types lama dan build gagal saat rute dipindahkan/dihapus.
+rm -rf "$CURRENT_BUILD_DIR/types" "$CURRENT_BUILD_DIR/dev/types" "$APP_DIR/tsconfig.tsbuildinfo"
 NEXT_DIST_DIR=".next-new" NEXT_TELEMETRY_DISABLED=1 npm run build
 [ -f "$NEW_BUILD_DIR/BUILD_ID" ] || fail "Build tidak menghasilkan $NEW_BUILD_DIR/BUILD_ID"
 
