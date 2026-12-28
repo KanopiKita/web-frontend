@@ -1,7 +1,7 @@
 import type { MobileTunnelInfo } from './types'
 
 /** The tunnel workflow refreshes the timestamp every 3 hours; treat older links as stale. */
-export const MOBILE_TUNNEL_MAX_AGE_MS = 6 * 60 * 60 * 1000
+export const MOBILE_TUNNEL_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
 const EXPO_PROTOCOLS = new Set(['exp:', 'exps:'])
 
