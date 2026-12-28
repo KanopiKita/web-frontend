@@ -1,9 +1,9 @@
 {
-  "status": "online",
-  "url": "exp://139.190.97.142:8081?__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1",
+  "status": "offline",
+  "url": null,
   "branch": "main",
-  "commit": "299f41dc34b7a065e9ce2dd4855d99e6efe94823",
-  "workflowRunUrl": "https://github.com/KanopiKita/react-mobile/actions/runs/52260379771",
+  "commit": "f33ee94239eff2a2d9177076ee99677a9b912810",
+  "workflowRunUrl": "https://github.com/KanopiKita/react-mobile/actions/runs/52260828506",
   "source": "vps-tmux",
-  "updatedAt": "2026-12-28T08:52:53.708Z"
+  "updatedAt": "2026-12-28T08:55:51.781Z"
 }
