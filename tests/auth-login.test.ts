@@ -64,6 +64,22 @@ test('login errors are mapped to safe user-facing messages', () => {
   )
 })
 
+test('login errors never expose permission or raw server messages', () => {
+  assert.equal(
+    getLoginErrorMessage(
+      new ApiError('Role Anda tidak memiliki permission yang dibutuhkan: [trees.read]', {
+        code: 'FORBIDDEN_CAPABILITY'
+      })
+    ),
+    'Gagal masuk. Periksa email dan kata sandi Anda.'
+  )
+  assert.equal(
+    getLoginErrorMessage(new ApiError('Unexpected server failure', { code: 'HTTP_500' })),
+    'Gagal masuk. Periksa email dan kata sandi Anda.'
+  )
+  assert.equal(getLoginErrorMessage(new Error('plain error')), 'Gagal masuk. Periksa email dan kata sandi Anda.')
+})
+
 test('email verification errors are recognized', () => {
   assert.equal(
     isEmailNotVerifiedError(new ApiError('unverified', { code: 'AUTH_EMAIL_NOT_VERIFIED' })),

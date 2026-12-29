@@ -68,7 +68,18 @@ export async function proxy(request: NextRequest) {
       signal: AbortSignal.timeout(5000)
     })
 
-    if (result.status === 401 || result.status === 403) return isPublic ? NextResponse.next() : loginRedirect()
+    if (result.status === 401 || result.status === 403) {
+      if (!isPublic) return loginRedirect()
+
+      // Halaman publik (mis. /login) tetap bisa dibuka, tetapi cookie sesi
+      // yang sudah tidak valid harus dibersihkan agar tidak memicu request
+      // terproteksi/error izin berikutnya.
+      const response = NextResponse.next()
+
+      response.cookies.delete('access_token')
+
+      return response
+    }
 
     if (!result.ok) throw new Error('Session verification unavailable')
 

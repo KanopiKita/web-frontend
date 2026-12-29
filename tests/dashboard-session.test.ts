@@ -25,6 +25,13 @@ test('a fabricated access cookie cannot open protected pages', async () => {
   assert.match(response.headers.get('set-cookie')!, /access_token=;/)
 })
 
+test('login page clears a stale access cookie instead of keeping the failed session', async () => {
+  globalThis.fetch = async () => new Response('{}', { status: 401 })
+  const response = await proxy(request('/login', 'stale-token'))
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('set-cookie')!, /access_token=;/)
+})
+
 test('backend session validation prevents area owners from opening admin settings', async () => {
   globalThis.fetch = async (url, options) => {
     assert.equal(String(url), 'http://backend.test/v1/me/access')

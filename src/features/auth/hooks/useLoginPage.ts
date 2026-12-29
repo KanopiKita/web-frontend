@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 
-import { persistAuthSession } from '@/libs/auth/session'
+import { clearStoredAuth, persistAuthSession } from '@/libs/auth/session'
 import { getPostLoginPath, getSafeRedirectPath } from '@/libs/authRedirect'
 import { broadcastRoleChange, normalizeRoleCode } from '@/libs/rbacConfig'
 
@@ -45,6 +45,10 @@ export function useLoginPage({ redirect }: UseLoginPageOptions = {}): LoginPageC
 
   const onSubmit = form.handleSubmit(async values => {
     setErrorMessage(null)
+    // Bersihkan sisa sesi lama sebelum mencoba login agar request login tidak
+    // membawa token/query stale dari akun sebelumnya.
+    clearStoredAuth()
+    queryClient.clear()
 
     const email = normalizeEmail(values.email)
 

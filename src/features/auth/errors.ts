@@ -17,5 +17,7 @@ export function isEmailNotVerifiedError(error: unknown): boolean {
 export function getLoginErrorMessage(error: unknown): string {
   if (!isApiError(error)) return DEFAULT_LOGIN_ERROR
 
-  return AUTH_ERROR_MESSAGES[error.code] || error.message || DEFAULT_LOGIN_ERROR
+  // Login hanya boleh menampilkan pesan seputar autentikasi. Pesan otorisasi
+  // (mis. FORBIDDEN_CAPABILITY) atau error server mentah tidak boleh bocor ke sini.
+  return AUTH_ERROR_MESSAGES[error.code] || DEFAULT_LOGIN_ERROR
 }

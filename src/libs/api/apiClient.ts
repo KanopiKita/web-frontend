@@ -54,7 +54,9 @@ const refreshHttp = create({
 apiHttp.interceptors.request.use(config => {
   const token = getStoredAuth('access_token')
 
-  if (token && !config.headers.get('Authorization')) {
+  // Jangan pernah mengirim token lama ke endpoint autentikasi publik seperti
+  // /auth/login; sesi stale tidak boleh memengaruhi proses login.
+  if (token && !isAuthPath(config.url) && !config.headers.get('Authorization')) {
     config.headers.set('Authorization', `Bearer ${token}`)
   }
 
