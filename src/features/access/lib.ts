@@ -39,6 +39,16 @@ export function isRouteAllowed(access: AccessPayload | undefined, pathname: stri
   return access.routes.includes(cleanPath)
 }
 
+export function pruneEmptyMenuGroups(nodes: AccessMenuNode[]): AccessMenuNode[] {
+  return nodes.flatMap(node => {
+    const children = pruneEmptyMenuGroups(node.children ?? [])
+
+    if (node.type === 'GROUP' && children.length === 0) return []
+
+    return [{ ...node, children }]
+  })
+}
+
 export function flattenPageMenus(nodes: AccessMenuNode[]): AccessMenuNode[] {
   const result: AccessMenuNode[] = []
 

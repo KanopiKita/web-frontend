@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { hasPermission, isRouteAllowed } from '../src/features/access/lib'
-import type { AccessPayload } from '../src/features/access/types'
+import { hasPermission, isRouteAllowed, pruneEmptyMenuGroups } from '../src/features/access/lib'
+import type { AccessMenuNode, AccessPayload } from '../src/features/access/types'
 
 const access = (overrides: Partial<AccessPayload> = {}): AccessPayload => ({
   user: { id: 'u1', name: 'User', email: 'user@example.com' },
@@ -48,4 +48,43 @@ test('account and about pages stay reachable to avoid lockout', () => {
   assert.equal(isRouteAllowed(value, '/dashboard/settings/account'), true)
   assert.equal(isRouteAllowed(value, '/dashboard/about'), true)
   assert.equal(isRouteAllowed(value, '/dashboard/trees'), false)
+})
+
+test('empty menu groups are pruned so new users do not see blank sections', () => {
+  const page = (key: string, children: AccessMenuNode[] = []): AccessMenuNode => ({
+    id: key,
+    key,
+    label: key,
+    href: `/dashboard/${key}`,
+    icon: null,
+    type: 'PAGE',
+    show_label: false,
+    sort_order: 0,
+    permission: null,
+    children
+  })
+  const group = (key: string, children: AccessMenuNode[]): AccessMenuNode => ({
+    ...page(key, children),
+    href: null,
+    type: 'GROUP',
+    show_label: true
+  })
+
+  const menus = [
+    page('dashboard'),
+    group('group.empty', []),
+    group('group.conservation', [group('group.nested-empty', [])]),
+    group('group.settings', [page('account'), page('about')])
+  ]
+
+  const pruned = pruneEmptyMenuGroups(menus)
+
+  assert.deepEqual(
+    pruned.map(item => item.key),
+    ['dashboard', 'group.settings']
+  )
+  assert.deepEqual(
+    pruned.find(item => item.key === 'group.settings')?.children.map(item => item.key),
+    ['account', 'about']
+  )
 })

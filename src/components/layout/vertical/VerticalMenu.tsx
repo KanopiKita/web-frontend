@@ -24,6 +24,7 @@ import { Menu, MenuItem } from '@menu/vertical-menu'
 import useVerticalNav from '@menu/hooks/useVerticalNav'
 import { KanopiApi, clearAuthSession, getStoredAuth } from '@/libs/apiClient'
 import { useAccess } from '@/features/access/hooks/useAccess'
+import { pruneEmptyMenuGroups } from '@/features/access/lib'
 import type { AccessMenuNode } from '@/features/access/types'
 
 // Styled Component Imports
@@ -128,7 +129,7 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
   const { isBreakpointReached, isCollapsed, isHovered, transitionDuration } = verticalNavOptions
   const { access } = useAccess()
 
-  const menus = access?.menus ?? []
+  const menus = pruneEmptyMenuGroups(access?.menus ?? [])
   const primaryRole = access?.roles[0]
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
 
