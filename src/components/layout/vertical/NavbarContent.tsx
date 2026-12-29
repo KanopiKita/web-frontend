@@ -29,7 +29,7 @@ import UserDropdown from '@components/layout/shared/UserDropdown'
 import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
 import { KanopiApi } from '@/libs/apiClient'
 import { useAccess } from '@/features/access/hooks/useAccess'
-import { findMenuSectionLabel, findPageMenu, flattenPageMenus, isRouteAllowed } from '@/features/access/lib'
+import { findMenuSectionLabel, flattenPageMenus, isRouteAllowed } from '@/features/access/lib'
 
 
 const NavbarContent = () => {
@@ -55,12 +55,6 @@ const NavbarContent = () => {
   useEffect(() => {
     fetchNotifications()
   }, [pathname])
-
-  const currentPage = findPageMenu(access?.menus ?? [], pathname)
-  const currentMeta = {
-    section: findMenuSectionLabel(access?.menus ?? [], pathname),
-    title: currentPage?.label ?? 'Pusat Kendali Konservasi'
-  }
 
   useEffect(() => {
     if (searchOpen && liveTrees.length === 0) {
@@ -100,7 +94,7 @@ const NavbarContent = () => {
         'flex items-center justify-between gap-4 is-full'
       )}
     >
-      {/* Left: Nav Toggle, Dynamic Breadcrumb & Global Search Bar */}
+      {/* Left: Nav Toggle & Global Search Bar */}
       <div className='flex items-center gap-3 min-w-0 flex-1'>
         <Box
           sx={{
@@ -116,34 +110,6 @@ const NavbarContent = () => {
           }}
         >
           <NavToggle />
-        </Box>
-        <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', minWidth: 0, mr: 2 }}>
-          <Typography
-            variant='caption'
-            sx={{
-              color: '#176B4D',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              lineHeight: 1.2,
-              fontSize: '0.7rem'
-            }}
-          >
-            {currentMeta.section}
-          </Typography>
-          <Typography
-            variant='subtitle1'
-            sx={{
-              fontWeight: 700,
-              color: 'text.primary',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              fontSize: '0.98rem'
-            }}
-          >
-            {currentMeta.title}
-          </Typography>
         </Box>
 
         {/* Global Search Trigger Bar with modern hover & shortcut badge */}
