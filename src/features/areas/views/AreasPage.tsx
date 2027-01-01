@@ -253,12 +253,19 @@ export default function AreasPage() {
         ref={fileInput}
         hidden
         type='file'
-        accept='.zip,.geojson,.json'
+        multiple
+        accept='.zip,.geojson,.json,.shp,.shx,.dbf,.prj'
         onChange={event => {
-          void page.importFile(event.target.files?.[0])
+          void page.importFiles(Array.from(event.target.files ?? []))
           event.target.value = ''
         }}
       />
+      {page.editing && (
+        <Alert severity='info'>
+          Format batas yang didukung: .geojson/.json, .zip shapefile (.shp/.shx/.dbf/.prj), atau pilih keempat file
+          .shp/.shx/.dbf/.prj sekaligus.
+        </Alert>
+      )}
       {page.importing && (
         <Alert severity='info' icon={<CircularProgress size={18} />}>
           Membaca dan memetakan file batas…

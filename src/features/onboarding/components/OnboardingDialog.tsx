@@ -44,6 +44,9 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
     errorMessage,
     documentValues,
     documentErrors,
+    documentUploads,
+    documentUploadErrors,
+    uploadingKind,
     requirements,
     isSaving,
     isSubmitting,
@@ -51,6 +54,8 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
     selectRole,
     changeAdopterKind,
     changeDocument,
+    uploadDocument,
+    removeDocumentUpload,
     goNext,
     goBack,
     refreshStatus,
@@ -150,7 +155,12 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
                 requirements={requirements}
                 values={documentValues}
                 errors={documentErrors}
+                uploads={documentUploads}
+                uploadErrors={documentUploadErrors}
+                uploadingKind={uploadingKind}
                 onChange={changeDocument}
+                onUpload={uploadDocument}
+                onRemoveUpload={removeDocumentUpload}
               />
             )}
 

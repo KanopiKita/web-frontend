@@ -18,6 +18,7 @@ import type { SpeciesFormDialogProps } from '../types'
 export default function SpeciesFormDialog({
   open,
   mode,
+  editing,
   form,
   imagePreview,
   isPending,
@@ -58,10 +59,21 @@ export default function SpeciesFormDialog({
         label='Nama Ilmiah / Latin (Unik)'
         placeholder='Contoh: Bruguiera gymnorhiza'
         {...register('scientificName')}
+        disabled={mode === 'edit'}
         error={Boolean(formState.errors.scientificName)}
-        helperText={formState.errors.scientificName?.message}
+        helperText={
+          mode === 'edit'
+            ? 'Nama ilmiah terkunci untuk menjaga konsistensi taksonomi. Nonaktifkan spesies lalu buat baru bila nama taksonomi berubah.'
+            : formState.errors.scientificName?.message
+        }
         required
       />
+      {mode === 'edit' && editing && (
+        <Typography variant='caption' color='text.secondary'>
+          Referensi terpakai: {editing._count?.trees ?? 0} pohon •{' '}
+          {editing._count?.treeTemplates ?? 0} template pohon
+        </Typography>
+      )}
       <TextField
         fullWidth
         label='Famili Botani'

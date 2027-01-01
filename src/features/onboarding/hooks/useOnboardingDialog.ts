@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 
 import { useForm } from 'react-hook-form'
 
+import { onboardingApi } from '../api'
 import { useOnboarding } from './useOnboarding'
 import { getOnboardingErrorMessage } from '../errors'
 import {
@@ -28,10 +29,27 @@ import type {
   AdopterKind,
   OnboardingApplication,
   OnboardingDocumentInput,
+  OnboardingDocumentUpload,
   OnboardingFormValues,
   OnboardingRole,
   OnboardingStep
 } from '../types'
+
+const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+const ALLOWED_DOCUMENT_MIME = ['application/pdf', 'image/jpeg', 'image/png'] as const
+type AllowedMime = (typeof ALLOWED_DOCUMENT_MIME)[number]
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      resolve(result.split(',')[1] || '')
+    }
+    reader.onerror = () => reject(new Error('Gagal membaca file.'))
+    reader.readAsDataURL(file)
+  })
+}
 
 const DEFAULT_FORM: OnboardingFormValues = {
   role: '',
@@ -67,6 +85,9 @@ export function useOnboardingDialog(onClose: () => void) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [documentValues, setDocumentValues] = useState<Record<string, string>>({})
   const [documentErrors, setDocumentErrors] = useState<Record<string, string>>({})
+  const [documentUploads, setDocumentUploads] = useState<Record<string, OnboardingDocumentUpload>>({})
+  const [documentUploadErrors, setDocumentUploadErrors] = useState<Record<string, string>>({})
+  const [uploadingKind, setUploadingKind] = useState<string | null>(null)
   const hydrated = useRef(false)
   const submittedInSession = useRef(false)
 
@@ -83,7 +104,28 @@ export function useOnboardingDialog(onClose: () => void) {
     hydrated.current = true
     form.reset(toFormValues(application))
     setDocumentValues(
-      Object.fromEntries(application.documents.map(document => [document.kind, document.url]))
+      Object.fromEntries(
+        application.documents
+          .filter(document => !document.object_key)
+          .map(document => [document.kind, document.url])
+      )
+    )
+    setDocumentUploads(
+      Object.fromEntries(
+        application.documents
+          .filter(document => document.object_key)
+          .map(document => [
+            document.kind,
+            {
+              kind: document.kind,
+              name: document.name,
+              url: document.url,
+              object_key: document.object_key!,
+              mime: (document.mime || 'application/pdf') as OnboardingDocumentUpload['mime'],
+              size: document.size || 0
+            }
+          ])
+      )
     )
 
     if (application.status === 'APPROVED') setStep('welcome')
@@ -132,7 +174,13 @@ export function useOnboardingDialog(onClose: () => void) {
       requested_role: values.role as OnboardingRole,
       account_type: accountType,
       data: toOnboardingData(values),
-      documents: buildOnboardingDocuments(values.role, accountType, documentValues, requirements)
+      documents: buildOnboardingDocuments(
+        values.role,
+        accountType,
+        documentValues,
+        requirements,
+        documentUploads
+      )
     }
   }
 
@@ -206,7 +254,11 @@ export function useOnboardingDialog(onClose: () => void) {
     }
 
     if (step === 'documents') {
-      const errors = validateDocuments(requirements, documentValues)
+      const errors = validateDocuments(
+        requirements,
+        documentValues,
+        Object.keys(documentUploads).filter(kind => Boolean(documentUploads[kind]?.object_key))
+      )
 
       if (Object.keys(errors).length > 0) {
         setDocumentErrors(errors)
@@ -254,7 +306,93 @@ export function useOnboardingDialog(onClose: () => void) {
 
   const changeDocument = (kind: string, url: string) => {
     setDocumentValues(current => ({ ...current, [kind]: url }))
+    setDocumentUploads(current => {
+      if (!current[kind]) return current
+      const next = { ...current }
+
+      delete next[kind]
+
+      return next
+    })
     setDocumentErrors(current => {
+      const next = { ...current }
+
+      delete next[kind]
+
+      return next
+    })
+    setDocumentUploadErrors(current => {
+      const next = { ...current }
+
+      delete next[kind]
+
+      return next
+    })
+  }
+
+  const uploadDocument = async (kind: string, file: File) => {
+    setDocumentUploadErrors(current => {
+      const next = { ...current }
+
+      delete next[kind]
+
+      return next
+    })
+
+    const mime = file.type as AllowedMime
+
+    if (!ALLOWED_DOCUMENT_MIME.includes(mime)) {
+      setDocumentUploadErrors(current => ({
+        ...current,
+        [kind]: 'Format file harus PDF, JPG, atau PNG.'
+      }))
+
+      return
+    }
+
+    if (file.size > MAX_DOCUMENT_BYTES) {
+      setDocumentUploadErrors(current => ({
+        ...current,
+        [kind]: 'Ukuran file maksimal 5 MB.'
+      }))
+
+      return
+    }
+
+    setUploadingKind(kind)
+
+    try {
+      const base64 = await fileToBase64(file)
+
+      const uploaded = await onboardingApi.uploadDocument({
+        kind,
+        name: file.name,
+        mime,
+        base64
+      })
+
+      setDocumentUploads(current => ({ ...current, [kind]: uploaded }))
+      setDocumentValues(current => ({ ...current, [kind]: '' }))
+      setDocumentErrors(current => {
+        const next = { ...current }
+
+        delete next[kind]
+
+        return next
+      })
+    } catch (error) {
+      setDocumentUploadErrors(current => ({
+        ...current,
+        [kind]:
+          error instanceof Error ? error.message : 'Gagal mengunggah dokumen. Silakan coba lagi.'
+      }))
+    } finally {
+      setUploadingKind(null)
+    }
+  }
+
+  const removeDocumentUpload = (kind: string) => {
+    setDocumentUploads(current => {
       const next = { ...current }
 
       delete next[kind]
@@ -295,6 +433,9 @@ export function useOnboardingDialog(onClose: () => void) {
     errorMessage,
     documentValues,
     documentErrors,
+    documentUploads,
+    documentUploadErrors,
+    uploadingKind,
     requirements,
     isSaving: saveDraft.isPending,
     isSubmitting: submit.isPending,
@@ -302,6 +443,8 @@ export function useOnboardingDialog(onClose: () => void) {
     selectRole,
     changeAdopterKind,
     changeDocument,
+    uploadDocument: (kind: string, file: File) => void uploadDocument(kind, file),
+    removeDocumentUpload,
     goNext,
     goBack,
     refreshStatus,

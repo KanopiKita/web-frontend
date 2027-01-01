@@ -23,13 +23,22 @@ export function useFormTemplatesPage(): FormTemplatesPageState {
   const [selectedTemplate, setSelectedTemplate] = useState<FormTemplateDto | null>(null)
 
   const form = useForm<FormTemplateFormValues>({
-    resolver: zodResolver(formTemplateFormSchema),
-    defaultValues: DEFAULT_TEMPLATE_FORM_VALUES
+    resolver: zodResolver(formTemplateFormSchema) as never,
+    defaultValues: {
+      ...DEFAULT_TEMPLATE_FORM_VALUES,
+      fields: DEFAULT_TEMPLATE_FORM_VALUES.fields.map(field => ({ ...field }))
+    }
   })
 
   const error = list.error instanceof Error ? list.error.message : null
 
-  const openCreate = () => setCreateOpen(true)
+  const openCreate = () => {
+    form.reset({
+      ...DEFAULT_TEMPLATE_FORM_VALUES,
+      fields: DEFAULT_TEMPLATE_FORM_VALUES.fields.map(field => ({ ...field }))
+    })
+    setCreateOpen(true)
+  }
   const closeCreate = () => setCreateOpen(false)
 
   const submitForm = form.handleSubmit(async values => {
@@ -40,7 +49,10 @@ export function useFormTemplatesPage(): FormTemplatesPageState {
       setCreateOpen(false)
       setFeedback({
         type: 'success',
-        message: `Template form "${values.taskType}" v${values.version} berhasil diterbitkan!`
+        message:
+          values.status === 'DRAFT'
+            ? `Draft template form "${values.taskType}" v${values.version} berhasil disimpan.`
+            : `Template form "${values.taskType}" v${values.version} berhasil diterbitkan!`
       })
     } catch (submitError) {
       setFeedback({

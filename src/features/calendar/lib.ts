@@ -51,7 +51,15 @@ export function isActiveSurveyor(user: CalendarUserDto): boolean {
 }
 
 export function toSurveyorOption(user: CalendarUserDto): CalendarSurveyorOption {
-  return { id: user.id, name: user.name, email: user.email }
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    orgIds: (user.memberships ?? [])
+      .filter(membership => membership.status === 'active' && membership.role?.code === 'SURVEYOR')
+      .map(membership => membership.orgId || '')
+      .filter(Boolean)
+  }
 }
 
 export function toScheduleAssignment(assignment: AssignmentDto): ScheduleAssignment {

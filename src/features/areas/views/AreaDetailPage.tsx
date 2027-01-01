@@ -166,6 +166,12 @@ export default function AreaDetailPage({ areaId }: Props) {
           {page.feedback.message}
         </Alert>
       )}
+      {page.editing && (
+        <Alert severity='info'>
+          Format batas yang didukung: satu .geojson/.json, satu .zip shapefile berisi .shp/.shx/.dbf/.prj, atau pilih
+          keempat file .shp/.shx/.dbf/.prj sekaligus.
+        </Alert>
+      )}
       {page.importing && (
         <Alert severity='info' icon={<CircularProgress size={18} />}>
           Membaca dan memetakan file batas…
@@ -195,15 +201,18 @@ export default function AreaDetailPage({ areaId }: Props) {
         onCancelTree={page.cancelTree}
         onPickTree={page.pickTree}
         onEditTree={page.editTree}
+        onUploadDocument={file => void page.uploadLegalDocument(file)}
+        documentPending={page.documentPending}
       />
 
       <input
         ref={fileInput}
         hidden
         type='file'
-        accept='.zip,.geojson,.json'
+        multiple
+        accept='.zip,.geojson,.json,.shp,.shx,.dbf,.prj'
         onChange={event => {
-          void page.importFile(event.target.files?.[0])
+          void page.importFiles(Array.from(event.target.files ?? []))
           event.target.value = ''
         }}
       />

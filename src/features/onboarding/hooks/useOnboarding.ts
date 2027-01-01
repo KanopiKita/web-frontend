@@ -11,6 +11,7 @@ import type { OnboardingApplication, OnboardingDocumentInput, SaveOnboardingInpu
 function pendingDocuments(documents: OnboardingDocumentInput[]) {
   return documents.map(document => ({
     ...document,
+    url: document.url || '',
     status: 'PENDING' as const,
     review_notes: null,
     reviewed_at: null

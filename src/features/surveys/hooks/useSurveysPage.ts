@@ -113,16 +113,20 @@ export function useSurveysPage(): SurveysPageController {
 
     setFeedback(null)
 
+    if (decision !== 'APPROVED' && !reviewNotes.trim()) {
+      setFeedback({ type: 'error', message: 'Catatan reviewer wajib diisi untuk meminta revisi.' })
+
+      return
+    }
+
     try {
       await reviewSubmission.mutateAsync({
         id: selectedBatch.id,
         input: {
           decision,
           notes:
-            reviewNotes ||
-            (decision === 'APPROVED'
-              ? 'Batch disetujui oleh Admin Backoffice.'
-              : 'Mohon periksa kembali foto bukti lapangan.')
+            reviewNotes.trim() ||
+            (decision === 'APPROVED' ? 'Batch disetujui oleh Admin Backoffice.' : undefined)
         }
       })
 

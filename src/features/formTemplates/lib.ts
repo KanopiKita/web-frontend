@@ -3,6 +3,7 @@ import type {
   FormTemplateDto,
   FormTemplateEvidenceRules,
   FormTemplateField,
+  FormTemplateFieldForm,
   FormTemplateFormValues,
   FormTemplateTaskType
 } from './types'
@@ -20,30 +21,66 @@ export const TASK_OPTIONS: { value: FormTemplateTaskType; label: string }[] = [
   { value: 'monitoring', label: 'monitoring — Monitoring Berkala' }
 ]
 
+/**
+ * Default schema fields. Admin dapat menambah/mengubah field di editor template.
+ */
+export const NEW_TEMPLATE_FIELDS: FormTemplateField[] = [
+  { name: 'diameter_cm', label: 'Dimensi - Diameter (cm)', type: 'number', required: true, min: 1 },
+  { name: 'height_m', label: 'Dimensi - Tinggi (m)', type: 'number', required: true, min: 0.5 },
+  {
+    name: 'health_status',
+    label: 'Kondisi Pohon',
+    type: 'select',
+    options: ['SEHAT', 'KURANG_SEHAT', 'MATI'],
+    required: true
+  },
+  { name: 'canopy_cover_pct', label: 'Tutupan Tajuk (%)', type: 'number', min: 0, max: 100 },
+  { name: 'notes', label: 'Catatan Lapangan Surveyor', type: 'textarea' }
+]
+
+export function toTemplateFieldForm(field: FormTemplateField): FormTemplateFieldForm {
+  return {
+    name: field.name,
+    label: field.label || field.name,
+    type: (field.type as FormTemplateFieldForm['type']) || 'text',
+    required: Boolean(field.required),
+    optionsText: (field.options || []).join(', '),
+    min: field.min,
+    max: field.max
+  }
+}
+
+export function fromTemplateFieldForm(field: FormTemplateFieldForm): FormTemplateField {
+  const options =
+    field.type === 'select'
+      ? (field.optionsText || '')
+          .split(',')
+          .map(option => option.trim())
+          .filter(Boolean)
+      : undefined
+  return {
+    name: field.name.trim(),
+    label: field.label.trim() || field.name.trim(),
+    type: field.type,
+    required: Boolean(field.required),
+    ...(options ? { options } : {}),
+    ...(field.type === 'number' && typeof field.min === 'number' && Number.isFinite(field.min)
+      ? { min: field.min }
+      : {}),
+    ...(field.type === 'number' && typeof field.max === 'number' && Number.isFinite(field.max)
+      ? { max: field.max }
+      : {})
+  }
+}
+
 export const DEFAULT_TEMPLATE_FORM_VALUES: FormTemplateFormValues = {
   taskType: 'monitoring',
   version: 2,
   minPhotos: 1,
-  maxPhotos: 4
+  maxPhotos: 4,
+  status: 'PUBLISHED',
+  fields: NEW_TEMPLATE_FIELDS.map(toTemplateFieldForm)
 }
-
-/**
- * The template editor publishes a fixed survey schema; only the task type,
- * version, and evidence limits are configurable from this page.
- */
-export const NEW_TEMPLATE_FIELDS: FormTemplateField[] = [
-  { name: 'diameter_cm', label: 'Diameter Batang (DBH cm)', type: 'number', required: true },
-  { name: 'height_m', label: 'Tinggi Pohon (m)', type: 'number', required: true },
-  {
-    name: 'health_status',
-    label: 'Status Kesehatan',
-    type: 'select',
-    options: ['HEALTHY', 'ATTENTION', 'UNHEALTHY', 'CRITICAL'],
-    required: true
-  },
-  { name: 'canopy_cover_pct', label: 'Tutupan Tajuk (%)', type: 'number' },
-  { name: 'notes', label: 'Catatan Lapangan Surveyor', type: 'textarea' }
-]
 
 export function getTemplateFields(template: FormTemplateDto): FormTemplateField[] {
   return template.schema?.fields ?? []
@@ -58,11 +95,12 @@ export function buildTemplateCreateInput(values: FormTemplateFormValues): Create
   return {
     task_type: values.taskType,
     version: values.version,
-    schema: { fields: NEW_TEMPLATE_FIELDS },
+    schema: { fields: (values.fields || []).map(fromTemplateFieldForm) },
     evidence_rules: {
       min_photos: values.minPhotos,
       max_photos: values.maxPhotos,
       require_gps: true
-    }
+    },
+    status: values.status || 'PUBLISHED'
   }
 }

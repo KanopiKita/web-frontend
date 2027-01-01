@@ -74,11 +74,13 @@ export const documentUrlSchema = z.string().trim().min(1, 'Tautan dokumen wajib 
 
 export function validateDocuments(
   requirements: { kind: string; label: string }[],
-  values: Record<string, string>
+  values: Record<string, string>,
+  uploadedKinds: string[] = []
 ) {
   const errors: Record<string, string> = {}
 
   requirements.forEach(requirement => {
+    if (uploadedKinds.includes(requirement.kind)) return
     const result = documentUrlSchema.safeParse(values[requirement.kind] || '')
 
     if (!result.success) {

@@ -21,11 +21,27 @@ export interface AssignmentDto {
 export interface CalendarAreaDto {
   id: string
   name: string
+  ownerOrgId?: string
+  owner_org_id?: string
 }
 
 export interface CalendarMembershipDto {
   status?: string
+  orgId?: string
   role?: { code?: string }
+}
+
+export interface CalendarTemplateOption {
+  id: string
+  taskType: string
+  version: number
+  status?: string
+}
+
+export interface CalendarTreeOption {
+  id: string
+  treeCode: string
+  species?: string
 }
 
 export interface CalendarUserDto {
@@ -39,12 +55,14 @@ export interface CalendarUserDto {
 export interface CalendarAreaOption {
   id: string
   name: string
+  ownerOrgId?: string
 }
 
 export interface CalendarSurveyorOption {
   id: string
   name: string
   email: string
+  orgIds: string[]
 }
 
 export interface ScheduleAssignment {
@@ -66,6 +84,8 @@ export interface CreateAssignmentInput {
   assignee_id: string
   priority?: CalendarPriority
   due_at?: string
+  template_id?: string
+  target_tree_ids?: string[]
 }
 
 export interface CreateScheduleFormValues {
@@ -74,6 +94,8 @@ export interface CreateScheduleFormValues {
   assigneeId: string
   priority: CalendarPriority
   dueDate: string
+  templateId?: string
+  targetTreeId?: string
 }
 
 export interface CalendarFeedbackState {
@@ -112,13 +134,18 @@ export interface CreateScheduleDialogProps {
   form: UseFormReturn<CreateScheduleFormValues>
   areaOptions: CalendarAreaOption[]
   surveyorOptions: CalendarSurveyorOption[]
+  templateOptions: CalendarTemplateOption[]
+  targetTreeOptions: CalendarTreeOption[]
+  surveyorHint?: string | null
   onSubmit: FormEventHandler<HTMLFormElement>
   isPending: boolean
 }
 
 export interface ScheduleDetailDialogProps {
   item: ScheduleAssignment | null
+  canStart: boolean
+  canCancel: boolean
   onClose: () => void
   onStart: (item: ScheduleAssignment) => void
-  onCancel: (item: ScheduleAssignment) => void
+  onCancel: (item: ScheduleAssignment, reason: string) => void
 }

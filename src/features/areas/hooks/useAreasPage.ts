@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useCan } from '@/features/access/hooks/useAccess'
 import { useActiveRole } from '@/libs/rbacConfig'
-import { areasApi, readBoundaryFile, readDocument } from '../api'
+import { areasApi, readBoundaryFiles, readDocument } from '../api'
 import { areaError } from '../errors'
 import { combineLayers, normalizeGeometry } from '../lib'
 import { useAreas } from './useAreas'
@@ -12,6 +13,7 @@ import { useTreeInventory } from '@/features/trees'
 
 export function useAreasPage() {
   const { user, role } = useActiveRole()
+  const can = useCan()
   const session = useQuery({
     queryKey: ['areas-session', user.id, role],
     queryFn: areasApi.session,
@@ -20,10 +22,7 @@ export function useAreasPage() {
   const profile = session.data
   const platform = profile?.active_role === 'SUPERADMIN' || Boolean(profile?.capabilities.includes('system.admin'))
   const canManage = Boolean(
-    profile &&
-      (platform ||
-        ['ADMIN', 'AREA_OWNER'].includes(profile.active_role ?? '') ||
-        profile.capabilities.includes('area.publish'))
+    profile && (platform || can('areas.update') || can('areas.create') || can('areas.publish'))
   )
   const scope = `${profile?.id}:${profile?.active_org_id}:${profile?.active_role}`
   const queries = useAreas(scope, Boolean(profile), platform)
@@ -222,17 +221,36 @@ export function useAreasPage() {
       mapError(areaError(error))
     }
   }
-  const importFile = async (file: File | undefined) => {
-    if (!file) return
+  const importFiles = async (files: File[]) => {
+    if (!files.length) return
     setImporting(true)
     try {
-      const result = await readBoundaryFile(file)
+      const result = await readBoundaryFiles(files)
       setLayers(result)
       setSelectedLayers(result.map((_, index) => index))
     } catch (error) {
       mapError(areaError(error))
     } finally {
       setImporting(false)
+    }
+  }
+  const importFile = async (file: File | undefined) => {
+    if (file) await importFiles([file])
+  }
+  const uploadLegalDocument = async (file: File) => {
+    if (!selectedId) return
+    setDocumentPending(true)
+    try {
+      const document = await readDocument(file)
+      await queries.update.mutateAsync({ id: selectedId, input: { sk_document: document } })
+      setFeedback({
+        severity: 'success',
+        message: 'Dokumen legal berhasil disimpan. Kawasan menjadi draft dan legalitas perlu ditinjau kembali.'
+      })
+    } catch (error) {
+      mapError(areaError(error))
+    } finally {
+      setDocumentPending(false)
     }
   }
   const applyImport = () => {
@@ -337,6 +355,8 @@ export function useAreasPage() {
     closeForm: () => setFormOpen(false),
     saveBoundary,
     importFile,
+    importFiles,
+    uploadLegalDocument,
     applyImport,
     publish,
     reviewLegal,

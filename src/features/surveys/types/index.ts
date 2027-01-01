@@ -20,6 +20,26 @@ export interface SurveyAuthorDto {
   email?: string
 }
 
+export interface SurveyEvidenceDto {
+  id: string
+  submissionId?: string
+  mime?: string
+  bytes?: number
+  capturedAt?: string
+  lat?: number | null
+  lon?: number | null
+  accuracyM?: number | null
+  uploadState?: string
+}
+
+export interface SurveyReviewDto {
+  id: string
+  decision?: string
+  notes?: string | null
+  createdAt?: string
+  reviewer?: { id?: string; name?: string } | null
+}
+
 export interface SurveySubmissionDto {
   id: string
   assignment?: SurveyAssignmentDto | null
@@ -28,6 +48,8 @@ export interface SurveySubmissionDto {
   status?: string
   payload?: Record<string, unknown> | null
   submittedAt?: string
+  evidence?: SurveyEvidenceDto[]
+  reviews?: SurveyReviewDto[]
 }
 
 export interface SurveySpeciesDto {
@@ -61,6 +83,30 @@ export interface ReviewSurveySubmissionInput {
   notes?: string
 }
 
+export interface SurveyPayloadField {
+  key: string
+  value: string
+}
+
+export interface SurveyEvidenceItem {
+  id: string
+  mime: string
+  bytes: number | null
+  capturedAt: string
+  lat: number | null
+  lon: number | null
+  accuracyM: number | null
+  uploadState: string
+}
+
+export interface SurveyReviewItem {
+  id: string
+  decision: string
+  notes: string | null
+  reviewer: string
+  createdAt: string
+}
+
 export interface SurveySubmissionItem {
   id: string
   batchId: string
@@ -75,6 +121,10 @@ export interface SurveySubmissionItem {
   notes: string
   diameterCm?: number
   heightM?: number
+  payloadFields: SurveyPayloadField[]
+  evidence: SurveyEvidenceItem[]
+  reviews: SurveyReviewItem[]
+  submittedAt?: string
 }
 
 export interface SurveyIncidentItem {

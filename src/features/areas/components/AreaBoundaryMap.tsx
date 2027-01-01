@@ -57,6 +57,20 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
     [props.trees, selectedId]
   )
 
+  const zoneFeatures = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: (props.zones ?? [])
+        .filter(zone => zone.geojson_polygon)
+        .map(zone => ({
+          type: 'Feature' as const,
+          properties: { id: zone.id, name: zone.name },
+          geometry: zone.geojson_polygon!
+        }))
+    }),
+    [props.zones]
+  )
+
   const mapStyle = useMemo<StyleSpecification>(
     () => ({
       version: 8,
@@ -419,6 +433,18 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
                 'line-color': ['case', ['get', 'selected'], activeColor, boundaryColor],
                 'line-width': ['case', ['get', 'selected'], 1.8, 1.2]
               }}
+            />
+          </Source>
+          <Source id='area-zones' type='geojson' data={zoneFeatures}>
+            <Layer
+              id='area-zone-fill'
+              type='fill'
+              paint={{ 'fill-color': '#F59E0B', 'fill-opacity': 0.22 }}
+            />
+            <Layer
+              id='area-zone-outline'
+              type='line'
+              paint={{ 'line-color': '#B45309', 'line-width': 1.6, 'line-dasharray': [2, 2] }}
             />
           </Source>
           <Source id='tree-points' type='geojson' data={treePoints}>

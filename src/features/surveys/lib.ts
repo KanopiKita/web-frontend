@@ -41,8 +41,32 @@ export function isApprovedStatus(status: string): boolean {
   return status === 'APPROVED'
 }
 
+function formatPayloadValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '-'
+  if (typeof value === 'boolean') return value ? 'Ya' : 'Tidak'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
 export function toSurveySubmissionItem(submission: SurveySubmissionDto): SurveySubmissionItem {
   const payload = asRecord(submission.payload)
+  const evidence = (submission.evidence ?? []).map(item => ({
+    id: item.id,
+    mime: item.mime ?? 'image/jpeg',
+    bytes: item.bytes ?? null,
+    capturedAt: item.capturedAt ? formatDate(item.capturedAt) : '-',
+    lat: item.lat ?? null,
+    lon: item.lon ?? null,
+    accuracyM: item.accuracyM ?? null,
+    uploadState: item.uploadState ?? '-'
+  }))
+  const reviews = (submission.reviews ?? []).map(item => ({
+    id: item.id,
+    decision: item.decision ?? '-',
+    notes: item.notes ?? null,
+    reviewer: item.reviewer?.name ?? '-',
+    createdAt: item.createdAt ? formatDate(item.createdAt) : '-'
+  }))
 
   return {
     id: submission.id,
@@ -57,7 +81,14 @@ export function toSurveySubmissionItem(submission: SurveySubmissionDto): SurveyS
     reviewStatus: submission.status ?? '',
     notes: readString(payload?.notes) ?? '-',
     diameterCm: readNumber(payload?.diameter_cm),
-    heightM: readNumber(payload?.height_m)
+    heightM: readNumber(payload?.height_m),
+    payloadFields: Object.entries(payload ?? {}).map(([key, value]) => ({
+      key,
+      value: formatPayloadValue(value)
+    })),
+    evidence,
+    reviews,
+    submittedAt: submission.submittedAt
   }
 }
 

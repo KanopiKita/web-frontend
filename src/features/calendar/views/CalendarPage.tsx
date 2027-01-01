@@ -67,15 +67,20 @@ export default function CalendarPage() {
         form={page.form}
         areaOptions={page.areaOptions}
         surveyorOptions={page.surveyorOptions}
+        templateOptions={page.templateOptions}
+        targetTreeOptions={page.targetTreeOptions}
+        surveyorHint={page.surveyorHint}
         onSubmit={page.submitCreate}
         isPending={page.isSubmitting}
       />
 
       <ScheduleDetailDialog
         item={page.selectedItem}
+        canStart={page.canStart}
+        canCancel={page.canCancel}
         onClose={page.closeDetail}
         onStart={item => void page.start(item)}
-        onCancel={item => void page.cancel(item)}
+        onCancel={(item, reason) => void page.cancel(item, reason)}
       />
     </Box>
   )

@@ -10,6 +10,7 @@ export interface SpeciesDto {
   status: string
   image_url?: string | null
   createdAt?: string
+  _count?: { trees: number; treeTemplates: number }
 }
 
 export interface SpeciesImageInput {
@@ -57,6 +58,7 @@ export interface SpeciesTableProps {
 export interface SpeciesFormDialogProps {
   open: boolean
   mode: 'create' | 'edit'
+  editing?: SpeciesDto | null
   form: import('react-hook-form').UseFormReturn<SpeciesFormValues>
   imagePreview: string | null
   isPending: boolean

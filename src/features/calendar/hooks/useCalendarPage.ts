@@ -3,19 +3,28 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 
+import { useCan } from '@/features/access/hooks/useAccess'
 import { useActiveRole } from '@/libs/rbacConfig'
 import { downloadCsv } from '@/utils/csv'
 
+import { calendarApi } from '../api'
 import { calendarError } from '../errors'
 import { SCHEDULE_CSV_COLUMNS, toScheduleAssignment } from '../lib'
 import { createScheduleSchema } from '../schemas'
 import { useCalendar } from './useCalendar'
-import type { CalendarAreaOption, CalendarFeedbackState, CreateScheduleFormValues, ScheduleAssignment } from '../types'
+import type {
+  CalendarAreaOption,
+  CalendarFeedbackState,
+  CreateScheduleFormValues,
+  ScheduleAssignment
+} from '../types'
 
 export function useCalendarPage() {
-  const { role, roleDef } = useActiveRole()
+  const { roleDef } = useActiveRole()
+  const can = useCan()
 
   const {
     assignmentsQuery,
@@ -29,6 +38,7 @@ export function useCalendarPage() {
   const [openModal, setOpenModal] = useState(false)
   const [selectedItem, setSelectedItem] = useState<ScheduleAssignment | null>(null)
   const [feedback, setFeedback] = useState<CalendarFeedbackState | null>(null)
+  const [cancelling, setCancelling] = useState(false)
 
   const form = useForm<CreateScheduleFormValues>({
     resolver: zodResolver(createScheduleSchema),
@@ -37,8 +47,26 @@ export function useCalendarPage() {
       areaId: '',
       assigneeId: '',
       priority: 'MEDIUM',
-      dueDate: ''
+      dueDate: '',
+      templateId: '',
+      targetTreeId: ''
     }
+  })
+
+  const selectedTaskType = form.watch('taskType')
+  const selectedAreaId = form.watch('areaId')
+
+  const templatesQuery = useQuery({
+    queryKey: ['calendar', 'templates'],
+    queryFn: calendarApi.listTemplates,
+    staleTime: 60_000
+  })
+
+  const treesQuery = useQuery({
+    queryKey: ['calendar', 'trees', selectedAreaId],
+    queryFn: () => calendarApi.listTreesByArea(selectedAreaId),
+    enabled: Boolean(selectedAreaId),
+    staleTime: 60_000
   })
 
   const scheduleItems = useMemo(
@@ -47,11 +75,40 @@ export function useCalendarPage() {
   )
 
   const areaOptions = useMemo<CalendarAreaOption[]>(
-    () => (areasQuery.data ?? []).map(area => ({ id: area.id, name: area.name })),
+    () =>
+      (areasQuery.data ?? []).map(area => ({
+        id: area.id,
+        name: area.name,
+        ownerOrgId: area.ownerOrgId || area.owner_org_id
+      })),
     [areasQuery.data]
   )
 
-  const surveyorOptions = useMemo(() => surveyorsQuery.data ?? [], [surveyorsQuery.data])
+  const allSurveyors = useMemo(() => surveyorsQuery.data ?? [], [surveyorsQuery.data])
+  const selectedArea = useMemo(
+    () => areaOptions.find(area => area.id === selectedAreaId),
+    [areaOptions, selectedAreaId]
+  )
+  const orgSurveyors = useMemo(
+    () =>
+      selectedArea?.ownerOrgId
+        ? allSurveyors.filter(surveyor => surveyor.orgIds.includes(selectedArea.ownerOrgId!))
+        : allSurveyors,
+    [allSurveyors, selectedArea]
+  )
+  const surveyorOptions = orgSurveyors.length > 0 ? orgSurveyors : allSurveyors
+  const surveyorHint =
+    selectedArea?.ownerOrgId && orgSurveyors.length === 0 && allSurveyors.length > 0
+      ? 'Belum ada surveyor anggota organisasi kawasan ini. Surveyor terpilih akan ditautkan otomatis ke organisasi kawasan saat penugasan disimpan.'
+      : null
+
+  const templateOptions = useMemo(
+    () =>
+      (templatesQuery.data ?? []).filter(template => template.taskType === selectedTaskType),
+    [templatesQuery.data, selectedTaskType]
+  )
+
+  const targetTreeOptions = useMemo(() => treesQuery.data ?? [], [treesQuery.data])
 
   // Default the form selects to the first available option without overriding user choices.
   useEffect(() => {
@@ -65,6 +122,18 @@ export function useCalendarPage() {
 
     if (firstSurveyor && !form.getValues('assigneeId')) form.setValue('assigneeId', firstSurveyor.id)
   }, [surveyorOptions, form])
+
+  useEffect(() => {
+    const current = form.getValues('templateId')
+
+    if (current && !templateOptions.some(option => option.id === current)) {
+      form.setValue('templateId', '')
+    }
+  }, [templateOptions, form])
+
+  useEffect(() => {
+    form.setValue('targetTreeId', '')
+  }, [selectedAreaId, form])
 
   const loadError = assignmentsQuery.error ?? areasQuery.error ?? surveyorsQuery.error
   const loadErrorMessage = loadError ? calendarError(loadError, 'Gagal memuat penugasan.') : null
@@ -93,7 +162,9 @@ export function useCalendarPage() {
         area_id: values.areaId,
         assignee_id: values.assigneeId,
         priority: values.priority,
-        due_at: isoDate
+        due_at: isoDate,
+        ...(values.templateId ? { template_id: values.templateId } : {}),
+        ...(values.targetTreeId ? { target_tree_ids: [values.targetTreeId] } : {})
       })
 
       setOpenModal(false)
@@ -106,12 +177,10 @@ export function useCalendarPage() {
     }
   })
 
-  const cancel = async (item: ScheduleAssignment) => {
+  const cancel = async (item: ScheduleAssignment, reason: string) => {
+    setCancelling(true)
     try {
-      await cancelAssignment.mutateAsync({
-        id: item.id,
-        reason: 'Dibatalkan melalui jadwal backoffice'
-      })
+      await cancelAssignment.mutateAsync({ id: item.id, reason })
       setFeedback({ type: 'success', message: `Penugasan ${item.code} berhasil dibatalkan.` })
       setSelectedItem(null)
     } catch (submitError) {
@@ -119,6 +188,8 @@ export function useCalendarPage() {
         type: 'error',
         message: calendarError(submitError, 'Gagal membatalkan penugasan.')
       })
+    } finally {
+      setCancelling(false)
     }
   }
 
@@ -146,13 +217,19 @@ export function useCalendarPage() {
     scheduleItems,
     areaOptions,
     surveyorOptions,
+    surveyorHint,
+    templateOptions,
+    targetTreeOptions,
     loading,
     loadErrorMessage,
     openModal,
     selectedItem,
     feedback,
     form,
-    canCreate: role === 'SUPERADMIN' || role === 'AREA_OWNER',
+    canCreate: can('assignments.create'),
+    canStart: can('assignments.update'),
+    canCancel: can('assignments.cancel'),
+    cancelling,
     roleLabel: roleDef.shortLabel,
     roleColor: roleDef.color,
     roleBgColor: roleDef.bgColor,

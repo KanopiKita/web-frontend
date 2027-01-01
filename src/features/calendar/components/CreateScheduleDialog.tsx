@@ -1,3 +1,4 @@
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -5,6 +6,8 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
+
+import { Controller } from 'react-hook-form'
 
 import { PRIORITY_OPTIONS, TASK_TYPE_OPTIONS } from '../lib'
 import type { CreateScheduleDialogProps } from '../types'
@@ -15,13 +18,19 @@ const CreateScheduleDialog = ({
   form,
   areaOptions,
   surveyorOptions,
+  templateOptions,
+  targetTreeOptions,
+  surveyorHint,
   onSubmit,
   isPending
 }: CreateScheduleDialogProps) => {
   const {
     register,
+    control,
+    watch,
     formState: { errors }
   } = form
+  const taskType = watch('taskType')
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='sm' fullWidth>
@@ -74,6 +83,55 @@ const CreateScheduleDialog = ({
               </MenuItem>
             ))}
           </TextField>
+
+          {surveyorHint && <Alert severity='info'>{surveyorHint}</Alert>}
+
+          <Controller
+            name='templateId'
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                select
+                fullWidth
+                label='Template Formulir (opsional)'
+                helperText='Kosongkan untuk otomatis memakai versi PUBLISHED terbaru untuk tipe tugas ini.'
+              >
+                <MenuItem value=''>Otomatis — versi PUBLISHED terbaru</MenuItem>
+                {templateOptions.map(template => (
+                  <MenuItem key={template.id} value={template.id}>
+                    {template.taskType} v{template.version}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
+
+          <Controller
+            name='targetTreeId'
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                select
+                fullWidth
+                label='Target Pohon (opsional)'
+                helperText={
+                  taskType === 'tree_registration'
+                    ? 'Registrasi pohon baru umumnya tidak membutuhkan target pohon.'
+                    : 'Pilih pohon di kawasan terpilih bila tugas ini menargetkan pohon tertentu.'
+                }
+              >
+                <MenuItem value=''>Tanpa target pohon spesifik</MenuItem>
+                {targetTreeOptions.map(tree => (
+                  <MenuItem key={tree.id} value={tree.id}>
+                    {tree.treeCode}
+                    {tree.species ? ` — ${tree.species}` : ''}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+          />
 
           <TextField
             select

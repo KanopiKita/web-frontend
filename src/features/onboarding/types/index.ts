@@ -22,10 +22,23 @@ export type OnboardingDocumentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
 export interface OnboardingDocumentInput {
   kind: string
   name: string
+  url?: string
+  object_key?: string
+  mime?: 'application/pdf' | 'image/jpeg' | 'image/png'
+  size?: number
+}
+
+export interface OnboardingDocumentUpload {
+  kind: string
+  name: string
   url: string
+  object_key: string
+  mime: 'application/pdf' | 'image/jpeg' | 'image/png'
+  size: number
 }
 
 export interface OnboardingDocument extends OnboardingDocumentInput {
+  url: string
   status: OnboardingDocumentStatus
   review_notes: string | null
   reviewed_at: string | null
@@ -157,7 +170,12 @@ export interface DocumentsStepProps {
   requirements: DocumentRequirement[]
   values: Record<string, string>
   errors: Record<string, string>
+  uploads: Record<string, OnboardingDocumentUpload>
+  uploadErrors: Record<string, string>
+  uploadingKind: string | null
   onChange: (kind: string, url: string) => void
+  onUpload: (kind: string, file: File) => void
+  onRemoveUpload: (kind: string) => void
 }
 
 export interface StatusStepProps {

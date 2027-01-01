@@ -113,7 +113,6 @@ export function useSpeciesPage(): SpeciesPageState {
       const image = formImage ? await readSpeciesImage(formImage) : undefined
       const payload = {
         local_name: values.localName,
-        scientific_name: values.scientificName,
         family: values.family || null,
         native: values.native,
         iucn_status: values.iucnStatus || null,
@@ -121,10 +120,12 @@ export function useSpeciesPage(): SpeciesPageState {
       }
 
       if (editing) {
+        // Nama ilmiah terkunci saat edit; jangan kirim ulang agar tidak memicu validasi lock.
         await update.mutateAsync({ id: editing.id, input: payload })
       } else {
         await create.mutateAsync({
           ...payload,
+          scientific_name: values.scientificName,
           family: payload.family ?? undefined,
           iucn_status: payload.iucn_status ?? undefined
         })

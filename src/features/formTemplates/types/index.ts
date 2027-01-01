@@ -50,6 +50,17 @@ export interface CreateFormTemplateInput {
   version: number
   schema: FormTemplateSchema
   evidence_rules?: CreateFormTemplateEvidenceRules
+  status?: 'DRAFT' | 'PUBLISHED'
+}
+
+export interface FormTemplateFieldForm {
+  name: string
+  label: string
+  type: 'number' | 'text' | 'textarea' | 'select' | 'boolean' | 'barcode'
+  required: boolean
+  optionsText?: string
+  min?: number
+  max?: number
 }
 
 export interface FormTemplateFormValues {
@@ -57,6 +68,8 @@ export interface FormTemplateFormValues {
   version: number
   minPhotos: number
   maxPhotos: number
+  status: 'DRAFT' | 'PUBLISHED'
+  fields: FormTemplateFieldForm[]
 }
 
 export interface FormTemplateFeedback {

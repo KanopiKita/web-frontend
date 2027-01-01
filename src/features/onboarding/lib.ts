@@ -513,13 +513,36 @@ export function buildOnboardingDocuments(
   role: OnboardingRole | '',
   accountType: string,
   documentValues: Record<string, string>,
-  requirements: DocumentRequirement[]
+  requirements: DocumentRequirement[],
+  uploads: Record<
+    string,
+    {
+      name: string
+      object_key: string
+      mime: 'application/pdf' | 'image/jpeg' | 'image/png'
+      size: number
+    }
+  > = {}
 ): OnboardingDocumentInput[] {
   return requiredDocumentKinds(role, accountType)
-    .map(kind => ({
-      kind,
-      name: requirements.find(requirement => requirement.kind === kind)?.label || kind,
-      url: (documentValues[kind] || '').trim()
-    }))
-    .filter(document => document.url.length > 0)
+    .map(kind => {
+      const uploaded = uploads[kind]
+
+      if (uploaded?.object_key) {
+        return {
+          kind,
+          name: uploaded.name,
+          object_key: uploaded.object_key,
+          mime: uploaded.mime,
+          size: uploaded.size
+        }
+      }
+
+      return {
+        kind,
+        name: requirements.find(requirement => requirement.kind === kind)?.label || kind,
+        url: (documentValues[kind] || '').trim()
+      }
+    })
+    .filter(document => Boolean(document.object_key || (document.url && document.url.length > 0)))
 }

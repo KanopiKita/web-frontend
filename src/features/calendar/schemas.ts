@@ -8,5 +8,7 @@ export const createScheduleSchema = z.object({
   dueDate: z
     .string()
     .min(1, 'Tenggat waktu wajib diisi.')
-    .refine(value => !Number.isNaN(new Date(`${value}T09:00:00.000Z`).getTime()), 'Tenggat waktu tidak valid.')
+    .refine(value => !Number.isNaN(new Date(`${value}T09:00:00.000Z`).getTime()), 'Tenggat waktu tidak valid.'),
+  templateId: z.string().optional(),
+  targetTreeId: z.string().optional()
 })

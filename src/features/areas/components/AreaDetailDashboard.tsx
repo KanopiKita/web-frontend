@@ -41,8 +41,10 @@ import {
   useAreaDetailMutations,
   useAreaMeasurements,
   useAreaMonitoring,
-  useAreaOverview
+  useAreaOverview,
+  useAreaZones
 } from '../hooks/useAreaDetail'
+import AreaZonesPanel from './AreaZonesPanel'
 import { areaProfileSchema, carbonStratumSchema, measurementSchema } from '../schemas'
 import type {
   Area,
@@ -87,6 +89,8 @@ type Props = {
   onCancelTree: () => void
   onPickTree: (latitude: number, longitude: number) => void
   onEditTree: (id: string) => void
+  onUploadDocument?: (file: File) => void
+  documentPending?: boolean
 }
 
 const EMPTY_PROFILE: AreaProfileFormValues = {
@@ -232,7 +236,9 @@ export default function AreaDetailDashboard({
   onRegisterTree,
   onCancelTree,
   onPickTree,
-  onEditTree
+  onEditTree,
+  onUploadDocument,
+  documentPending
 }: Props) {
   const areaId = area?.id ?? null
   const can = useCan()
@@ -250,6 +256,7 @@ export default function AreaDetailDashboard({
   const carbon = useAreaCarbon(areaId, can('areas.carbon.read'))
   const measurements = useAreaMeasurements(areaId, can('areas.measurements.read'))
   const mutations = useAreaDetailMutations(areaId)
+  const zones = useAreaZones(areaId)
 
   const profileForm = useForm<AreaProfileFormValues>({
     resolver: zodResolver(areaProfileSchema),
@@ -390,6 +397,7 @@ export default function AreaDetailDashboard({
           <Tab label='Monitoring' />
           <Tab label='Karbon' />
           <Tab label='Kontribusi' />
+          <Tab label='Zona' />
         </Tabs>
       </Box>
 
@@ -425,6 +433,7 @@ export default function AreaDetailDashboard({
                   onCancelTree={onCancelTree}
                   onPickTree={onPickTree}
                   onEditTree={onEditTree}
+                  zones={zones.data ?? []}
                   height={440}
                 />
               )}
@@ -455,7 +464,7 @@ export default function AreaDetailDashboard({
                     value={summary.monitoring.average_height_m === null ? '—' : `${summary.monitoring.average_height_m} m`}
                   />
                   <StatCard
-                    label='Rata-rata DBH'
+                    label='Rata-rata Diameter'
                     value={summary.monitoring.average_dbh_cm === null ? '—' : `${summary.monitoring.average_dbh_cm} cm`}
                   />
                   <StatCard
@@ -653,24 +662,78 @@ export default function AreaDetailDashboard({
                   <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
                     Dokumen Kawasan
                   </Typography>
-                  {area?.documents?.length ? (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      {area.documents.map(document => (
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    {area?.documents?.map(document => (
+                      <Button
+                        key={document.id}
+                        size='small'
+                        variant='outlined'
+                        startIcon={<i className='ri-file-text-line' />}
+                        disabled={documentPending}
+                        onClick={() => onOpenDocument(document.id)}
+                        sx={{ justifyContent: 'flex-start' }}
+                      >
+                        {document.name}
+                      </Button>
+                    ))}
+                    {area?.legalDocUrls?.map((url, index) => (
+                      <Button
+                        key={`${url}-${index}`}
+                        size='small'
+                        variant='outlined'
+                        component='a'
+                        href={url}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        startIcon={<i className='ri-link' />}
+                        sx={{ justifyContent: 'flex-start' }}
+                      >
+                        Dokumen legal #{index + 1}
+                      </Button>
+                    ))}
+                    {!area?.documents?.length && !area?.legalDocUrls?.length && (
+                      <Typography variant='body2' color='text.secondary'>
+                        Belum ada dokumen kawasan.
+                      </Typography>
+                    )}
+                    {can('areas.documents.manage') && onUploadDocument && area && (
+                      <Box sx={{ mt: 1 }}>
                         <Button
-                          key={document.id}
-                          size='small'
                           variant='outlined'
-                          startIcon={<i className='ri-file-text-line' />}
-                          onClick={() => onOpenDocument(document.id)}
-                          sx={{ justifyContent: 'flex-start' }}
+                          size='small'
+                          component='label'
+                          disabled={documentPending}
+                          startIcon={<i className='ri-upload-2-line' />}
+                          sx={{ textTransform: 'none' }}
                         >
-                          {document.name}
+                          {documentPending ? 'Menyimpan dokumen...' : 'Unggah / Tambah Dokumen Legal'}
+                          <input
+                            hidden
+                            type='file'
+                            accept='.pdf,.jpg,.jpeg,.png'
+                            onChange={event => {
+                              const file = event.target.files?.[0]
+                              if (file) onUploadDocument(file)
+                              event.target.value = ''
+                            }}
+                          />
                         </Button>
-                      ))}
-                    </Box>
-                  ) : (
-                    <Typography variant='body2' color='text.secondary'>
-                      Belum ada dokumen kawasan.
+                        <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.5 }}>
+                          PDF/JPG/PNG maksimal 5 MB. Mengubah dokumen legal akan menurunkan status publikasi ke draft
+                          sampai ditinjau dan dipublikasikan ulang.
+                        </Typography>
+                      </Box>
+                    )}
+                  </Box>
+                  {canPublish && area?.publicationStatus !== 'PUBLISHED' && (
+                    <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 1 }}>
+                      {!area?.boundaries_geojson
+                        ? 'Belum dapat dipublikasikan: batas kawasan belum dibuat.'
+                        : area?.legalStatus !== 'verified'
+                          ? 'Belum dapat dipublikasikan: legalitas kawasan belum diverifikasi.'
+                          : !((area?.documents?.length ?? 0) + (area?.legalDocUrls?.length ?? 0))
+                            ? 'Belum dapat dipublikasikan: belum ada dokumen legal tersimpan.'
+                            : ''}
                     </Typography>
                   )}
                 </Box>
@@ -730,8 +793,8 @@ export default function AreaDetailDashboard({
                     <TableRow>
                       <TableCell>Tanggal</TableCell>
                       <TableCell>Pohon</TableCell>
-                      <TableCell align='right'>Tinggi</TableCell>
-                      <TableCell align='right'>DBH</TableCell>
+                      <TableCell align='right'>Tinggi (m)</TableCell>
+                      <TableCell align='right'>Diameter (cm)</TableCell>
                       <TableCell>Kesehatan</TableCell>
                       <TableCell>Perawatan</TableCell>
                     </TableRow>
@@ -925,6 +988,8 @@ export default function AreaDetailDashboard({
             )}
           </Box>
         )}
+
+        {tab === 5 && area && <AreaZonesPanel areaId={area.id} />}
       </Box>
 
       <Dialog open={stratumDialog !== null} onClose={() => setStratumDialog(null)} maxWidth='sm' fullWidth>
@@ -1017,12 +1082,12 @@ export default function AreaDetailDashboard({
               fullWidth
             />
             <TextField label='Tinggi (m)' type='number' {...measurementForm.register('height_m')} fullWidth />
-            <TextField label='DBH (cm)' type='number' {...measurementForm.register('dbh_cm')} fullWidth />
+            <TextField label='Diameter (cm)' type='number' {...measurementForm.register('dbh_cm')} fullWidth />
             <Controller
               name='health_status'
               control={measurementForm.control}
               render={({ field }) => (
-                <TextField {...field} select label='Kesehatan' fullWidth>
+                <TextField {...field} select label='Kondisi Pohon' fullWidth>
                   <MenuItem value=''>Tidak diisi</MenuItem>
                   {['UNASSESSED', 'HEALTHY', 'ATTENTION', 'UNHEALTHY', 'CRITICAL'].map(status => (
                     <MenuItem key={status} value={status}>

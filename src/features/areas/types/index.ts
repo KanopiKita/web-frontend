@@ -58,6 +58,14 @@ export interface ImportLayer {
   name: string
   geometry: MultiPolygon
 }
+export interface AreaZone {
+  id: string
+  areaId?: string
+  name: string
+  geojson_polygon: Polygon | null
+  createdAt?: string
+  updatedAt?: string
+}
 export interface AreaMapProps {
   areas: Area[]
   selectedId: string | null
@@ -78,6 +86,7 @@ export interface AreaMapProps {
   onCancelTree: () => void
   onPickTree: (latitude: number, longitude: number) => void
   onEditTree: (id: string) => void
+  zones?: AreaZone[]
   height?: number | string
 }
 export interface AreaFormProps {

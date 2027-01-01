@@ -87,7 +87,7 @@ export default function TreesPage() {
         <Box>
           <Typography variant='body2'>{healthLabels[tree.healthStatus] ?? tree.healthStatus}</Typography>
           <Typography variant='caption' color='text.secondary'>
-            DBH {tree.dbh_cm ?? '—'} cm · {tree.height_m ?? '—'} m
+            Diameter {tree.dbh_cm ?? '—'} cm · Tinggi {tree.height_m ?? '—'} m
           </Typography>
         </Box>
       )

@@ -3,9 +3,17 @@ import { apiClient } from '@/libs/api'
 import type {
   AdminOnboardingApplication,
   OnboardingApplication,
+  OnboardingDocumentUpload,
   ReviewOnboardingInput,
   SaveOnboardingInput
 } from './types'
+
+export interface UploadOnboardingDocumentInput {
+  kind: string
+  name: string
+  mime: 'application/pdf' | 'image/jpeg' | 'image/png'
+  base64: string
+}
 
 export const onboardingApi = {
   getMine(): Promise<OnboardingApplication> {
@@ -14,6 +22,13 @@ export const onboardingApi = {
 
   saveDraft(input: SaveOnboardingInput): Promise<OnboardingApplication> {
     return apiClient.patch<OnboardingApplication, SaveOnboardingInput>('/onboarding/draft', input)
+  },
+
+  uploadDocument(input: UploadOnboardingDocumentInput): Promise<OnboardingDocumentUpload> {
+    return apiClient.post<OnboardingDocumentUpload, UploadOnboardingDocumentInput>(
+      '/onboarding/documents/upload',
+      input
+    )
   },
 
   submit(input: SaveOnboardingInput): Promise<OnboardingApplication> {

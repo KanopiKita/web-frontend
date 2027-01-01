@@ -14,7 +14,8 @@ import type {
   AreaMonitoringSummary,
   AreaCarbonSummary,
   AreaCarbonStratum,
-  AreaMeasurement
+  AreaMeasurement,
+  AreaZone
 } from './types'
 import { MAX_IMPORT_BYTES, parseGeoJson, validateDocument } from './lib'
 
@@ -57,7 +58,22 @@ export const areasApi = {
   measurements: (id: string, params?: Record<string, unknown>) =>
     apiClient.getPaginated<AreaMeasurement>(`/admin/areas/${id}/measurements`, { params }),
   createMeasurement: (id: string, input: Record<string, unknown>) =>
-    apiClient.post<AreaMeasurement, Record<string, unknown>>(`/admin/areas/${id}/measurements`, input)
+    apiClient.post<AreaMeasurement, Record<string, unknown>>(`/admin/areas/${id}/measurements`, input),
+  zones: async (areaId: string) => {
+    const response = await apiClient.getPaginated<AreaZone>(`/admin/areas/${areaId}/zones`, {
+      params: { page: 1, limit: 100 }
+    })
+    return response.data
+  },
+  createZone: (areaId: string, input: { name: string; geojson_polygon: unknown }) =>
+    apiClient.post<AreaZone, { name: string; geojson_polygon: unknown }>(`/admin/areas/${areaId}/zones`, input),
+  updateZone: (areaId: string, zoneId: string, input: { name?: string; geojson_polygon?: unknown }) =>
+    apiClient.patch<AreaZone, { name?: string; geojson_polygon?: unknown }>(
+      `/admin/areas/${areaId}/zones/${zoneId}`,
+      input
+    ),
+  deleteZone: (areaId: string, zoneId: string) =>
+    apiClient.delete<{ id: string; deleted: boolean }>(`/admin/areas/${areaId}/zones/${zoneId}`)
 }
 
 export async function readDocument(file: File): Promise<AreaDocumentInput> {
@@ -74,42 +90,40 @@ export async function readDocument(file: File): Promise<AreaDocumentInput> {
   return { name: file.name, mime: file.type as AreaDocumentInput['mime'], base64: data }
 }
 
-export async function readBoundaryFile(file: File): Promise<ImportLayer[]> {
-  if (file.size > MAX_IMPORT_BYTES) throw new Error('File batas maksimal 10 MB.')
-  if (/\.zip$/i.test(file.name)) {
-    const buffer = await file.arrayBuffer()
-    const { unzipSync } = await import('fflate')
-    const names: string[] = []
-    let totalBytes = 0
-    unzipSync(new Uint8Array(buffer), {
-      filter: entry => {
-        names.push(entry.name.toLowerCase())
-        totalBytes += entry.originalSize
-        if (totalBytes > 50 * 1024 * 1024) throw new Error('Isi ZIP maksimal 50 MB setelah diekstrak.')
-        return false
-      }
-    })
-    const shapes = names.filter(name => name.endsWith('.shp'))
-    if (!shapes.length) throw new Error('ZIP harus berisi file SHP.')
-    for (const shape of shapes) {
-      const base = shape.slice(0, -4)
-      if (!['.shx', '.dbf', '.prj'].every(extension => names.includes(base + extension)))
-        throw new Error('Setiap layer SHP harus dilengkapi SHX, DBF, dan PRJ agar proyeksinya jelas.')
+async function parseShapefileZip(buffer: ArrayBuffer): Promise<ImportLayer[]> {
+  const { unzipSync } = await import('fflate')
+  const names: string[] = []
+  let totalBytes = 0
+  unzipSync(new Uint8Array(buffer), {
+    filter: entry => {
+      names.push(entry.name.toLowerCase())
+      totalBytes += entry.originalSize
+      if (totalBytes > 50 * 1024 * 1024) throw new Error('Isi ZIP maksimal 50 MB setelah diekstrak.')
+      return false
     }
-    const shp = (await import('shpjs')).default
-    const result = await shp(buffer)
-    return (Array.isArray(result) ? result : [result]).map((layer, index) => {
-      const geometry = parseGeoJson(layer)
-      return {
-        name: layer.fileName || `Layer ${index + 1}`,
-        geometry: {
-          type: 'MultiPolygon',
-          coordinates: geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
-        }
-      }
-    })
+  })
+  const shapes = names.filter(name => name.endsWith('.shp'))
+  if (!shapes.length) throw new Error('ZIP harus berisi file SHP.')
+  for (const shape of shapes) {
+    const base = shape.slice(0, -4)
+    if (!['.shx', '.dbf', '.prj'].every(extension => names.includes(base + extension)))
+      throw new Error('Setiap layer SHP harus dilengkapi SHX, DBF, dan PRJ agar proyeksinya jelas.')
   }
-  if (!/\.(geojson|json)$/i.test(file.name)) throw new Error('Gunakan .geojson, .json, atau .zip shapefile.')
+  const shp = (await import('shpjs')).default
+  const result = await shp(buffer)
+  return (Array.isArray(result) ? result : [result]).map((layer, index) => {
+    const geometry = parseGeoJson(layer)
+    return {
+      name: layer.fileName || `Layer ${index + 1}`,
+      geometry: {
+        type: 'MultiPolygon',
+        coordinates: geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+      }
+    }
+  })
+}
+
+async function readGeoJsonFile(file: File): Promise<ImportLayer[]> {
   let json: unknown
   try {
     json = JSON.parse(await file.text())
@@ -126,4 +140,62 @@ export async function readBoundaryFile(file: File): Promise<ImportLayer[]> {
       }
     }
   ]
+}
+
+export async function readBoundaryFile(file: File): Promise<ImportLayer[]> {
+  return readBoundaryFiles([file])
+}
+
+/**
+ * Membaca satu file ZIP/GeoJSON atau sekumpulan file SHP lepas
+ * (.shp + .shx + .dbf + .prj) yang dipilih bersamaan.
+ */
+export async function readBoundaryFiles(files: File[]): Promise<ImportLayer[]> {
+  if (!files.length) throw new Error('Pilih file batas kawasan terlebih dahulu.')
+  const totalSize = files.reduce((sum, file) => sum + file.size, 0)
+  if (totalSize > MAX_IMPORT_BYTES) throw new Error('Total file batas maksimal 10 MB.')
+
+  if (files.length === 1) {
+    const file = files[0]
+    if (/\.zip$/i.test(file.name)) return parseShapefileZip(await file.arrayBuffer())
+    if (/\.(geojson|json)$/i.test(file.name)) return readGeoJsonFile(file)
+    if (/\.shp$/i.test(file.name)) {
+      throw new Error(
+        'File .shp lepas membutuhkan .shx, .dbf, dan .prj. Pilih keempat file sekaligus (tahan Ctrl/Shift saat memilih) atau kemas dalam ZIP.'
+      )
+    }
+    throw new Error(
+      'Gunakan satu .geojson/.json, satu .zip shapefile (.shp/.shx/.dbf/.prj), atau pilih sekumpulan file .shp/.shx/.dbf/.prj sekaligus.'
+    )
+  }
+
+  const byExtension = (extension: string) =>
+    files.filter(file => file.name.toLowerCase().endsWith(extension))
+
+  const shpFiles = byExtension('.shp')
+  if (!shpFiles.length) {
+    throw new Error('Pilih satu file .zip/.geojson, atau sertakan file .shp bersama .shx, .dbf, dan .prj.')
+  }
+  const zipEntries: Record<string, Uint8Array> = {}
+  const baseNames = new Set<string>()
+  for (const file of files) {
+    const lower = file.name.toLowerCase()
+    const extension = ['.shp', '.shx', '.dbf', '.prj'].find(ext => lower.endsWith(ext))
+    if (!extension) {
+      throw new Error(`File ${file.name} bukan komponen shapefile (.shp/.shx/.dbf/.prj).`)
+    }
+    const base = lower.slice(0, -extension.length)
+    baseNames.add(base)
+    zipEntries[lower] = new Uint8Array(await file.arrayBuffer())
+  }
+  for (const base of baseNames) {
+    if (!['.shp', '.shx', '.dbf', '.prj'].every(extension => `${base}${extension}` in zipEntries)) {
+      throw new Error(
+        `Shapefile ${base} belum lengkap. Sertakan .shp, .shx, .dbf, dan .prj untuk setiap layer.`
+      )
+    }
+  }
+  const { zipSync } = await import('fflate')
+  const zipped = zipSync(zipEntries, { level: 0 })
+  return parseShapefileZip(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength) as ArrayBuffer)
 }

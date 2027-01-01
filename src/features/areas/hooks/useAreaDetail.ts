@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { areasApi } from '../api'
 import { areaDetailKeys } from '../queryKeys'
-import type { AreaCarbonSummary, AreaContributions, AreaMonitoringSummary, AreaOverview } from '../types'
+import type { AreaCarbonSummary, AreaContributions, AreaMonitoringSummary, AreaOverview, AreaZone } from '../types'
 
 export function useAreaOverview(areaId: string | null, enabled = true) {
   return useQuery<AreaOverview>({
@@ -85,4 +85,35 @@ export function useAreaDetailMutations(areaId: string | null) {
   })
 
   return { updateProfile, createStratum, updateStratum, deleteStratum, createMeasurement }
+}
+
+export function useAreaZones(areaId: string | null) {
+  return useQuery<AreaZone[]>({
+    queryKey: ['area-zones', areaId ?? 'none'],
+    queryFn: () => areasApi.zones(areaId as string),
+    enabled: Boolean(areaId),
+    staleTime: 15_000
+  })
+}
+
+export function useAreaZoneMutations(areaId: string | null) {
+  const queryClient = useQueryClient()
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['area-zones', areaId ?? 'none'] })
+    if (areaId) queryClient.invalidateQueries({ queryKey: areaDetailKeys.all(areaId) })
+  }
+  const create = useMutation({
+    mutationFn: (input: { name: string; geojson_polygon: unknown }) => areasApi.createZone(areaId as string, input),
+    onSuccess: invalidate
+  })
+  const update = useMutation({
+    mutationFn: ({ zoneId, input }: { zoneId: string; input: { name?: string; geojson_polygon?: unknown } }) =>
+      areasApi.updateZone(areaId as string, zoneId, input),
+    onSuccess: invalidate
+  })
+  const remove = useMutation({
+    mutationFn: (zoneId: string) => areasApi.deleteZone(areaId as string, zoneId),
+    onSuccess: invalidate
+  })
+  return { create, update, remove }
 }

@@ -94,6 +94,7 @@ export default function SpeciesPage() {
       <SpeciesFormDialog
         open={page.formOpen}
         mode={page.editing ? 'edit' : 'create'}
+        editing={page.editing}
         form={page.form}
         imagePreview={page.formImagePreview}
         isPending={page.isPending}
