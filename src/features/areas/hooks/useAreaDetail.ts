@@ -42,11 +42,10 @@ export function useAreaCarbon(areaId: string | null, enabled = true) {
   })
 }
 
-export function useAreaMeasurements(areaId: string | null, enabled = true) {
+export function useAreaMeasurements(areaId: string, treeId: string, page: number) {
   return useQuery({
-    queryKey: areaDetailKeys.measurements(areaId ?? 'none'),
-    queryFn: () => areasApi.measurements(areaId as string, { page: 1, limit: 50 }),
-    enabled: Boolean(areaId) && enabled,
+    queryKey: areaDetailKeys.measurements(areaId, treeId, page),
+    queryFn: () => areasApi.measurements(areaId, { page, limit: 25, tree_id: treeId || undefined }),
     staleTime: 15_000
   })
 }

@@ -2,8 +2,9 @@ import { apiClient } from '@/libs/api'
 
 import type {
   IncidentDto,
+  IncidentDetail,
   IncidentSeverity,
-  SurveyorUserDto,
+  TriageIncidentInput,
   TreeOptionDto
 } from './types'
 
@@ -11,11 +12,6 @@ export interface CreateIncidentInput {
   tree_id: string
   severity: IncidentSeverity
   description: string
-}
-
-export interface TriageIncidentInput {
-  status: 'INSPECTION_ASSIGNED' | 'RESOLVED'
-  assignee_id?: string
 }
 
 export const incidentsApi = {
@@ -27,8 +23,12 @@ export const incidentsApi = {
     return apiClient.get<TreeOptionDto[]>('/trees')
   },
 
-  surveyors(): Promise<SurveyorUserDto[]> {
-    return apiClient.get<SurveyorUserDto[]>('/users')
+  detail(id: string): Promise<IncidentDetail> {
+    return apiClient.get<IncidentDetail>(`/admin/incidents/${encodeURIComponent(id)}`)
+  },
+
+  evidenceUrl(id: string): Promise<{ url: string }> {
+    return apiClient.get<{ url: string }>(`/evidence/${encodeURIComponent(id)}/url`)
   },
 
   create(input: CreateIncidentInput): Promise<IncidentDto> {

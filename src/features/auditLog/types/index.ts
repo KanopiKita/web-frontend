@@ -32,11 +32,22 @@ export type AuditModuleFilter =
   | 'SURVEY_SYNC'
   | 'COMMERCE'
   | 'INCIDENT'
+  | 'ASSIGNMENT'
   | 'REGISTRY'
+  | 'ONBOARDING'
+  | 'RBAC'
 
 export interface AuditModuleFilterOption {
   value: AuditModuleFilter
   label: string
+}
+
+export interface AuditFilters {
+  from: string
+  to: string
+  actor: string
+  module: AuditModuleFilter
+  q: string
 }
 
 /** Color palette used for the timeline dot and status chip. */
@@ -57,10 +68,15 @@ export interface AuditLogTableProps {
 
 export interface AuditLogPageController {
   events: AuditEventRow[]
-  filteredEvents: AuditEventRow[]
   loading: boolean
   error: string | null
-  moduleFilter: AuditModuleFilter
-  setModuleFilter: (value: AuditModuleFilter) => void
+  exportError: string | null
+  exporting: boolean
+  total: number
+  page: number
+  rowsPerPage: number
+  setPage: (page: number) => void
+  setRowsPerPage: (size: number) => void
+  applyFilters: (filters: AuditFilters) => void
   exportCsv: () => void
 }

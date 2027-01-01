@@ -11,19 +11,28 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 
 import { useRolesQuery, useUserRoleMutation, useUserRolesQuery } from '@/features/access/hooks/useRbac'
 import type { ManageUserRolesDialogProps } from '../types'
 
 export default function ManageUserRolesDialog({ user, onClose, onSaved }: ManageUserRolesDialogProps) {
-  const { data: roles = [] } = useRolesQuery()
-  const { data: current, isLoading } = useUserRolesQuery(user?.id ?? null)
+  const { data: roles = [], error: rolesError } = useRolesQuery()
+  const { data: current, isLoading, error: currentError } = useUserRolesQuery(user?.id ?? null)
   const mutation = useUserRoleMutation()
   const [globalRoleIds, setGlobalRoleIds] = useState<string[]>([])
   const [orgRoleIds, setOrgRoleIds] = useState<string[]>([])
+  const [selectedOrganization, setSelectedOrganization] = useState('')
 
-  const orgId = user?.organizationId ?? null
+  const singleRole = current?.organization_role_limit === 1
+  const orgId = selectedOrganization || user?.organizationId || (singleRole ? current?.roles[0]?.orgId : null)
+
+  useEffect(() => {
+    setSelectedOrganization('')
+  }, [user?.id])
 
   useEffect(() => {
     if (!current) return
@@ -42,7 +51,9 @@ export default function ManageUserRolesDialog({ user, onClose, onSaved }: Manage
     if (!user) return
 
     try {
-      await mutation.mutateAsync({ userId: user.id, input: { org_id: null, role_ids: globalRoleIds } })
+      if (!singleRole) {
+        await mutation.mutateAsync({ userId: user.id, input: { org_id: null, role_ids: globalRoleIds } })
+      }
 
       if (orgId) {
         await mutation.mutateAsync({ userId: user.id, input: { org_id: orgId, role_ids: orgRoleIds } })
@@ -55,7 +66,7 @@ export default function ManageUserRolesDialog({ user, onClose, onSaved }: Manage
     }
   }
 
-  const errorMessage = mutation.error instanceof Error ? mutation.error.message : null
+  const errorMessage = (mutation.error ?? rolesError ?? currentError)?.message
 
   return (
     <Dialog open={Boolean(user)} onClose={onClose} maxWidth='sm' fullWidth>
@@ -72,6 +83,26 @@ export default function ManageUserRolesDialog({ user, onClose, onSaved }: Manage
           </Alert>
         )}
 
+        {singleRole ? (
+          <Stack spacing={2}>
+            <TextField select label='Organisasi' value={orgId ?? ''} disabled={current?.editable === false || mutation.isPending}
+              onChange={event => setSelectedOrganization(event.target.value)}>
+              <MenuItem value='' disabled>Pilih organisasi</MenuItem>
+              {current?.organizations?.map(org => <MenuItem key={org.id} value={org.id}>{org.name}</MenuItem>)}
+            </TextField>
+            <TextField select label='Role organisasi' value={orgRoleIds[0] ?? ''}
+              disabled={!orgId || current?.editable === false || mutation.isPending || current?.roles.some(
+                membership => membership.orgId === orgId && membership.role.bypassPermissions
+              )}
+              onChange={event => setOrgRoleIds(event.target.value ? [event.target.value] : [])}>
+              <MenuItem value=''>Tanpa role aktif</MenuItem>
+              {orgRoles.map(role => <MenuItem key={role.id} value={role.id}>{role.name} ({role.code})</MenuItem>)}
+              {current?.roles.filter(item => item.orgId === orgId && item.role.scopeType === 'system').map(item => (
+                <MenuItem key={item.roleId} value={item.roleId} disabled>{item.role.name}</MenuItem>
+              ))}
+            </TextField>
+          </Stack>
+        ) : <>
         <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
           Role Platform (global)
         </Typography>
@@ -120,10 +151,16 @@ export default function ManageUserRolesDialog({ user, onClose, onSaved }: Manage
             Pengguna ini tidak memiliki organisasi aktif.
           </Typography>
         )}
+        </>}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Batal</Button>
-        <Button variant='contained' onClick={() => void save()} disabled={mutation.isPending}>
+        <Button variant='contained' onClick={() => void save()} disabled={
+          mutation.isPending || isLoading || !current || Boolean(rolesError || currentError) ||
+          (singleRole && (!orgId || current.editable === false || current.roles.some(
+            membership => membership.orgId === orgId && membership.role.bypassPermissions
+          )))
+        }>
           Simpan Role
         </Button>
       </DialogActions>

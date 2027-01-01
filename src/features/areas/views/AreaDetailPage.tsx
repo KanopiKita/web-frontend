@@ -45,11 +45,11 @@ export default function AreaDetailPage({ areaId }: Props) {
 
     if (!initialized.current) {
       initialized.current = true
-      if (requestedEdit === 'info') page.openForm(areaId)
-      if (requestedEdit === 'webgis') page.beginEdit(areaId)
+      if (page.canManage && requestedEdit === 'info') page.openForm(areaId)
+      if (page.canManage && requestedEdit === 'webgis') page.beginEdit(areaId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areaId, requestedEdit, page.profile, page.areaList.length])
+  }, [areaId, requestedEdit, page.profile, page.areaList.length, page.canManage])
 
   if (page.session.isError || page.areas.isError) {
     return (

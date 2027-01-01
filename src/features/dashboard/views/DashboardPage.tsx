@@ -25,7 +25,8 @@ import { useDashboardPage } from '../hooks/useDashboardPage'
 
 export default function DashboardPage() {
   const {
-    roleDef,
+    roleLabel,
+    canReview,
     kpis,
     pendingReviews,
     health,
@@ -57,7 +58,7 @@ export default function DashboardPage() {
                   Selamat Datang di Kanopi Kita Backoffice
                 </Typography>
                 <Chip
-                  label={roleDef.label}
+                  label={roleLabel}
                   size='small'
                   sx={{
                     bgcolor: '#C8E66A',
@@ -126,7 +127,7 @@ export default function DashboardPage() {
       {/* Main Grid: Priority Survey Submissions & Health Stats */}
       <Grid container spacing={5} sx={{ width: '100%', m: 0 }}>
         {/* Table: Antrean Review Survei Lapangan */}
-        <Grid size={{ xs: 12, lg: 8 }}>
+        {canReview && <Grid size={{ xs: 12, lg: 8 }}>
           <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
             <CardHeader
               title={
@@ -231,14 +232,14 @@ export default function DashboardPage() {
               </Table>
             </TableContainer>
           </Card>
-        </Grid>
+        </Grid>}
 
         {/* Side Panel: Quick Actions & Health Overview */}
-        <Grid size={{ xs: 12, lg: 4 }}>
+        <Grid size={{ xs: 12, lg: canReview ? 4 : 12 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: '100%' }}>
             {/* Quick Actions Card (Role-Adaptive) */}
             <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', maxWidth: '100%' }}>
-              <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Aksi Cepat ({roleDef.shortLabel})</Typography>} />
+              <CardHeader title={<Typography variant='h6' sx={{ fontWeight: 700 }}>Aksi Cepat ({roleLabel})</Typography>} />
               <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {quickActions.map(action => (
                   <Button

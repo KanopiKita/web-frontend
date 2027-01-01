@@ -26,8 +26,7 @@ const IncidentsPage = () => {
     treeOptions,
     treeError,
     selectedIncident,
-    surveyors,
-    assigneeId,
+    triageError,
     isCreating,
     isTriaging,
     openCreate,
@@ -35,7 +34,6 @@ const IncidentsPage = () => {
     submitCreate,
     openTriage,
     closeTriage,
-    changeAssignee,
     triage,
     clearFeedback
   } = useIncidentsPage()
@@ -96,10 +94,9 @@ const IncidentsPage = () => {
       />
 
       <TriageIncidentDialog
+        key={selectedIncident?.id ?? 'closed'}
         incident={selectedIncident}
-        surveyors={surveyors}
-        assigneeId={assigneeId}
-        onAssigneeChange={changeAssignee}
+        error={triageError}
         onClose={closeTriage}
         onTriage={triage}
         isPending={isTriaging}

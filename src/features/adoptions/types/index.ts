@@ -4,8 +4,6 @@ import type { UseFormReturn } from 'react-hook-form'
 
 import type { z } from 'zod'
 
-import type { KanopiRoleCode } from '@/libs/rbacConfig'
-
 import type { createAdoptionOrderSchema } from '../schemas'
 
 export type AdoptionOrderStatus = 'PAID' | 'PENDING' | 'CANCELLED' | 'EXPIRED'
@@ -89,7 +87,8 @@ export interface FeedbackState {
 export interface AdoptionOrdersTableProps {
   rows: AdoptionOrderRow[]
   loading: boolean
-  role: KanopiRoleCode
+  canOrder: boolean
+  canReconcile: boolean
   submitting: boolean
   onReconcile: (orderNo: string) => void
 }
@@ -105,7 +104,8 @@ export interface CreateAdoptionOrderDialogProps {
 }
 
 export interface AdoptionsPageController {
-  role: KanopiRoleCode
+  canOrder: boolean
+  canReconcile: boolean
   packages: AdoptionPackageDto[]
   eligibleTrees: AdoptionTreeDto[]
   rows: AdoptionOrderRow[]

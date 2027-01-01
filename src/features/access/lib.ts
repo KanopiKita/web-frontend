@@ -26,9 +26,16 @@ export function isRouteAllowed(access: AccessPayload | undefined, pathname: stri
 
   const cleanPath = pathname.split('?')[0].replace(/\/$/, '') || '/dashboard'
 
+  if (cleanPath === '/dashboard/reports') return hasPermission(access, 'reports.read')
+
   if (cleanPath === '/' || cleanPath === '/home') return true
   if (ALWAYS_ALLOWED_ROUTES.includes(cleanPath)) return true
   if (access.is_superadmin) return true
+
+  if (cleanPath === '/dashboard/trees/create') {
+    return (access.routes.includes('/dashboard/trees') || access.routes.includes(cleanPath)) &&
+      (hasPermission(access, 'trees.create') || access.capabilities.includes('tree.register.scoped'))
+  }
 
   const detailPrefix = DETAIL_ROUTE_PREFIXES.find(prefix => cleanPath.startsWith(prefix))
   if (detailPrefix) {

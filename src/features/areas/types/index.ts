@@ -206,6 +206,11 @@ export interface AreaCarbonSummary {
   }
 }
 
+export interface MeasurementHistoryProps {
+  areaId: string
+  trees: { id: string; treeCode: string }[]
+}
+
 export interface AreaMeasurement {
   id: string
   area_id: string
@@ -218,6 +223,9 @@ export interface AreaMeasurement {
   fertilized: boolean
   watered: boolean
   photo_url: string | null
+  evidence_ids?: string[]
+  submitted_by?: string | null
+  previous?: { height_m: number | null; dbh_cm: number | null; health_status: string | null } | null
   notes: string | null
   created_at: string
   tree?: {
