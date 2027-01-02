@@ -53,7 +53,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
   const [ready, setReady] = useState(false)
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [drawing, setDrawing] = useState(false)
-  const [mapError, setMapError] = useState(false)
   const [popupTreeId, setPopupTreeId] = useState<string | null>(null)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const popupTree = props.trees.find(tree => tree.id === popupTreeId)
@@ -358,14 +357,14 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             feature.geometry.type === 'Polygon'
         )
       const geometry = fromFeatures({ type: 'FeatureCollection', features })
-      latest.current.onSubAreaChange?.(
-        geometry
-          ? {
-              type: 'MultiPolygon',
-              coordinates: geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
-            }
-          : null
-      )
+      const singlePolygon = geometry
+        ? geometry.type === 'Polygon'
+          ? geometry
+          : geometry.coordinates.length === 1
+            ? ({ type: 'Polygon' as const, coordinates: geometry.coordinates[0] } as Polygon)
+            : geometry
+        : null
+      latest.current.onSubAreaChange?.(singlePolygon as any)
     }
     map.on('draw.create', sync)
     map.on('draw.update', sync)
@@ -571,9 +570,9 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             : 'Klik polygon untuk memilih, klik lagi untuk mengedit titik. Geser titik; klik titik tengah untuk menambah titik. Delete menghapus pilihan.'}
         </Alert>
       )}
-      {mapError && (
-        <Alert severity='warning' sx={{ borderRadius: 0 }}>
-          Sebagian peta dasar gagal dimuat. Periksa koneksi internet atau coba Peta Jalan setelah keluar dari mode edit.
+      {props.subAreaDrawing && props.subAreaError && (
+        <Alert severity='error' sx={{ borderRadius: 0 }}>
+          {props.subAreaError}
         </Alert>
       )}
       <Box sx={{ position: 'relative', width: '100%', aspectRatio: '4 / 3', minHeight: 0 }}>
@@ -582,7 +581,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           initialViewState={{ longitude: 118, latitude: -2, zoom: 4 }}
           mapStyle={mapStyle}
           onLoad={() => setReady(true)}
-          onError={() => setMapError(true)}
           cursor={props.placingTree || props.subAreaDrawing ? 'crosshair' : undefined}
           interactiveLayerIds={editing || props.subAreaDrawing ? [] : ['tree-point-hit', 'area-fill']}
           onClick={event => {
