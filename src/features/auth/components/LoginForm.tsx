@@ -50,6 +50,7 @@ const LoginForm = ({
         <TextField
           autoFocus
           fullWidth
+          size='small'
           type='email'
           label='Email'
           placeholder='nama@organisasi.or.id'
@@ -57,11 +58,16 @@ const LoginForm = ({
           slotProps={{ htmlInput: { inputMode: 'email' } }}
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
+          sx={{
+            '& .MuiOutlinedInput-root': { minHeight: 44, borderRadius: '10px' },
+            '& .MuiOutlinedInput-input': { paddingTop: '9px', paddingBottom: '9px' }
+          }}
           {...register('email')}
         />
 
         <TextField
           fullWidth
+          size='small'
           label='Kata Sandi'
           type={showPassword ? 'text' : 'password'}
           autoComplete='current-password'
@@ -83,6 +89,10 @@ const LoginForm = ({
                 </InputAdornment>
               )
             }
+          }}
+          sx={{
+            '& .MuiOutlinedInput-root': { minHeight: 44, borderRadius: '10px' },
+            '& .MuiOutlinedInput-input': { paddingTop: '9px', paddingBottom: '9px' }
           }}
           {...register('password')}
         />
@@ -123,16 +133,18 @@ const LoginForm = ({
           fullWidth
           variant='contained'
           type='submit'
-          size='large'
           disabled={isPending}
           sx={{
             bgcolor: '#176B4D',
             color: '#ffffff',
             fontWeight: 600,
-            py: 1.5,
+            minHeight: 44,
+            py: 0,
+            px: 2,
             borderRadius: '10px',
             textTransform: 'none',
-            fontSize: '1rem',
+            fontSize: '0.9375rem',
+            lineHeight: 1.2,
             '&:hover': { bgcolor: '#104D39' }
           }}
         >
