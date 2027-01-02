@@ -16,6 +16,7 @@ import {
   IconButton,
   MenuItem,
   Stack,
+  TablePagination,
   TextField,
   Tooltip,
   Typography
@@ -216,14 +217,59 @@ export default function TreesPage() {
       )}
       {page.profile && !page.canRead && <Alert severity='warning'>Anda tidak memiliki akses inventaris pohon.</Alert>}
       <Card>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ p: 3 }}>
+        <Box sx={{ p: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
           <TextField
             size='small'
             label='Cari kode, spesies, kawasan'
             value={page.search}
             onChange={event => page.setSearch(event.target.value)}
-            sx={{ flex: 1 }}
+            sx={{ flex: '1 1 260px', minWidth: 220 }}
           />
+          <TextField
+            select
+            size='small'
+            label='Kawasan'
+            value={page.areaFilter}
+            onChange={event => page.setAreaFilter(event.target.value)}
+            sx={{ minWidth: 200, flex: '0 1 240px' }}
+          >
+            <MenuItem value='ALL'>Semua Kawasan</MenuItem>
+            {page.areaOptions.map(area => (
+              <MenuItem key={area.id} value={area.id}>
+                {area.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size='small'
+            label='Spesies Pohon'
+            value={page.speciesFilter}
+            onChange={event => page.setSpeciesFilter(event.target.value)}
+            sx={{ minWidth: 240, flex: '1 1 260px' }}
+          >
+            <MenuItem value='ALL'>Semua Spesies</MenuItem>
+            {page.speciesOptions.map(species => (
+              <MenuItem key={species.id} value={species.id}>
+                {species.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size='small'
+            label='Kondisi'
+            value={page.healthFilter}
+            onChange={event => page.setHealthFilter(event.target.value)}
+            sx={{ minWidth: 180 }}
+          >
+            <MenuItem value='ALL'>Semua Kondisi</MenuItem>
+            {Object.entries(healthLabels).map(([value, label]) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
           <TextField
             select
             size='small'
@@ -240,7 +286,15 @@ export default function TreesPage() {
               </MenuItem>
             ))}
           </TextField>
-        </Stack>
+          <Button
+            variant='text'
+            size='small'
+            onClick={page.resetFilters}
+            sx={{ textTransform: 'none', color: 'text.secondary' }}
+          >
+            Reset Filter
+          </Button>
+        </Box>
         <DataTable
           rows={page.rows}
           columns={columns}
@@ -250,6 +304,19 @@ export default function TreesPage() {
           emptyMessage='Belum ada pohon yang sesuai.'
           ariaLabel='Inventaris pohon'
         />
+        {!page.trees.isError && page.profile && !page.trees.isPending && page.filteredTotal > 0 && (
+          <TablePagination
+            component='div'
+            count={page.filteredTotal}
+            page={page.page}
+            rowsPerPage={page.rowsPerPage}
+            rowsPerPageOptions={[10, 25, 50, 100]}
+            onPageChange={(_, index) => page.setPage(index)}
+            onRowsPerPageChange={event => page.setRowsPerPage(Number(event.target.value))}
+            labelRowsPerPage='Baris per halaman'
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} dari ${count}`}
+          />
+        )}
         {page.trees.isError && (
           <Button sx={{ m: 2 }} onClick={() => void page.trees.refetch()}>
             Coba Lagi

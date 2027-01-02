@@ -22,6 +22,53 @@ export const adoptionLabels: Record<string, string> = {
   ADOPTED: 'Diadopsi',
   SUSPENDED: 'Ditangguhkan'
 }
+export interface TreeListFilters {
+  search: string
+  areaId: string
+  speciesId: string
+  healthStatus: string
+  status: string
+}
+
+export function filterTrees(trees: TreeRecord[], filters: TreeListFilters): TreeRecord[] {
+  const term = filters.search.trim().toLowerCase()
+
+  return trees.filter(tree => {
+    if (term) {
+      const haystack =
+        `${tree.treeCode} ${tree.species.localName} ${tree.species.scientificName} ${tree.area.name}`.toLowerCase()
+
+      if (!haystack.includes(term)) return false
+    }
+
+    if (filters.areaId !== 'ALL' && tree.area.id !== filters.areaId && tree.areaId !== filters.areaId) {
+      return false
+    }
+
+    if (
+      filters.speciesId !== 'ALL' &&
+      tree.species.id !== filters.speciesId &&
+      tree.speciesId !== filters.speciesId
+    ) {
+      return false
+    }
+
+    if (filters.healthStatus !== 'ALL' && tree.healthStatus !== filters.healthStatus) {
+      return false
+    }
+
+    if (
+      filters.status !== 'ALL' &&
+      tree.adoptionStatus !== filters.status &&
+      tree.verificationStatus !== filters.status
+    ) {
+      return false
+    }
+
+    return true
+  })
+}
+
 export function formatPrice(price: number | null) {
   return price === null
     ? 'Mengikuti harga paket'

@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { assignFieldNames, fieldNameFromLabel, fromTemplateFieldForm } from '../src/features/formTemplates/lib'
 import { formTemplateFormSchema } from '../src/features/formTemplates/schemas'
 import { toIncidentRow } from '../src/features/incidents/lib'
+import { filterTrees } from '../src/features/trees/lib'
 import { toUserRow } from '../src/features/users/lib'
 import { checkoutSchema, gatewaySchema } from '../src/features/payment-gateway/schemas'
 
@@ -95,6 +96,47 @@ test('form template select options are stored as a list and must not be empty', 
     }).success,
     true
   )
+})
+
+test('tree inventory filters by area, species, condition, and status', () => {
+  const tree = (overrides: Record<string, unknown> = {}) =>
+    ({
+      id: 't1',
+      treeCode: 'KNP-001',
+      areaId: 'area-1',
+      speciesId: 'sp-1',
+      area: { id: 'area-1', name: 'Kawasan A' },
+      species: { id: 'sp-1', localName: 'Bakau', scientificName: 'Rhizophora' },
+      healthStatus: 'HEALTHY',
+      verificationStatus: 'VERIFIED',
+      adoptionStatus: 'ELIGIBLE',
+      ...overrides
+    }) as never
+
+  const trees = [
+    tree(),
+    tree({
+      id: 't2',
+      treeCode: 'KNP-002',
+      areaId: 'area-2',
+      speciesId: 'sp-2',
+      area: { id: 'area-2', name: 'Kawasan B' },
+      species: { id: 'sp-2', localName: 'Api-api', scientificName: 'Avicennia' },
+      healthStatus: 'CRITICAL',
+      verificationStatus: 'PENDING',
+      adoptionStatus: 'UNAVAILABLE'
+    })
+  ]
+
+  const base = { search: '', areaId: 'ALL', speciesId: 'ALL', healthStatus: 'ALL', status: 'ALL' }
+
+  assert.equal(filterTrees(trees, base).length, 2)
+  assert.deepEqual(filterTrees(trees, { ...base, areaId: 'area-1' }).map(item => item.id), ['t1'])
+  assert.deepEqual(filterTrees(trees, { ...base, speciesId: 'sp-2' }).map(item => item.id), ['t2'])
+  assert.deepEqual(filterTrees(trees, { ...base, healthStatus: 'CRITICAL' }).map(item => item.id), ['t2'])
+  assert.deepEqual(filterTrees(trees, { ...base, status: 'PENDING' }).map(item => item.id), ['t2'])
+  assert.deepEqual(filterTrees(trees, { ...base, status: 'ELIGIBLE' }).map(item => item.id), ['t1'])
+  assert.deepEqual(filterTrees(trees, { ...base, search: 'kawasan b' }).map(item => item.id), ['t2'])
 })
 
 test('incident mapper normalizes severity and triage labels', () => {
