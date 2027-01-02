@@ -8,7 +8,7 @@ import type { MapRef } from 'react-map-gl/maplibre'
 import type { IControl, StyleSpecification } from 'maplibre-gl'
 import MapboxDraw from '@mapbox/mapbox-gl-draw'
 import type { FeatureCollection, Polygon } from 'geojson'
-import { Alert, Box, Button, Chip, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { areaHectares, boundaryBounds, formatHectares, fromFeatures, toFeatures } from '../lib'
 import type { AreaMapProps, BoundaryCollection, DrawingPolygonState } from '../types'
@@ -23,6 +23,21 @@ Object.assign(MapboxDraw.constants.classes, {
   CONTROL_GROUP: 'maplibregl-ctrl-group',
   ATTRIBUTION: 'maplibregl-ctrl-attrib'
 })
+
+const ZONE_COLORS = [
+  '#2563EB',
+  '#DC2626',
+  '#059669',
+  '#7C3AED',
+  '#D97706',
+  '#0891B2',
+  '#DB2777',
+  '#4D7C0F',
+  '#9333EA',
+  '#EA580C',
+  '#0D9488',
+  '#65A30D'
+]
 
 export default function AreaBoundaryMap(props: AreaMapProps) {
   const { areas, selectedId, editing, disabled, draft, onChange, onSelect, onError, onSave, onCancel, onImport } = props
@@ -40,6 +55,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
   const [drawing, setDrawing] = useState(false)
   const [mapError, setMapError] = useState(false)
   const [popupTreeId, setPopupTreeId] = useState<string | null>(null)
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const popupTree = props.trees.find(tree => tree.id === popupTreeId)
   const treePoints = useMemo(
     () => ({
@@ -57,19 +73,21 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
     [props.trees, selectedId]
   )
 
-  const zoneFeatures = useMemo(
-    () => ({
+  const zoneFeatures = useMemo(() => {
+    const zones = (props.zones ?? []).filter(zone => zone.geojson_polygon)
+    return {
       type: 'FeatureCollection' as const,
-      features: (props.zones ?? [])
-        .filter(zone => zone.geojson_polygon)
-        .map(zone => ({
-          type: 'Feature' as const,
-          properties: { id: zone.id, name: zone.name },
-          geometry: zone.geojson_polygon!
-        }))
-    }),
-    [props.zones]
-  )
+      features: zones.map((zone, index) => ({
+        type: 'Feature' as const,
+        properties: {
+          id: zone.id,
+          name: zone.name,
+          color: ZONE_COLORS[index % ZONE_COLORS.length]
+        },
+        geometry: zone.geojson_polygon!
+      }))
+    }
+  }, [props.zones])
 
   const mapStyle = useMemo<StyleSpecification>(
     () => ({
@@ -112,7 +130,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
   useEffect(() => {
     if (!ready || !mapRef.current) return
     const map = mapRef.current.getMap()
-    const bounds = editing ? null : boundaryBounds(selectedGeometry ?? null)
+    const bounds = editing || props.subAreaDrawing ? null : boundaryBounds(selectedGeometry ?? null)
 
     if (!bounds) {
       map.setMaxBounds(null)
@@ -149,7 +167,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
       map.setMaxBounds(null)
       map.setMinZoom(0)
     }
-  }, [ready, editing, selectedGeometry])
+  }, [ready, editing, selectedGeometry, props.subAreaDrawing])
 
   useEffect(() => {
     if (!ready || !editing || !mapRef.current) return
@@ -273,6 +291,49 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
     }
   }, [draft, drawing, editing, ready])
 
+  // Mode menggambar polygon sub-area baru.
+  useEffect(() => {
+    if (!ready || !props.subAreaDrawing || !mapRef.current) return
+    const map = mapRef.current.getMap()
+    const draw = new MapboxDraw({
+      displayControlsDefault: false,
+      controls: { trash: false },
+      keybindings: true
+    })
+    map.addControl(draw as unknown as IControl, 'top-left')
+    if (latest.current.subAreaDraft) {
+      draw.set(toFeatures(latest.current.subAreaDraft))
+    } else {
+      draw.changeMode('draw_polygon')
+    }
+    const sync = () => {
+      const features = draw
+        .getAll()
+        .features.filter(
+          (feature): feature is FeatureCollection<Polygon>['features'][number] =>
+            feature.geometry.type === 'Polygon'
+        )
+      const geometry = fromFeatures({ type: 'FeatureCollection', features })
+      latest.current.onSubAreaChange?.(
+        geometry
+          ? {
+              type: 'MultiPolygon',
+              coordinates: geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+            }
+          : null
+      )
+    }
+    map.on('draw.create', sync)
+    map.on('draw.update', sync)
+    map.on('draw.delete', sync)
+    return () => {
+      map.off('draw.create', sync)
+      map.off('draw.update', sync)
+      map.off('draw.delete', sync)
+      map.removeControl(draw as unknown as IControl)
+    }
+  }, [ready, props.subAreaDrawing])
+
   useEffect(() => {
     if (!drawRef.current) return
     const map = mapRef.current?.getMap()
@@ -330,24 +391,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           <ToggleButton value='satellite'>Satelit</ToggleButton>
           <ToggleButton value='streets'>Peta Jalan</ToggleButton>
         </ToggleButtonGroup>
-        <Button
-          size='small'
-          onClick={() => {
-            const geometry = editing ? draft : selectedGeometry
-            const all = geometry ?? {
-              type: 'MultiPolygon' as const,
-              coordinates: areas.flatMap(area =>
-                area.boundaries_geojson
-                  ? toFeatures(area.boundaries_geojson).features.map(feature => feature.geometry.coordinates)
-                  : []
-              )
-            }
-            const bounds = boundaryBounds(geometry ?? (all.coordinates.length ? all : null))
-            if (bounds) mapRef.current?.fitBounds(bounds, { padding: 64, maxZoom: 17 })
-          }}
-        >
-          Fokus Batas
-        </Button>
         {editing && (
           <>
             <Button
@@ -391,7 +434,55 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             {props.placingTree ? 'Batal Pilih Titik' : 'Daftarkan Pohon'}
           </Button>
         )}
-        <Chip size='small' label={`${treePoints.features.length} titik pohon`} variant='outlined' sx={{ ml: 'auto' }} />
+        <Stack direction='row' spacing={1} alignItems='center' sx={{ ml: 'auto' }}>
+          <Chip size='small' label={`${treePoints.features.length} titik pohon`} variant='outlined' />
+          <IconButton
+            size='small'
+            aria-label='Menu aksi peta kawasan'
+            onClick={event => setMenuAnchor(event.currentTarget)}
+            sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px' }}
+          >
+            <i className='ri-more-2-fill' />
+          </IconButton>
+          <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+            <MenuItem
+              disabled={editing || !props.onStartAreaEdit}
+              onClick={() => {
+                setMenuAnchor(null)
+                props.onStartAreaEdit?.()
+              }}
+            >
+              {selectedGeometry ? 'Edit Shape Kawasan' : 'Atur Kawasan Utama'}
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null)
+                const geometry = editing ? draft : selectedGeometry
+                const all = geometry ?? {
+                  type: 'MultiPolygon' as const,
+                  coordinates: areas.flatMap(area =>
+                    area.boundaries_geojson
+                      ? toFeatures(area.boundaries_geojson).features.map(feature => feature.geometry.coordinates)
+                      : []
+                  )
+                }
+                const bounds = boundaryBounds(geometry ?? (all.coordinates.length ? all : null))
+                if (bounds) mapRef.current?.fitBounds(bounds, { padding: 64, maxZoom: 17 })
+              }}
+            >
+              Fokus Area
+            </MenuItem>
+            <MenuItem
+              disabled={editing || props.subAreaDrawing || !props.onCreateSubArea}
+              onClick={() => {
+                setMenuAnchor(null)
+                props.onCreateSubArea?.()
+              }}
+            >
+              Buat Sub Area
+            </MenuItem>
+          </Menu>
+        </Stack>
       </Stack>
       {props.placingTree && (
         <Alert severity='info' sx={{ borderRadius: 0 }}>
@@ -418,10 +509,10 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           mapStyle={mapStyle}
           onLoad={() => setReady(true)}
           onError={() => setMapError(true)}
-          cursor={props.placingTree ? 'crosshair' : undefined}
-          interactiveLayerIds={editing ? [] : ['tree-point-hit', 'area-fill']}
+          cursor={props.placingTree || props.subAreaDrawing ? 'crosshair' : undefined}
+          interactiveLayerIds={editing || props.subAreaDrawing ? [] : ['tree-point-hit', 'area-fill']}
           onClick={event => {
-            if (disabled) return
+            if (disabled || props.subAreaDrawing) return
             if (props.placingTree) {
               const { lat, lng } = event.lngLat
               if (!selectedGeometry || !booleanPointInPolygon([lng, lat], selectedGeometry)) {
@@ -476,12 +567,12 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             <Layer
               id='area-zone-fill'
               type='fill'
-              paint={{ 'fill-color': '#F59E0B', 'fill-opacity': 0.22 }}
+              paint={{ 'fill-color': ['get', 'color'], 'fill-opacity': 0.25 }}
             />
             <Layer
               id='area-zone-outline'
               type='line'
-              paint={{ 'line-color': '#B45309', 'line-width': 1.6, 'line-dasharray': [2, 2] }}
+              paint={{ 'line-color': ['get', 'color'], 'line-width': 2 }}
             />
           </Source>
           <Source id='tree-points' type='geojson' data={treePoints}>
@@ -510,6 +601,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             popupTree.latitude !== null &&
             popupTree.longitude !== null &&
             !editing &&
+            !props.subAreaDrawing &&
             !props.placingTree && (
               <Popup
                 latitude={popupTree.latitude}
@@ -581,6 +673,40 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           </Button>
           <Button variant='contained' disabled={disabled || drawing} onClick={onSave}>
             {disabled ? 'Menyimpan…' : 'Simpan Batas'}
+          </Button>
+        </Stack>
+      )}
+      {props.subAreaDrawing && (
+        <Stack
+          direction='row'
+          alignItems='center'
+          flexWrap='wrap'
+          gap={2}
+          sx={{ p: 2, bgcolor: 'background.paper', borderTop: 1, borderColor: 'divider' }}
+        >
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Typography variant='subtitle2'>Menggambar Sub Area: {props.subAreaName || '-'}</Typography>
+            <Typography variant='caption' color='text.secondary'>
+              {props.subAreaDraft
+                ? `Luas perkiraan: ${formatHectares(areaHectares(props.subAreaDraft))}`
+                : 'Klik peta untuk menggambar polygon sub-area, lalu klik titik awal untuk menutup polygon.'}
+            </Typography>
+            {props.subAreaError && (
+              <Typography variant='caption' color='error' display='block'>
+                {props.subAreaError}
+              </Typography>
+            )}
+          </Box>
+          <Button disabled={props.subAreaSaving} onClick={props.onCancelSubArea}>
+            Batal
+          </Button>
+          <Button
+            variant='contained'
+            disabled={props.subAreaSaving || !props.subAreaDraft}
+            onClick={props.onSaveSubArea}
+            sx={{ bgcolor: '#176B4D', '&:hover': { bgcolor: '#104D39' } }}
+          >
+            {props.subAreaSaving ? 'Menyimpan...' : 'Simpan Sub Area'}
           </Button>
         </Stack>
       )}

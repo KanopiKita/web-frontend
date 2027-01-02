@@ -107,6 +107,16 @@ export interface AreaMapProps {
   onEditTree: (id: string) => void
   zones?: AreaZone[]
   height?: number | string
+  onStartAreaEdit?: () => void
+  onCreateSubArea?: () => void
+  subAreaDrawing?: boolean
+  subAreaName?: string
+  subAreaDraft?: AreaGeometry | null
+  subAreaError?: string | null
+  subAreaSaving?: boolean
+  onSubAreaChange?: (geometry: AreaGeometry | null) => void
+  onSaveSubArea?: () => void
+  onCancelSubArea?: () => void
 }
 export interface AreaFormProps {
   open: boolean

@@ -200,6 +200,7 @@ export default function AreaDetailPage({ areaId }: Props) {
         onCancelTree={page.cancelTree}
         onPickTree={page.pickTree}
         onEditTree={page.editTree}
+        onStartAreaEdit={() => page.beginEdit(area.id)}
       />
 
       <input

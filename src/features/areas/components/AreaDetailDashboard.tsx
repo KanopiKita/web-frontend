@@ -43,9 +43,11 @@ import {
   useAreaDetailMutations,
   useAreaMonitoring,
   useAreaOverview,
+  useAreaZoneMutations,
   useAreaZones
 } from '../hooks/useAreaDetail'
 import AreaZonesPanel from './AreaZonesPanel'
+import SubAreaCreateDialog, { type SubAreaMetaInput } from './SubAreaCreateDialog'
 import MeasurementHistory from './MeasurementHistory'
 import { carbonStratumSchema, measurementSchema } from '../schemas'
 import type {
@@ -87,6 +89,7 @@ type Props = {
   onCancelTree: () => void
   onPickTree: (latitude: number, longitude: number) => void
   onEditTree: (id: string) => void
+  onStartAreaEdit?: () => void
 }
 
 const EMPTY_STRATUM: CarbonStratumFormValues = {
@@ -198,6 +201,7 @@ export default function AreaDetailDashboard({
   onCancelTree,
   onPickTree,
   onEditTree,
+  onStartAreaEdit,
 }: Props) {
   const areaId = area?.id ?? null
   const can = useCan()
@@ -207,6 +211,12 @@ export default function AreaDetailDashboard({
   const [carbonFeedback, setCarbonFeedback] = useState<string | null>(null)
   const [measurementFeedback, setMeasurementFeedback] = useState<string | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
+  const [subAreaModalOpen, setSubAreaModalOpen] = useState(false)
+  const [subAreaMeta, setSubAreaMeta] = useState<SubAreaMetaInput | null>(null)
+  const [subAreaDrawing, setSubAreaDrawing] = useState(false)
+  const [subAreaDraft, setSubAreaDraft] = useState<AreaGeometry | null>(null)
+  const [subAreaError, setSubAreaError] = useState<string | null>(null)
+  const [subAreaSaving, setSubAreaSaving] = useState(false)
 
   const overview = useAreaOverview(areaId)
   const contributions = useAreaContributions(areaId, can('areas.contributions.read'))
@@ -214,6 +224,7 @@ export default function AreaDetailDashboard({
   const carbon = useAreaCarbon(areaId, can('areas.carbon.read'))
   const mutations = useAreaDetailMutations(areaId)
   const zones = useAreaZones(areaId)
+  const zoneMutations = useAreaZoneMutations(areaId)
 
   const stratumForm = useForm<CarbonStratumFormValues>({
     resolver: zodResolver(carbonStratumSchema),
@@ -308,6 +319,42 @@ export default function AreaDetailDashboard({
     }
   })
 
+  const createSubArea = async (meta: SubAreaMetaInput, geometry: AreaGeometry | null) => {
+    if (!areaId || !geometry) return
+    await zoneMutations.create.mutateAsync({
+      ...meta,
+      geojson_polygon: geometry
+    })
+    setSubAreaModalOpen(false)
+    setSubAreaMeta(null)
+  }
+
+  const saveDrawnSubArea = async () => {
+    if (!areaId || !subAreaMeta || !subAreaDraft) return
+    setSubAreaSaving(true)
+    setSubAreaError(null)
+    try {
+      await zoneMutations.create.mutateAsync({
+        ...subAreaMeta,
+        geojson_polygon: subAreaDraft
+      })
+      setSubAreaDrawing(false)
+      setSubAreaDraft(null)
+      setSubAreaMeta(null)
+    } catch (error) {
+      setSubAreaError(areaError(error))
+    } finally {
+      setSubAreaSaving(false)
+    }
+  }
+
+  const cancelSubAreaDrawing = () => {
+    setSubAreaDrawing(false)
+    setSubAreaDraft(null)
+    setSubAreaMeta(null)
+    setSubAreaError(null)
+  }
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', px: { xs: 0, sm: 2 } }}>
@@ -361,6 +408,16 @@ export default function AreaDetailDashboard({
                   onEditTree={onEditTree}
                   zones={zones.data ?? []}
                   height={440}
+                  onStartAreaEdit={onStartAreaEdit}
+                  onCreateSubArea={() => setSubAreaModalOpen(true)}
+                  subAreaDrawing={subAreaDrawing}
+                  subAreaName={subAreaMeta?.name}
+                  subAreaDraft={subAreaDraft}
+                  subAreaError={subAreaError}
+                  subAreaSaving={subAreaSaving}
+                  onSubAreaChange={setSubAreaDraft}
+                  onSaveSubArea={() => void saveDrawnSubArea()}
+                  onCancelSubArea={cancelSubAreaDrawing}
                 />
               )}
             </Box>
@@ -868,6 +925,21 @@ export default function AreaDetailDashboard({
           </Button>
         </DialogActions>
       </Dialog>
+      {area && (
+        <SubAreaCreateDialog
+          open={subAreaModalOpen}
+          zones={zones.data ?? []}
+          onClose={() => setSubAreaModalOpen(false)}
+          onSubmit={createSubArea}
+          onDrawInstead={meta => {
+            setSubAreaMeta(meta)
+            setSubAreaDraft(null)
+            setSubAreaError(null)
+            setSubAreaModalOpen(false)
+            setSubAreaDrawing(true)
+          }}
+        />
+      )}
     </Box>
   )
 }
