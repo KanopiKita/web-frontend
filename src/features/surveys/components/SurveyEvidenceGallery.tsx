@@ -6,6 +6,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 import { evidenceApi } from '@/features/evidence/api'
@@ -87,14 +88,36 @@ const EvidenceCard = ({ item }: { item: SurveyEvidenceGalleryItem }) => {
 }
 
 export default function SurveyEvidenceGallery({ evidence }: { evidence: SurveyEvidenceGalleryItem[] }) {
-  if (evidence.length === 0) {
-    return <Alert severity='info'>Belum ada foto bukti yang terlampir pada laporan ini.</Alert>
+  const completed = evidence.filter(item => item.uploadState === 'completed')
+  const pendingCount = evidence.length - completed.length
+
+  if (completed.length === 0) {
+    return (
+      <Stack spacing={1}>
+        <Alert severity='info'>Belum ada foto bukti yang selesai diunggah untuk laporan ini.</Alert>
+        {pendingCount > 0 && (
+          <Alert severity='warning'>
+            {pendingCount} foto masih berstatus pending (proses unggah belum selesai). Jalankan sinkronisasi /
+            unggah ulang foto dari perangkat surveyor.
+          </Alert>
+        )}
+      </Stack>
+    )
   }
+
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-      {evidence.map(item => (
-        <EvidenceCard key={item.id} item={item} />
-      ))}
-    </Box>
+    <Stack spacing={1.5}>
+      {pendingCount > 0 && (
+        <Alert severity='warning'>
+          {pendingCount} percobaan unggah lama masih berstatus pending dan tidak ditampilkan. Foto yang berhasil
+          tersimpan ada di bawah ini.
+        </Alert>
+      )}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+        {completed.map(item => (
+          <EvidenceCard key={item.id} item={item} />
+        ))}
+      </Box>
+    </Stack>
   )
 }

@@ -167,16 +167,30 @@ const ReviewBatchDialog = ({
                 <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
                   Foto Bukti Lapangan
                 </Typography>
-                <Chip size='small' label={`${batch.evidence.length} foto`} variant='outlined' />
+                <Chip
+                  size='small'
+                  label={`${batch.evidence.filter(item => item.uploadState === 'completed').length} foto`}
+                  variant='outlined'
+                />
               </Box>
-              {batch.evidence.length > 0 ? (
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-                  {batch.evidence.map(item => (
-                    <EvidencePhoto key={item.id} item={item} />
-                  ))}
-                </Box>
+              {batch.evidence.some(item => item.uploadState === 'completed') ? (
+                <>
+                  {batch.evidence.some(item => item.uploadState !== 'completed') && (
+                    <Alert severity='warning' sx={{ mb: 1.5 }}>
+                      {batch.evidence.filter(item => item.uploadState !== 'completed').length} percobaan unggah
+                      berstatus pending dan tidak ditampilkan.
+                    </Alert>
+                  )}
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                    {batch.evidence
+                      .filter(item => item.uploadState === 'completed')
+                      .map(item => (
+                        <EvidencePhoto key={item.id} item={item} />
+                      ))}
+                  </Box>
+                </>
               ) : (
-                <Alert severity='info'>Belum ada foto bukti yang terlampir pada laporan ini.</Alert>
+                <Alert severity='info'>Belum ada foto bukti yang selesai diunggah pada laporan ini.</Alert>
               )}
             </Box>
 
