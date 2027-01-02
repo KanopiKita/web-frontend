@@ -104,7 +104,7 @@ export default function AreaDetailPage({ areaId }: Props) {
   const canPublish = canReview
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={3} sx={{ maxWidth: 1200, mx: 'auto', width: '100%' }}>
       <Box>
         <Button
           variant='text'
@@ -115,13 +115,19 @@ export default function AreaDetailPage({ areaId }: Props) {
           Kembali ke daftar kawasan
         </Button>
 
-        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent='space-between' gap={2}>
-          <Box>
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          justifyContent='space-between'
+          alignItems={{ xs: 'flex-start', md: 'flex-start' }}
+          gap={2}
+          flexWrap='wrap'
+        >
+          <Box sx={{ flex: '1 1 420px', minWidth: 0 }}>
             <Typography variant='h5' sx={{ fontWeight: 700 }}>
               {area.name}
             </Typography>
             {area.description && (
-              <Typography variant='body2' color='text.secondary' sx={{ maxWidth: 900 }}>
+              <Typography variant='body2' color='text.secondary' sx={{ maxWidth: 720 }}>
                 {area.description}
               </Typography>
             )}
@@ -139,7 +145,7 @@ export default function AreaDetailPage({ areaId }: Props) {
           </Box>
 
           {page.canManage && (
-            <Stack direction='row' spacing={1} flexWrap='wrap' sx={{ alignItems: 'flex-start' }}>
+            <Stack direction='row' spacing={1} flexWrap='wrap' sx={{ alignItems: 'center', flexShrink: 0 }}>
               <Button variant='outlined' startIcon={<i className='ri-edit-line' />} onClick={() => page.openForm(area.id)}>
                 Edit Informasi
               </Button>

@@ -23,6 +23,7 @@ import { useCan } from '@/features/access/hooks/useAccess'
 
 import { areasApi } from '../api'
 import { areaError } from '../errors'
+import { formatHectares } from '../lib'
 import { areaKeys } from '../queryKeys'
 import type { Area } from '../types'
 
@@ -91,34 +92,70 @@ export default function AreaAdoptionPricing({ area }: { area: Area }) {
 
   return (
     <>
-      <Card sx={{ p: 2.5, borderRadius: '14px', border: '1px solid #DFE7E0' }}>
+      <Card sx={{ p: 2.25, borderRadius: '14px', border: '1px solid #DFE7E0', boxShadow: 'none' }}>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction={{ xs: 'column', lg: 'row' }}
           justifyContent='space-between'
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          alignItems={{ xs: 'stretch', lg: 'center' }}
           gap={2}
+          flexWrap='wrap'
         >
-          <Box>
-            <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
-              Adopsi Seluruh Kawasan
-            </Typography>
-            <Stack direction='row' spacing={1} alignItems='center' sx={{ mt: 0.5 }} flexWrap='wrap' useFlexGap>
-              <Typography variant='body2' color='text.secondary'>
-                Harga area: {formatRupiah(area.adoptionPrice)}
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, minmax(0, 1fr))' },
+              gap: 2
+            }}
+          >
+            <Box>
+              <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                Harga Adopsi Area
               </Typography>
-              <Chip label={meta.label} color={meta.color} size='small' sx={{ fontWeight: 600 }} />
-            </Stack>
-            <Typography variant='caption' color='text.secondary'>
-              Pembelian area mencakup semua pohon layak di dalam kawasan (termasuk sub-area yang belum terjual),
-              kecuali pohon yang sudah dimiliki atau berada di sub-area yang sudah terjual.
-            </Typography>
+              <Typography variant='subtitle1' sx={{ fontWeight: 700, color: '#17251E' }}>
+                {formatRupiah(area.adoptionPrice)}
+              </Typography>
+            </Box>
+            <Box>
+              <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                Status Adopsi
+              </Typography>
+              <Box sx={{ mt: 0.25 }}>
+                <Chip label={meta.label} color={meta.color} size='small' sx={{ fontWeight: 600 }} />
+              </Box>
+            </Box>
+            <Box>
+              <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                Luas Kawasan
+              </Typography>
+              <Typography variant='subtitle2' sx={{ fontWeight: 700, mt: 0.25 }}>
+                {formatHectares(area.hectares)}
+              </Typography>
+            </Box>
+            <Box>
+              <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                Jumlah Pohon
+              </Typography>
+              <Typography variant='subtitle2' sx={{ fontWeight: 700, mt: 0.25 }}>
+                {area._count?.trees ?? 0} pohon
+              </Typography>
+            </Box>
           </Box>
           {canUpdate && (
-            <Button variant='outlined' onClick={openDialog} sx={{ textTransform: 'none', flexShrink: 0 }}>
+            <Button
+              variant='outlined'
+              onClick={openDialog}
+              sx={{ textTransform: 'none', flexShrink: 0, alignSelf: { xs: 'stretch', lg: 'center' } }}
+            >
               Atur Harga Area
             </Button>
           )}
         </Stack>
+        <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mt: 1.5 }}>
+          Cakupan: semua pohon layak di dalam kawasan dan sub-area yang belum terjual; pohon milik adopter lain atau di
+          sub-area terjual otomatis dikecualikan.
+        </Typography>
       </Card>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth='xs' fullWidth>

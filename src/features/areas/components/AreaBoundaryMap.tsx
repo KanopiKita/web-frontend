@@ -310,8 +310,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
         display: 'flex',
         flexDirection: 'column',
         width: '100%',
-        maxWidth: '56rem',
-        mx: 'auto',
         '&:fullscreen': { bgcolor: 'background.paper', overflow: 'auto' }
       }}
     >
@@ -393,7 +391,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             {props.placingTree ? 'Batal Pilih Titik' : 'Daftarkan Pohon'}
           </Button>
         )}
-        <Chip size='small' label={`${treePoints.features.length} titik pohon`} variant='outlined' />
+        <Chip size='small' label={`${treePoints.features.length} titik pohon`} variant='outlined' sx={{ ml: 'auto' }} />
       </Stack>
       {props.placingTree && (
         <Alert severity='info' sx={{ borderRadius: 0 }}>

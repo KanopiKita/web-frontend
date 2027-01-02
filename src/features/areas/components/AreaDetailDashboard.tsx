@@ -402,8 +402,15 @@ export default function AreaDetailDashboard({
         {overview.isError && <Alert severity='error' sx={{ mb: 2 }}>{areaError(overview.error)}</Alert>}
 
         {tab === 0 && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', width: '100%', maxWidth: '56rem', mx: 'auto' }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.65fr) minmax(300px, 1fr)' },
+              gap: 3,
+              alignItems: 'start'
+            }}
+          >
+            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', width: '100%' }}>
               {mapError && (
                 <Alert severity='error' sx={{ m: 2 }}>
                   {mapError}
@@ -437,12 +444,12 @@ export default function AreaDetailDashboard({
             </Box>
 
             {overview.isPending ? (
-              <Box sx={{ py: 8, textAlign: 'center' }}>
+              <Box sx={{ py: 8, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
                 <CircularProgress size={28} />
               </Box>
             ) : summary ? (
-              <>
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
                   <StatCard label='Total Pohon' value={summary.threat.total_trees} />
                   <StatCard
                     label='Pohon Native'
@@ -451,6 +458,8 @@ export default function AreaDetailDashboard({
                   />
                   <StatCard label='Credit Tier' value={summary.threat.credit_tier ?? '—'} />
                   <StatCard label='Conservation Score' value={summary.threat.conservation_score ?? '—'} />
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
                   <StatCard
                     label='Total Donasi Adopter'
                     value={`Rp ${summary.contributions.total_amount.toLocaleString('id-ID')}`}
@@ -470,79 +479,88 @@ export default function AreaDetailDashboard({
                     hint={carbonTotals ? `${carbonTotals.total_ton_co2eq} Ton CO2eq` : undefined}
                   />
                 </Box>
-
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
-                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
-                    <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                      Status & Dokumen
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                      <Chip size='small' label={`Legal: ${summary.area.legal_status}`} />
-                      <Chip size='small' label={`Publikasi: ${summary.area.publication_status}`} />
-                      <Chip size='small' label={`RKA: ${summary.profile.rka_document_status ?? 'Belum ada'}`} />
-                    </Box>
-                    {summary.profile.rka_certificate_no && (
-                      <Typography variant='body2' sx={{ mt: 1.5 }}>
-                        Sertifikat RKA: {summary.profile.rka_certificate_no}
-                      </Typography>
-                    )}
-                    {summary.profile.mitigation_start_date && (
-                      <Typography variant='body2'>
-                        Mulai mitigasi: {summary.profile.mitigation_start_date.slice(0, 10)}
-                      </Typography>
-                    )}
-                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
-                      {canReview && area?.legalStatus !== 'verified' && (
-                        <Button size='small' variant='outlined' disabled={pending} onClick={() => onReviewLegal('verified')}>
-                          Verifikasi Legalitas
-                        </Button>
-                      )}
-                      {canReview && area?.legalStatus === 'verified' && (
-                        <Button size='small' color='warning' variant='outlined' disabled={pending} onClick={() => onReviewLegal('pending')}>
-                          Batalkan Verifikasi
-                        </Button>
-                      )}
-                      {canPublish && area?.publicationStatus !== 'PUBLISHED' && (
-                        <Button
-                          size='small'
-                          variant='contained'
-                          disabled={
-                            pending ||
-                            !area?.boundaries_geojson ||
-                            area?.legalStatus !== 'verified' ||
-                            !((area?.documents?.length ?? 0) + (area?.legalDocUrls?.length ?? 0))
-                          }
-                          onClick={onPublish}
-                        >
-                          Publikasikan Kawasan
-                        </Button>
-                      )}
-                    </Box>
-                  </Box>
-
-                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
-                    <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                      Perawatan & Perlindungan
-                    </Typography>
-                    <Typography variant='body2'>
-                      Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
-                    </Typography>
-                    <Typography variant='body2'>
-                      Masyarakat lokal: {summary.profile.local_community_count ?? 0} orang
-                    </Typography>
-                    <Typography variant='body2'>
-                      Air: {summary.profile.water_tank_count ?? 0} tendon · {summary.profile.water_tank_capacity_m3 ?? 0} m³
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-                      <Chip size='small' color={summary.profile.fire_extinguishers ? 'success' : 'default'} label='APAR' />
-                      <Chip size='small' color={summary.profile.conventional_firebreak ? 'success' : 'default'} label='Sekat bakar' />
-                      <Chip size='small' color={summary.profile.fire_prevention_tech ? 'success' : 'default'} label='Teknologi pencegahan' />
-                    </Box>
-                  </Box>
-                </Box>
-              </>
+              </Box>
             ) : (
               <Empty message='Belum ada ringkasan kawasan.' />
+            )}
+
+            {summary && (
+              <Box
+                sx={{
+                  gridColumn: { xs: 'auto', lg: '1 / -1' },
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+                  gap: 2
+                }}
+              >
+                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
+                  <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
+                    Status & Dokumen
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    <Chip size='small' label={`Legal: ${summary.area.legal_status}`} />
+                    <Chip size='small' label={`Publikasi: ${summary.area.publication_status}`} />
+                    <Chip size='small' label={`RKA: ${summary.profile.rka_document_status ?? 'Belum ada'}`} />
+                  </Box>
+                  {summary.profile.rka_certificate_no && (
+                    <Typography variant='body2' sx={{ mt: 1.5 }}>
+                      Sertifikat RKA: {summary.profile.rka_certificate_no}
+                    </Typography>
+                  )}
+                  {summary.profile.mitigation_start_date && (
+                    <Typography variant='body2'>
+                      Mulai mitigasi: {summary.profile.mitigation_start_date.slice(0, 10)}
+                    </Typography>
+                  )}
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
+                    {canReview && area?.legalStatus !== 'verified' && (
+                      <Button size='small' variant='outlined' disabled={pending} onClick={() => onReviewLegal('verified')}>
+                        Verifikasi Legalitas
+                      </Button>
+                    )}
+                    {canReview && area?.legalStatus === 'verified' && (
+                      <Button size='small' color='warning' variant='outlined' disabled={pending} onClick={() => onReviewLegal('pending')}>
+                        Batalkan Verifikasi
+                      </Button>
+                    )}
+                    {canPublish && area?.publicationStatus !== 'PUBLISHED' && (
+                      <Button
+                        size='small'
+                        variant='contained'
+                        disabled={
+                          pending ||
+                          !area?.boundaries_geojson ||
+                          area?.legalStatus !== 'verified' ||
+                          !((area?.documents?.length ?? 0) + (area?.legalDocUrls?.length ?? 0))
+                        }
+                        onClick={onPublish}
+                      >
+                        Publikasikan Kawasan
+                      </Button>
+                    )}
+                  </Box>
+                </Box>
+
+                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
+                  <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
+                    Perawatan & Perlindungan
+                  </Typography>
+                  <Typography variant='body2'>
+                    Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
+                  </Typography>
+                  <Typography variant='body2'>
+                    Masyarakat lokal: {summary.profile.local_community_count ?? 0} orang
+                  </Typography>
+                  <Typography variant='body2'>
+                    Air: {summary.profile.water_tank_count ?? 0} tendon · {summary.profile.water_tank_capacity_m3 ?? 0} m³
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+                    <Chip size='small' color={summary.profile.fire_extinguishers ? 'success' : 'default'} label='APAR' />
+                    <Chip size='small' color={summary.profile.conventional_firebreak ? 'success' : 'default'} label='Sekat bakar' />
+                    <Chip size='small' color={summary.profile.fire_prevention_tech ? 'success' : 'default'} label='Teknologi pencegahan' />
+                  </Box>
+                </Box>
+              </Box>
             )}
           </Box>
         )}
