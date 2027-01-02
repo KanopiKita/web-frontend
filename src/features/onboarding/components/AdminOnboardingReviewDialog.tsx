@@ -130,8 +130,8 @@ const ReviewDialogBody = ({ application, isPending, onClose, onSubmit }: ReviewD
 
   return (
     <>
-      <DialogTitle sx={{ pr: 6 }}>
-        <Typography variant='h6' sx={{ fontWeight: 700 }}>
+      <DialogTitle component='div' sx={{ pr: 6 }}>
+        <Typography variant='h6' component='span' sx={{ fontWeight: 700, display: 'block' }}>
           Review Pengajuan Onboarding
         </Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
