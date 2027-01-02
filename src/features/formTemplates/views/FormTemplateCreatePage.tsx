@@ -25,11 +25,11 @@ import { assignFieldNames, TASK_OPTIONS } from '../lib'
 const LIST_PATH = '/dashboard/master/form-templates'
 
 const FIELD_TYPE_OPTIONS = [
-  { value: 'number', label: 'Angka (number)' },
-  { value: 'text', label: 'Teks singkat (text)' },
-  { value: 'textarea', label: 'Teks panjang (textarea)' },
-  { value: 'select', label: 'Pilihan (select)' },
-  { value: 'boolean', label: 'Ya / Tidak (boolean)' },
+  { value: 'number', label: 'Angka' },
+  { value: 'text', label: 'Teks Singkat' },
+  { value: 'textarea', label: 'Teks Panjang' },
+  { value: 'select', label: 'Pilihan' },
+  { value: 'boolean', label: 'Ya / Tidak' },
   { value: 'barcode', label: 'Kode / Barcode' }
 ]
 
@@ -95,7 +95,7 @@ export default function FormTemplateCreatePage() {
     ? 'Menyimpan...'
     : status === 'DRAFT'
       ? 'Simpan sebagai Draft'
-      : 'Terbitkan Template'
+      : 'Simpan Template'
 
   const actions = (
     <Stack direction='row' spacing={1.5} alignItems='center' flexWrap='wrap'>
@@ -149,12 +149,12 @@ export default function FormTemplateCreatePage() {
             <SectionTitle
               step='1'
               title='Informasi Template'
-              description='Tentukan jenis tugas survei, nomor versi, dan status penerbitan template.'
+              description='Pilih jenis tugas survei dan status template.'
             />
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)' },
+                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.6fr) minmax(0, 1fr)' },
                 gap: 2,
                 alignItems: 'start'
               }}
@@ -172,22 +172,13 @@ export default function FormTemplateCreatePage() {
                   </TextField>
                 )}
               />
-              <TextField
-                fullWidth
-                type='number'
-                label='Nomor Versi'
-                {...register('version', { valueAsNumber: true })}
-                error={Boolean(errors.version)}
-                helperText={errors.version?.message}
-                required
-              />
               <Controller
                 name='status'
                 control={control}
                 render={({ field }) => (
                   <TextField {...field} select fullWidth label='Status Template'>
-                    <MenuItem value='PUBLISHED'>PUBLISHED — Langsung aktif</MenuItem>
-                    <MenuItem value='DRAFT'>DRAFT — Simpan dulu</MenuItem>
+                    <MenuItem value='PUBLISHED'>Aktif</MenuItem>
+                    <MenuItem value='DRAFT'>Draft</MenuItem>
                   </TextField>
                 )}
               />
@@ -239,7 +230,7 @@ export default function FormTemplateCreatePage() {
               <SectionTitle
                 step='3'
                 title='Field Formulir Dinamis'
-                description='Tambahkan variabel input yang akan diisi surveyor. Kunci data dibuat otomatis dari label tampilan.'
+                description='Tambahkan variabel input yang akan diisi surveyor. Kode field dibuat otomatis dari label tampilan.'
               />
               <Button
                 type='button'
@@ -302,7 +293,7 @@ export default function FormTemplateCreatePage() {
                           {fieldKey && (
                             <Chip
                               size='small'
-                              label={`key: ${fieldKey}`}
+                              label={`Kode: ${fieldKey}`}
                               variant='outlined'
                               sx={{
                                 height: 24,

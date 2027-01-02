@@ -9,11 +9,12 @@ import { useForm } from 'react-hook-form'
 import { assignFieldNames, buildTemplateCreateInput, DEFAULT_TEMPLATE_FORM_VALUES } from '../lib'
 import { formTemplateFormSchema } from '../schemas'
 import type { FormTemplateCreatePageState, FormTemplateFeedback, FormTemplateFormValues } from '../types'
-import { useFormTemplateMutations } from './useFormTemplates'
+import { useFormTemplateMutations, useFormTemplatesList } from './useFormTemplates'
 
 export function useFormTemplateCreatePage(): FormTemplateCreatePageState {
   const router = useRouter()
   const { create } = useFormTemplateMutations()
+  const list = useFormTemplatesList()
   const [feedback, setFeedback] = useState<FormTemplateFeedback | null>(null)
 
   const form = useForm<FormTemplateFormValues>({
@@ -28,8 +29,22 @@ export function useFormTemplateCreatePage(): FormTemplateCreatePageState {
     setFeedback(null)
 
     try {
+      let existing = list.data
+      if (!existing) {
+        const refetched = await list.refetch()
+        existing = refetched.data ?? []
+      }
+
+      // Versi tidak ditampilkan ke pengguna; nomor versi dihitung otomatis
+      // sebagai versi berikutnya untuk tipe tugas yang sama.
+      const nextVersion =
+        existing
+          .filter(template => template.taskType === values.taskType)
+          .reduce((max, template) => Math.max(max, template.version), 0) + 1
+
       const prepared = {
         ...values,
+        version: nextVersion,
         fields: assignFieldNames(values.fields || [])
       }
 

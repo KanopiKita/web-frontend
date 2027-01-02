@@ -16,9 +16,9 @@ export const TASK_LABELS: Record<string, string> = {
 }
 
 export const TASK_OPTIONS: { value: FormTemplateTaskType; label: string }[] = [
-  { value: 'tree_registration', label: 'tree_registration — Registrasi Pohon Baru' },
-  { value: 'tree_inspection', label: 'tree_inspection — Inspeksi Kesehatan Pohon' },
-  { value: 'monitoring', label: 'monitoring — Monitoring Berkala' }
+  { value: 'tree_registration', label: 'Registrasi Pohon Baru' },
+  { value: 'tree_inspection', label: 'Inspeksi Kesehatan Pohon' },
+  { value: 'monitoring', label: 'Monitoring Berkala' }
 ]
 
 /**

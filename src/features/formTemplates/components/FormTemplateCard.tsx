@@ -16,14 +16,15 @@ export default function FormTemplateCard({ template, onInspect }: FormTemplateCa
   return (
     <Card sx={{ borderRadius: '16px', border: '1px solid #DFE7E0', height: '100%' }}>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           <Chip
-            label={`Versi v${template.version}`}
-            size='small'
-            sx={{ bgcolor: '#E7F3EC', color: '#176B4D', fontWeight: 700 }}
-          />
-          <Chip
-            label={template.status}
+            label={
+              template.status === 'PUBLISHED'
+                ? 'Aktif'
+                : template.status === 'RETIRED'
+                  ? 'Nonaktif'
+                  : 'Draft'
+            }
             size='small'
             color={template.status === 'PUBLISHED' ? 'success' : 'default'}
             sx={{ fontWeight: 700 }}
@@ -34,20 +35,18 @@ export default function FormTemplateCard({ template, onInspect }: FormTemplateCa
           <Typography variant='h6' sx={{ fontWeight: 700, color: 'text.primary' }}>
             {TASK_LABELS[template.taskType] || template.taskType}
           </Typography>
-          <Typography variant='caption' sx={{ color: '#176B4D', fontWeight: 600 }}>
-            Task Key: <code>{template.taskType}</code> • Checksum: <code>{template.checksum}</code>
-          </Typography>
+
         </Box>
 
         <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '10px', flex: 1 }}>
           <Typography variant='caption' sx={{ fontWeight: 700, color: 'text.secondary', display: 'block', mb: 1 }}>
-            FIELD INPUT ({fields.length} Variabel):
+            FIELD INPUT ({fields.length} variabel):
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
             {fields.map((field, index) => (
               <Chip
                 key={`${field.name}-${index}`}
-                label={`${field.label} (${field.type})`}
+                label={field.label}
                 size='small'
                 sx={{ bgcolor: '#FFFFFF', border: '1px solid #DFE7E0', fontSize: '0.7rem' }}
               />
