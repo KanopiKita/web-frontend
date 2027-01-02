@@ -30,6 +30,18 @@ import { treeError } from '../errors'
 import { treeReviewSchema } from '../schemas'
 import type { TreeRecord } from '../types'
 
+const headerButtonSx = {
+  height: 48,
+  minHeight: 48,
+  py: 0,
+  px: 2.25,
+  borderRadius: '10px',
+  fontSize: '0.9375rem',
+  fontWeight: 600,
+  lineHeight: 1.2,
+  textTransform: 'none'
+} as const
+
 export default function TreesPage() {
   const router = useRouter()
   const page = useTreesPage()
@@ -176,12 +188,22 @@ export default function TreesPage() {
             Kelola titik lokasi, foto, harga adopsi, dan verifikasi pohon kawasan.
           </Typography>
         </Box>
-        <Stack direction='row' spacing={1} alignItems='center'>
-          <Button variant='outlined' onClick={page.exportCsv}>
+        <Stack direction='row' spacing={1} alignItems='center' flexWrap='wrap'>
+          <Button
+            variant='outlined'
+            size='small'
+            onClick={page.exportCsv}
+            sx={headerButtonSx}
+          >
             Ekspor CSV
           </Button>
           {page.canCreate && (
-            <Button variant='contained' onClick={() => router.push('/dashboard/trees/create')}>
+            <Button
+              variant='contained'
+              size='small'
+              onClick={() => router.push('/dashboard/trees/create')}
+              sx={headerButtonSx}
+            >
               + Daftarkan Pohon
             </Button>
           )}

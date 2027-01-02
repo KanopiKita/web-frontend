@@ -17,7 +17,27 @@ const PageHeader = ({ title, description, actions }: PageHeaderProps) => {
         )}
       </Box>
 
-      {actions && <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>{actions}</Box>}
+      {actions && (
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 2,
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            '& .MuiButton-contained, & .MuiButton-outlined': {
+              height: 48,
+              minHeight: 48,
+              borderRadius: '10px',
+              fontSize: '0.9375rem',
+              fontWeight: 600,
+              lineHeight: 1.2,
+              textTransform: 'none'
+            }
+          }}
+        >
+          {actions}
+        </Box>
+      )}
     </Box>
   )
 }
