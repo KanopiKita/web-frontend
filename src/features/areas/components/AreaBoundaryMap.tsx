@@ -113,6 +113,43 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
     if (bounds) mapRef.current?.fitBounds(bounds, { padding: 65, maxZoom: 17, duration: 600 })
   }, [ready, selectedId, selectedGeometry, editing])
 
+  // Saat area terkunci (mode lihat, bukan edit/import SHP), batasi zoom-out & pan
+  // agar peta tetap berada di sekitar polygon area.
+  useEffect(() => {
+    if (!ready || !mapRef.current) return
+    const map = mapRef.current.getMap()
+    const bounds = editing ? null : boundaryBounds(selectedGeometry ?? null)
+
+    if (!bounds) {
+      map.setMaxBounds(null)
+      map.setMinZoom(0)
+      return
+    }
+
+    const [[minLng, minLat], [maxLng, maxLat]] = bounds
+    const lngPad = Math.max((maxLng - minLng) * 0.2, 0.0015)
+    const latPad = Math.max((maxLat - minLat) * 0.2, 0.0015)
+    const limitedBounds: [[number, number], [number, number]] = [
+      [minLng - lngPad, minLat - latPad],
+      [maxLng + lngPad, maxLat + latPad]
+    ]
+
+    const applyLock = () => {
+      map.setMaxBounds(limitedBounds)
+      map.fitBounds(limitedBounds, { padding: 32, duration: 350 })
+      map.setMinZoom(map.getZoom())
+    }
+
+    applyLock()
+    map.on('resize', applyLock)
+
+    return () => {
+      map.off('resize', applyLock)
+      map.setMaxBounds(null)
+      map.setMinZoom(0)
+    }
+  }, [ready, editing, selectedGeometry])
+
   useEffect(() => {
     if (!ready || !editing || !mapRef.current) return
     const map = mapRef.current.getMap()
