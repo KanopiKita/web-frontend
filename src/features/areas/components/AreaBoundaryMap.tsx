@@ -25,7 +25,7 @@ Object.assign(MapboxDraw.constants.classes, {
 })
 
 export default function AreaBoundaryMap(props: AreaMapProps) {
-  const { areas, selectedId, editing, disabled, draft, onChange, onSelect, onError, onSave, onCancel, onImport, height } = props
+  const { areas, selectedId, editing, disabled, draft, onChange, onSelect, onError, onSave, onCancel, onImport } = props
   const theme = useTheme()
   const boundaryColor = theme.palette.info.light
   const activeColor = theme.palette.warning.light
@@ -107,14 +107,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
 
   const selected = areas.find(area => area.id === selectedId)
   const selectedGeometry = selected?.boundaries_geojson
-  useEffect(() => {
-    if (!ready || editing) return
-    const bounds = boundaryBounds(selectedGeometry ?? null)
-    if (bounds) mapRef.current?.fitBounds(bounds, { padding: 65, maxZoom: 17, duration: 600 })
-  }, [ready, selectedId, selectedGeometry, editing])
-
   // Saat area terkunci (mode lihat, bukan edit/import SHP), batasi zoom-out & pan
-  // agar peta tetap berada di sekitar polygon area.
+  // agar peta tetap berada di sekitar polygon area dan polygon tidak terpotong.
   useEffect(() => {
     if (!ready || !mapRef.current) return
     const map = mapRef.current.getMap()
@@ -127,23 +121,30 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
     }
 
     const [[minLng, minLat], [maxLng, maxLat]] = bounds
-    const lngPad = Math.max((maxLng - minLng) * 0.2, 0.0015)
-    const latPad = Math.max((maxLat - minLat) * 0.2, 0.0015)
-    const limitedBounds: [[number, number], [number, number]] = [
+    const lngPad = Math.max((maxLng - minLng) * 0.45, 0.002)
+    const latPad = Math.max((maxLat - minLat) * 0.45, 0.002)
+    const expandedBounds: [[number, number], [number, number]] = [
       [minLng - lngPad, minLat - latPad],
       [maxLng + lngPad, maxLat + latPad]
     ]
 
+    let frame = 0
     const applyLock = () => {
-      map.setMaxBounds(limitedBounds)
-      map.fitBounds(limitedBounds, { padding: 32, duration: 350 })
-      map.setMinZoom(map.getZoom())
+      map.resize()
+      map.setMaxBounds(null)
+      map.setMinZoom(0)
+      map.fitBounds(bounds, { padding: 64, maxZoom: 17, duration: 0 })
+      frame = requestAnimationFrame(() => {
+        map.setMaxBounds(expandedBounds)
+        map.setMinZoom(Math.max(0, map.getZoom() - 0.05))
+      })
     }
 
     applyLock()
     map.on('resize', applyLock)
 
     return () => {
+      cancelAnimationFrame(frame)
       map.off('resize', applyLock)
       map.setMaxBounds(null)
       map.setMinZoom(0)
@@ -308,9 +309,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        height: height ?? { xs: 580, lg: 'calc(100vh - 240px)' },
-        minHeight: height ? 0 : 560,
-        '&:fullscreen': { height: '100vh', bgcolor: 'background.paper' }
+        width: '100%',
+        '&:fullscreen': { bgcolor: 'background.paper', overflow: 'auto' }
       }}
     >
       <Stack
@@ -342,8 +342,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
                   : []
               )
             }
-            const bounds = boundaryBounds(all.coordinates.length ? all : null)
-            if (bounds) mapRef.current?.fitBounds(bounds, { padding: 65, maxZoom: 17 })
+            const bounds = boundaryBounds(geometry ?? (all.coordinates.length ? all : null))
+            if (bounds) mapRef.current?.fitBounds(bounds, { padding: 64, maxZoom: 17 })
           }}
         >
           Fokus Batas
@@ -411,7 +411,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
           Sebagian peta dasar gagal dimuat. Periksa koneksi internet atau coba Peta Jalan setelah keluar dari mode edit.
         </Alert>
       )}
-      <Box sx={{ flex: 1, position: 'relative', minHeight: 260 }}>
+      <Box sx={{ position: 'relative', width: '100%', aspectRatio: '4 / 3', minHeight: 0 }}>
         <Map
           ref={mapRef}
           initialViewState={{ longitude: 118, latitude: -2, zoom: 4 }}
