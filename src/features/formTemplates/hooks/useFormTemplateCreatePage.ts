@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 
-import { buildTemplateCreateInput, DEFAULT_TEMPLATE_FORM_VALUES } from '../lib'
+import { assignFieldNames, buildTemplateCreateInput, DEFAULT_TEMPLATE_FORM_VALUES } from '../lib'
 import { formTemplateFormSchema } from '../schemas'
 import type { FormTemplateCreatePageState, FormTemplateFeedback, FormTemplateFormValues } from '../types'
 import { useFormTemplateMutations } from './useFormTemplates'
@@ -28,7 +28,12 @@ export function useFormTemplateCreatePage(): FormTemplateCreatePageState {
     setFeedback(null)
 
     try {
-      await create.mutateAsync(buildTemplateCreateInput(values))
+      const prepared = {
+        ...values,
+        fields: assignFieldNames(values.fields || [])
+      }
+
+      await create.mutateAsync(buildTemplateCreateInput(prepared))
       router.push('/dashboard/master/form-templates')
     } catch (submitError) {
       setFeedback({

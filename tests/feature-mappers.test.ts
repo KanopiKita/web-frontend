@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { assignFieldNames, fieldNameFromLabel } from '../src/features/formTemplates/lib'
 import { toIncidentRow } from '../src/features/incidents/lib'
 import { toUserRow } from '../src/features/users/lib'
 import { checkoutSchema, gatewaySchema } from '../src/features/payment-gateway/schemas'
@@ -35,6 +36,23 @@ test('user mapper keeps API data and avoids fabricated fallbacks', () => {
   assert.equal(empty.role, '')
   assert.equal(empty.organization, '-')
   assert.equal(empty.verificationStatus, 'PENDING')
+})
+
+test('form template field keys are generated from labels and stay unique', () => {
+  assert.equal(fieldNameFromLabel('Dimensi - Diameter (cm)'), 'dimensi_diameter_cm')
+  assert.equal(fieldNameFromLabel('2 Tinggi Pohon'), 'field_2_tinggi_pohon')
+  assert.equal(fieldNameFromLabel('   '), 'field')
+
+  const fields = assignFieldNames([
+    { name: 'diameter_cm', label: 'Diameter', type: 'number', required: true },
+    { name: '', label: 'Diameter (cm)', type: 'number', required: false },
+    { name: '', label: 'Diameter (cm)', type: 'number', required: false }
+  ])
+
+  assert.deepEqual(
+    fields.map(field => field.name),
+    ['diameter_cm', 'diameter_cm_2', 'diameter_cm_3']
+  )
 })
 
 test('incident mapper normalizes severity and triage labels', () => {

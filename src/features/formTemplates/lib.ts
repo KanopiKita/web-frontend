@@ -38,6 +38,46 @@ export const NEW_TEMPLATE_FIELDS: FormTemplateField[] = [
   { name: 'notes', label: 'Catatan Lapangan Surveyor', type: 'textarea' }
 ]
 
+/** Ubah label tampilan menjadi key field yang aman (snake_case, diawali huruf). */
+export function fieldNameFromLabel(label: string): string {
+  const slug = (label || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .replace(/^(\d)/, 'field_$1')
+
+  return slug || 'field'
+}
+
+/** Pastikan setiap field punya key unik; key yang sudah ada dipertahankan. */
+export function assignFieldNames(fields: FormTemplateFieldForm[]): FormTemplateFieldForm[] {
+  const used = new Set<string>()
+
+  const uniqueName = (base: string) => {
+    let candidate = base
+    let suffix = 2
+
+    while (used.has(candidate)) {
+      candidate = `${base}_${suffix}`
+      suffix += 1
+    }
+    used.add(candidate)
+
+    return candidate
+  }
+
+  return fields.map(field => {
+    const explicit = (field.name || '').trim()
+    const base = /^[a-zA-Z][a-zA-Z0-9_]*$/.test(explicit)
+      ? explicit
+      : fieldNameFromLabel(field.label || '')
+
+    return { ...field, name: uniqueName(base) }
+  })
+}
+
 export function toTemplateFieldForm(field: FormTemplateField): FormTemplateFieldForm {
   return {
     name: field.name,

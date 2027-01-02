@@ -19,7 +19,7 @@ import Typography from '@mui/material/Typography'
 import { Controller, useFieldArray } from 'react-hook-form'
 
 import { useFormTemplateCreatePage } from '../hooks/useFormTemplateCreatePage'
-import { TASK_OPTIONS } from '../lib'
+import { assignFieldNames, TASK_OPTIONS } from '../lib'
 
 const LIST_PATH = '/dashboard/master/form-templates'
 
@@ -87,6 +87,8 @@ export default function FormTemplateCreatePage() {
     formState: { errors }
   } = page.form
   const { fields, append, remove } = useFieldArray({ control, name: 'fields' })
+  const watchedFields = watch('fields') ?? []
+  const fieldsWithKeys = assignFieldNames(watchedFields)
   const status = watch('status')
   const submitLabel = page.submitting
     ? 'Menyimpan...'
@@ -236,7 +238,7 @@ export default function FormTemplateCreatePage() {
               <SectionTitle
                 step='3'
                 title='Field Formulir Dinamis'
-                description='Tambahkan variabel input yang akan diisi surveyor. Nama field dipakai sebagai kunci data.'
+                description='Tambahkan variabel input yang akan diisi surveyor. Kunci data dibuat otomatis dari label tampilan.'
               />
               <Button
                 type='button'
@@ -268,7 +270,8 @@ export default function FormTemplateCreatePage() {
 
             <Stack spacing={2}>
               {fields.map((field, index) => {
-                const type = watch(`fields.${index}.type`)
+                const type = watchedFields[index]?.type ?? 'text'
+                const fieldKey = fieldsWithKeys[index]?.name ?? ''
                 const rowErrors = errors.fields?.[index]
                 const typeLabel = FIELD_TYPE_OPTIONS.find(option => option.value === type)?.label ?? type
 
@@ -285,7 +288,7 @@ export default function FormTemplateCreatePage() {
                   >
                     <Stack spacing={2}>
                       <Stack direction='row' justifyContent='space-between' alignItems='center' gap={1}>
-                        <Stack direction='row' spacing={1} alignItems='center'>
+                        <Stack direction='row' spacing={1} alignItems='center' flexWrap='wrap' useFlexGap>
                           <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
                             Field #{index + 1}
                           </Typography>
@@ -295,6 +298,20 @@ export default function FormTemplateCreatePage() {
                             variant='outlined'
                             sx={{ height: 24, fontSize: '0.75rem' }}
                           />
+                          {fieldKey && (
+                            <Chip
+                              size='small'
+                              label={`key: ${fieldKey}`}
+                              variant='outlined'
+                              sx={{
+                                height: 24,
+                                fontSize: '0.75rem',
+                                color: 'text.secondary',
+                                borderStyle: 'dashed',
+                                fontFamily: 'monospace'
+                              }}
+                            />
+                          )}
                         </Stack>
                         <IconButton
                           size='small'
@@ -312,20 +329,12 @@ export default function FormTemplateCreatePage() {
                           display: 'grid',
                           gridTemplateColumns: {
                             xs: '1fr',
-                            md: 'minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 200px)'
+                            md: 'minmax(0, 1.5fr) minmax(0, 200px)'
                           },
                           gap: 2,
                           alignItems: 'start'
                         }}
                       >
-                        <TextField
-                          fullWidth
-                          label='Nama Field (key)'
-                          placeholder='diameter_cm'
-                          {...register(`fields.${index}.name`)}
-                          error={Boolean(rowErrors?.name)}
-                          helperText={rowErrors?.name?.message}
-                        />
                         <TextField
                           fullWidth
                           label='Label Tampilan'

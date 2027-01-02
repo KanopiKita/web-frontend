@@ -2,11 +2,8 @@ import { z } from 'zod'
 
 const templateFieldFormSchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .min(1, 'Nama field wajib diisi.')
-      .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, 'Nama field hanya huruf, angka, dan underscore.'),
+    // Key field dibuat otomatis dari label tampilan saat submit.
+    name: z.string().optional().default(''),
     label: z.string().trim().min(1, 'Label field wajib diisi.'),
     type: z.enum(['number', 'text', 'textarea', 'select', 'boolean', 'barcode']),
     required: z.boolean(),
