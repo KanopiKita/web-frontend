@@ -16,11 +16,14 @@ const access = (overrides: Partial<AccessPayload> = {}): AccessPayload => ({
   ...overrides
 })
 
-test('superadmin can access every permission and route', () => {
+test('superadmin can access permissions and routes but RBAC management pages stay locked', () => {
   const value = access({ is_superadmin: true, permissions: ['*'], routes: [] })
 
   assert.equal(hasPermission(value, 'roles.delete'), true)
-  assert.equal(isRouteAllowed(value, '/dashboard/menus'), true)
+  assert.equal(isRouteAllowed(value, '/dashboard/users'), true)
+  assert.equal(isRouteAllowed(value, '/dashboard/menus'), false)
+  assert.equal(isRouteAllowed(value, '/dashboard/roles'), false)
+  assert.equal(isRouteAllowed(value, '/dashboard/permissions'), false)
 })
 
 test('wildcard module permission matches actions in that module', () => {

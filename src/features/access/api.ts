@@ -66,6 +66,10 @@ export const rbacApi = {
     return apiClient.get<RoleDto[]>('/admin/rbac/roles')
   },
 
+  listAssignableRoles(): Promise<RoleDto[]> {
+    return apiClient.get<RoleDto[]>('/admin/rbac/assignable-roles')
+  },
+
   createRole(input: CreateRoleInput): Promise<RoleDto> {
     return apiClient.post<RoleDto, CreateRoleInput>('/admin/rbac/roles', input)
   },

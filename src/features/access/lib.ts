@@ -2,6 +2,7 @@ import type { AccessMenuNode, AccessPayload } from './types'
 
 const ALWAYS_ALLOWED_ROUTES = ['/dashboard', '/dashboard/settings/account', '/dashboard/about', '/session-unavailable']
 const DETAIL_ROUTE_PREFIXES = ['/dashboard/areas/', '/dashboard/trees/', '/dashboard/surveys/']
+const LOCKED_RBAC_ROUTES = ['/dashboard/roles', '/dashboard/permissions', '/dashboard/menus']
 
 function matchesPermission(granted: string, required: string): boolean {
   if (granted === required) return true
@@ -25,6 +26,9 @@ export function isRouteAllowed(access: AccessPayload | undefined, pathname: stri
   if (!access) return false
 
   const cleanPath = pathname.split('?')[0].replace(/\/$/, '') || '/dashboard'
+
+  // Fitur pengelolaan RBAC dikunci untuk semua peran, termasuk admin.
+  if (LOCKED_RBAC_ROUTES.some(route => cleanPath === route || cleanPath.startsWith(`${route}/`))) return false
 
   if (cleanPath === '/dashboard/reports') return hasPermission(access, 'reports.read')
 

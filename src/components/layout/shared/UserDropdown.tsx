@@ -153,7 +153,7 @@ const UserDropdown = () => {
                   {isRouteAllowed(access, '/dashboard/users') && (
                     <MenuItem className='gap-3 pli-4' onClick={e => handleDropdownClose(e, '/dashboard/users')}>
                       <i className='ri-user-settings-line' />
-                      <Typography color='text.primary'>Manajemen Pengguna & RBAC</Typography>
+                      <Typography color='text.primary'>Manajemen Pengguna</Typography>
                     </MenuItem>
                   )}
                   <div className='flex items-center plb-1.5 pli-4'>

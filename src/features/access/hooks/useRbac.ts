@@ -34,7 +34,8 @@ export function usePermissionsQuery() {
 export function useRolesQuery() {
   return useQuery({
     queryKey: rbacQueryKeys.roles(),
-    queryFn: () => rbacApi.listRoles(),
+    // Endpoint khusus manajemen pengguna; halaman RBAC penuh sudah dikunci.
+    queryFn: () => rbacApi.listAssignableRoles(),
     staleTime: 30_000
   })
 }

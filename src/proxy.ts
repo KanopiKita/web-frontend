@@ -4,15 +4,22 @@ import type { NextRequest } from 'next/server'
 const PUBLIC_PATHS = ['/login', '/register', '/verify-email']
 const ALWAYS_ALLOWED_PATHS = ['/dashboard', '/dashboard/settings/account', '/dashboard/about', '/session-unavailable']
 const DETAIL_ROUTE_PREFIXES = ['/dashboard/areas/', '/dashboard/trees/', '/dashboard/surveys/']
+const LOCKED_RBAC_ROUTES = ['/dashboard/roles', '/dashboard/permissions', '/dashboard/menus']
 
 interface AccessPayload {
   is_superadmin?: boolean
   routes?: string[]
 }
 
+function isLockedRbacPath(pathname: string): boolean {
+  const cleanPath = pathname.replace(/\/$/, '') || '/dashboard'
+  return LOCKED_RBAC_ROUTES.some(route => cleanPath === route || cleanPath.startsWith(`${route}/`))
+}
+
 function isPathAllowed(pathname: string, access: AccessPayload): boolean {
   const cleanPath = pathname.replace(/\/$/, '') || '/dashboard'
 
+  if (isLockedRbacPath(cleanPath)) return false
   if (cleanPath === '/' || cleanPath === '/home') return true
   if (ALWAYS_ALLOWED_PATHS.includes(cleanPath)) return true
   if (access.is_superadmin) return true
@@ -57,6 +64,12 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!token) return isPublic ? NextResponse.next() : loginRedirect()
+
+  if (isLockedRbacPath(pathname)) {
+    return new NextResponse('Fitur pengelolaan RBAC sudah dikunci. Hanya manajemen pengguna yang tersedia.', {
+      status: 403
+    })
+  }
 
   try {
     const configured = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL
