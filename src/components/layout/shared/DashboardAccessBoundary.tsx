@@ -15,9 +15,7 @@ import HorizontalLayout from '@layouts/HorizontalLayout'
 import Providers from '@components/Providers'
 import Navigation from '@components/layout/vertical/Navigation'
 import Navbar from '@components/layout/vertical/Navbar'
-import VerticalFooter from '@components/layout/vertical/Footer'
 import Header from '@components/layout/horizontal/Header'
-import HorizontalFooter from '@components/layout/horizontal/Footer'
 import ScrollToTop from '@core/components/scroll-to-top'
 import { OnboardingProvider } from '@/features/onboarding/components/OnboardingProvider'
 import { fetchServerAccess } from '@/features/access/server'
@@ -62,12 +60,12 @@ export default async function DashboardAccessBoundary({ children, fallbackRedire
         <LayoutWrapper
           systemMode={systemMode}
           verticalLayout={
-            <VerticalLayout navigation={<Navigation mode={mode} />} navbar={<Navbar />} footer={<VerticalFooter />}>
+            <VerticalLayout navigation={<Navigation mode={mode} />} navbar={<Navbar />}>
               {children}
             </VerticalLayout>
           }
           horizontalLayout={
-            <HorizontalLayout header={<Header />} footer={<HorizontalFooter />}>
+            <HorizontalLayout header={<Header />}>
               {children}
             </HorizontalLayout>
           }
