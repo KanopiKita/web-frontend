@@ -7,9 +7,11 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Typography from '@mui/material/Typography'
 
 import ReviewBatchDialog from '../components/ReviewBatchDialog'
+import SurveyTreeDetailDialog from '../components/SurveyTreeDetailDialog'
 import SurveysBatchTable from '../components/SurveysBatchTable'
 import SurveysKanbanBoard from '../components/SurveysKanbanBoard'
 import { useSurveysPage } from '../hooks/useSurveysPage'
+import { isPendingReviewStatus } from '../lib'
 
 const SurveysPage = () => {
   const {
@@ -25,12 +27,15 @@ const SurveysPage = () => {
     error,
     feedback,
     selectedBatch,
+    selectedTree,
     reviewNotes,
     submitting,
     changeViewMode,
     sync,
     openReview,
     closeReview,
+    openTreeDetail,
+    closeTreeDetail,
     changeReviewNotes,
     decide,
     clearFeedback
@@ -125,6 +130,7 @@ const SurveysPage = () => {
           eligibleTrees={eligibleTrees}
           incidents={incidents}
           onReview={submission => openReview(submission)}
+          onOpenTreeDetail={tree => openTreeDetail(tree)}
         />
       ) : (
         <SurveysBatchTable
@@ -135,12 +141,15 @@ const SurveysPage = () => {
 
       <ReviewBatchDialog
         batch={selectedBatch}
+        reviewable={selectedBatch ? isPendingReviewStatus(selectedBatch.reviewStatus) : false}
         notes={reviewNotes}
         submitting={submitting}
         onNotesChange={changeReviewNotes}
         onClose={closeReview}
         onDecision={decide}
       />
+
+      <SurveyTreeDetailDialog tree={selectedTree} onClose={closeTreeDetail} />
     </Box>
   )
 }

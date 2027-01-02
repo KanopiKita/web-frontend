@@ -58,11 +58,25 @@ export interface SurveySpeciesDto {
   scientificName?: string
 }
 
+export interface SurveyTreeMeasurementDto {
+  id?: string
+  dbhCm?: number | string | null
+  heightM?: number | string | null
+  healthStatus?: string | null
+  measuredAt?: string | null
+  notes?: string | null
+}
+
 export interface SurveyTreeDto {
   id: string
   treeCode: string
   healthStatus?: string
   adoptionStatus?: string
+  dbh_cm?: number | string | null
+  height_m?: number | string | null
+  last_monitored_at?: string | null
+  monitoring_count?: number | null
+  measurements?: SurveyTreeMeasurementDto[]
   species?: SurveySpeciesDto | null
 }
 
@@ -148,6 +162,7 @@ export interface SurveysKanbanBoardProps {
   eligibleTrees: SurveyTreeDto[]
   incidents: SurveyIncidentItem[]
   onReview: (submission: SurveySubmissionItem) => void
+  onOpenTreeDetail: (tree: SurveyTreeDto) => void
 }
 
 export interface SurveysBatchTableProps {
@@ -157,6 +172,7 @@ export interface SurveysBatchTableProps {
 
 export interface ReviewBatchDialogProps {
   batch: SurveySubmissionItem | null
+  reviewable?: boolean
   notes: string
   submitting: boolean
   onNotesChange: (notes: string) => void
@@ -177,12 +193,15 @@ export interface SurveysPageController {
   error: string | null
   feedback: SurveysFeedbackState | null
   selectedBatch: SurveySubmissionItem | null
+  selectedTree: SurveyTreeDto | null
   reviewNotes: string
   submitting: boolean
   changeViewMode: (mode: SurveysViewMode) => void
   sync: () => void
   openReview: (submission: SurveySubmissionItem, resetNotes?: boolean) => void
   closeReview: () => void
+  openTreeDetail: (tree: SurveyTreeDto) => void
+  closeTreeDetail: () => void
   changeReviewNotes: (notes: string) => void
   decide: (decision: SurveyReviewDecision) => void
   clearFeedback: () => void

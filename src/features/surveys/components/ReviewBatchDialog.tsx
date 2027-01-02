@@ -88,6 +88,7 @@ const EvidencePhoto = ({ item }: { item: SurveyEvidenceItem }) => {
 
 const ReviewBatchDialog = ({
   batch,
+  reviewable = true,
   notes,
   submitting,
   onNotesChange,
@@ -112,7 +113,7 @@ const ReviewBatchDialog = ({
   return (
     <Dialog open={Boolean(batch)} onClose={onClose} maxWidth='md' fullWidth>
       <DialogTitle sx={{ fontWeight: 700, color: 'text.primary' }}>
-        Review Pengiriman Batch Survei Lapangan
+        {reviewable ? 'Review Pengiriman Batch Survei Lapangan' : 'Detail Hasil Survei Lapangan'}
       </DialogTitle>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         {batch && (
@@ -122,7 +123,11 @@ const ReviewBatchDialog = ({
                 {batch.batchId} ({batch.assignmentCode})
               </Typography>
               <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                Kawasan: {batch.area} • Petugas: {batch.surveyor} • Status: {batch.reviewStatus}
+                Kawasan: {batch.area} • Petugas: {batch.surveyor} • Status:{' '}
+                <Chip size='small' label={batch.reviewStatus || '-'} sx={{ height: 18, fontSize: '0.62rem' }} />
+              </Typography>
+              <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.5 }}>
+                Pohon: <strong>{batch.treeCode}</strong> • Tanggal kirim: {batch.date}
               </Typography>
             </Box>
 
@@ -202,43 +207,57 @@ const ReviewBatchDialog = ({
 
             {localError && <Alert severity='error'>{localError}</Alert>}
 
-            <TextField
-              fullWidth
-              multiline
-              rows={2}
-              label='Catatan Reviewer (wajib untuk minta revisi)'
-              placeholder='Masukkan alasan persetujuan atau instruksi revisi...'
-              value={notes}
-              onChange={event => {
-                onNotesChange(event.target.value)
-                if (localError) setLocalError(null)
-              }}
-              error={Boolean(localError)}
-              helperText={localError || 'Catatan tersimpan di riwayat review dan dikirim ke surveyor.'}
-            />
+            {reviewable ? (
+              <TextField
+                fullWidth
+                multiline
+                rows={2}
+                label='Catatan Reviewer (wajib untuk minta revisi)'
+                placeholder='Masukkan alasan persetujuan atau instruksi revisi...'
+                value={notes}
+                onChange={event => {
+                  onNotesChange(event.target.value)
+                  if (localError) setLocalError(null)
+                }}
+                error={Boolean(localError)}
+                helperText={localError || 'Catatan tersimpan di riwayat review dan dikirim ke surveyor.'}
+              />
+            ) : null}
           </>
         )}
       </DialogContent>
       <DialogActions sx={{ p: 3, gap: 1 }}>
-        <Button onClick={onClose} sx={{ color: 'text.secondary' }}>
-          Batal
-        </Button>
-        <Button
-          variant='outlined'
-          disabled={submitting}
-          onClick={() => submit('REVISION_REQUIRED')}
-          sx={{ borderColor: '#D94B4B', color: '#D94B4B' }}
-        >
-          Minta Revisi
-        </Button>
-        <Button
-          variant='contained'
-          disabled={submitting}
-          onClick={() => submit('APPROVED')}
-          sx={{ bgcolor: '#176B4D', color: '#ffffff', fontWeight: 600 }}
-        >
-          {submitting ? 'Menyimpan...' : 'Setujui Batch'}
-        </Button>
+        {reviewable ? (
+          <>
+            <Button onClick={onClose} sx={{ color: 'text.secondary' }}>
+              Batal
+            </Button>
+            <Button
+              variant='outlined'
+              disabled={submitting}
+              onClick={() => submit('REVISION_REQUIRED')}
+              sx={{ borderColor: '#D94B4B', color: '#D94B4B' }}
+            >
+              Minta Revisi
+            </Button>
+            <Button
+              variant='contained'
+              disabled={submitting}
+              onClick={() => submit('APPROVED')}
+              sx={{ bgcolor: '#176B4D', color: '#ffffff', fontWeight: 600 }}
+            >
+              {submitting ? 'Menyimpan...' : 'Setujui Batch'}
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant='contained'
+            onClick={onClose}
+            sx={{ bgcolor: '#176B4D', color: '#ffffff', fontWeight: 600 }}
+          >
+            Tutup
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   )

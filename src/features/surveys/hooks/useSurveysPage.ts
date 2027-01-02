@@ -16,6 +16,7 @@ import type {
   SurveysPageController,
   SurveysViewMode
 } from '../types'
+import type { SurveyTreeDto } from '../types'
 import { useSurveys } from './useSurveys'
 
 export function useSurveysPage(): SurveysPageController {
@@ -29,6 +30,7 @@ export function useSurveysPage(): SurveysPageController {
 
   const [viewMode, setViewMode] = useState<SurveysViewMode>('kanban')
   const [selectedBatch, setSelectedBatch] = useState<SurveysPageController['selectedBatch']>(null)
+  const [selectedTree, setSelectedTree] = useState<SurveyTreeDto | null>(null)
   const [reviewNotes, setReviewNotes] = useState('')
   const [feedback, setFeedback] = useState<SurveysFeedbackState | null>(null)
   const [syncing, setSyncing] = useState(false)
@@ -107,6 +109,8 @@ export function useSurveysPage(): SurveysPageController {
   }
 
   const closeReview = () => setSelectedBatch(null)
+  const openTreeDetail = (tree: SurveyTreeDto) => setSelectedTree(tree)
+  const closeTreeDetail = () => setSelectedTree(null)
 
   const decide = async (decision: SurveyReviewDecision) => {
     if (!selectedBatch) return
@@ -166,12 +170,15 @@ export function useSurveysPage(): SurveysPageController {
     error: errors.length > 0 ? errors.join(' ') : null,
     feedback,
     selectedBatch,
+    selectedTree,
     reviewNotes,
     submitting: reviewSubmission.isPending,
     changeViewMode: setViewMode,
     sync,
     openReview,
     closeReview,
+    openTreeDetail,
+    closeTreeDetail,
     changeReviewNotes: setReviewNotes,
     decide,
     clearFeedback: () => setFeedback(null)

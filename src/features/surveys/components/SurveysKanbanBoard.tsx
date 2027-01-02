@@ -17,7 +17,8 @@ const SurveysKanbanBoard = ({
   attentionTrees,
   eligibleTrees,
   incidents,
-  onReview
+  onReview,
+  onOpenTreeDetail
 }: SurveysKanbanBoardProps) => {
   return (
     <Grid container spacing={3.5}>
@@ -117,6 +118,18 @@ const SurveysKanbanBoard = ({
                   <Typography variant='caption' sx={{ color: 'text.secondary' }}>
                     {item.notes}
                   </Typography>
+                  <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                    {item.area} • {item.surveyor} • {item.date}
+                  </Typography>
+                  <Button
+                    size='small'
+                    variant='outlined'
+                    fullWidth
+                    onClick={() => onReview(item)}
+                    sx={{ mt: 0.5, borderColor: '#D99A25', color: '#B7791F', fontWeight: 600 }}
+                  >
+                    Lihat Detail Hasil Survei
+                  </Button>
                 </CardContent>
               </Card>
             ))}
@@ -147,6 +160,15 @@ const SurveysKanbanBoard = ({
                   <Typography variant='caption' sx={{ color: 'text.secondary' }}>
                     Kondisi tajuk perlu pemantauan ulang oleh surveyor.
                   </Typography>
+                  <Button
+                    size='small'
+                    variant='outlined'
+                    fullWidth
+                    onClick={() => onOpenTreeDetail(tree)}
+                    sx={{ mt: 0.5, borderColor: '#D99A25', color: '#B7791F', fontWeight: 600 }}
+                  >
+                    Lihat Hasil Survei Pohon
+                  </Button>
                 </CardContent>
               </Card>
             ))}
@@ -183,13 +205,25 @@ const SurveysKanbanBoard = ({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {approved.map(item => (
               <Card key={item.id} sx={{ borderRadius: '12px', border: '1px solid #C6E3D2' }}>
-                <CardContent sx={{ p: '16px !important' }}>
+                <CardContent sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                   <Typography variant='caption' sx={{ fontWeight: 700, color: '#21865B' }}>
                     ✓ {item.batchId}
                   </Typography>
                   <Typography variant='body2' sx={{ fontWeight: 700 }}>
                     {item.treeCode}
                   </Typography>
+                  <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                    {item.area} • {item.surveyor} • {item.date}
+                  </Typography>
+                  <Button
+                    size='small'
+                    variant='outlined'
+                    fullWidth
+                    onClick={() => onReview(item)}
+                    sx={{ mt: 0.5, borderColor: '#21865B', color: '#176B4D', fontWeight: 600 }}
+                  >
+                    Lihat Detail Hasil Survei
+                  </Button>
                 </CardContent>
               </Card>
             ))}
@@ -220,6 +254,20 @@ const SurveysKanbanBoard = ({
                   <Typography variant='caption' sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
                     {tree.species?.scientificName}
                   </Typography>
+                  {(tree.dbh_cm != null || tree.height_m != null) && (
+                    <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                      Diameter {tree.dbh_cm ?? '-'} cm • Tinggi {tree.height_m ?? '-'} m
+                    </Typography>
+                  )}
+                  <Button
+                    size='small'
+                    variant='outlined'
+                    fullWidth
+                    onClick={() => onOpenTreeDetail(tree)}
+                    sx={{ mt: 0.5, borderColor: '#21865B', color: '#176B4D', fontWeight: 600 }}
+                  >
+                    Lihat Hasil Survei Pohon
+                  </Button>
                 </CardContent>
               </Card>
             ))}
