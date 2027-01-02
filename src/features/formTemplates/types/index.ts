@@ -87,27 +87,19 @@ export interface TemplateJsonDialogProps {
   onClose: () => void
 }
 
-export interface CreateTemplateDialogProps {
-  open: boolean
+export interface FormTemplateCreatePageState {
   form: UseFormReturn<FormTemplateFormValues>
   submitting: boolean
-  onClose: () => void
-  onSubmit: FormEventHandler<HTMLFormElement>
+  feedback: FormTemplateFeedback | null
+  submitForm: FormEventHandler<HTMLFormElement>
+  clearFeedback: () => void
 }
 
 export interface FormTemplatesPageState {
   rows: FormTemplateDto[]
   loading: boolean
   error: string | null
-  feedback: FormTemplateFeedback | null
-  createOpen: boolean
-  submitting: boolean
   selectedTemplate: FormTemplateDto | null
-  form: UseFormReturn<FormTemplateFormValues>
-  openCreate: () => void
-  closeCreate: () => void
-  submitForm: FormEventHandler<HTMLFormElement>
   openTemplate: (template: FormTemplateDto) => void
   closeTemplate: () => void
-  clearFeedback: () => void
 }

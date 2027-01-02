@@ -9,6 +9,14 @@ const LOCKED_RBAC_ROUTES = ['/dashboard/roles', '/dashboard/permissions', '/dash
 interface AccessPayload {
   is_superadmin?: boolean
   routes?: string[]
+  permissions?: string[]
+}
+
+function matchesPermission(granted: string, required: string): boolean {
+  if (granted === required || granted === '*') return true
+  if (granted.endsWith('.*')) return required.startsWith(granted.slice(0, -1))
+
+  return false
 }
 
 function isLockedRbacPath(pathname: string): boolean {
@@ -25,6 +33,16 @@ function isPathAllowed(pathname: string, access: AccessPayload): boolean {
   if (access.is_superadmin) return true
 
   const routes = access.routes ?? []
+
+  if (cleanPath === '/dashboard/master/form-templates/create') {
+    const permissions = access.permissions ?? []
+
+    return (
+      routes.includes('/dashboard/master/form-templates') &&
+      permissions.some(granted => matchesPermission(granted, 'templates.create'))
+    )
+  }
+
   const detailPrefix = DETAIL_ROUTE_PREFIXES.find(prefix => cleanPath.startsWith(prefix))
   if (detailPrefix) {
     const remainder = cleanPath.slice(detailPrefix.length)

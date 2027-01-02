@@ -7,12 +7,14 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
 
-import CreateTemplateDialog from '../components/CreateTemplateDialog'
+import { useRouter } from 'next/navigation'
+
 import FormTemplateCard from '../components/FormTemplateCard'
 import TemplateJsonDialog from '../components/TemplateJsonDialog'
 import { useFormTemplatesPage } from '../hooks/useFormTemplatesPage'
 
 export default function FormTemplatesPage() {
+  const router = useRouter()
   const page = useFormTemplatesPage()
 
   return (
@@ -29,18 +31,12 @@ export default function FormTemplatesPage() {
         <Button
           variant='contained'
           startIcon={<i className='ri-add-line' />}
-          onClick={page.openCreate}
+          onClick={() => router.push('/dashboard/master/form-templates/create')}
           sx={{ bgcolor: '#176B4D', color: '#ffffff', textTransform: 'none', fontWeight: 600 }}
         >
           Buat Versi Template Baru
         </Button>
       </Box>
-
-      {page.feedback && (
-        <Alert severity={page.feedback.type} onClose={page.clearFeedback} sx={{ borderRadius: '12px' }}>
-          {page.feedback.message}
-        </Alert>
-      )}
 
       {page.loading ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 8 }}>
@@ -79,14 +75,6 @@ export default function FormTemplatesPage() {
       )}
 
       <TemplateJsonDialog template={page.selectedTemplate} onClose={page.closeTemplate} />
-
-      <CreateTemplateDialog
-        open={page.createOpen}
-        form={page.form}
-        submitting={page.submitting}
-        onClose={page.closeCreate}
-        onSubmit={page.submitForm}
-      />
     </Box>
   )
 }

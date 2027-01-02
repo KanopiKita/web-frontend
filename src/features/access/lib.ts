@@ -41,6 +41,13 @@ export function isRouteAllowed(access: AccessPayload | undefined, pathname: stri
       (hasPermission(access, 'trees.create') || access.capabilities.includes('tree.register.scoped'))
   }
 
+  if (cleanPath === '/dashboard/master/form-templates/create') {
+    return (
+      (access.routes.includes('/dashboard/master/form-templates') || access.routes.includes(cleanPath)) &&
+      hasPermission(access, 'templates.create')
+    )
+  }
+
   const detailPrefix = DETAIL_ROUTE_PREFIXES.find(prefix => cleanPath.startsWith(prefix))
   if (detailPrefix) {
     const remainder = cleanPath.slice(detailPrefix.length)

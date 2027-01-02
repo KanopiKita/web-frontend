@@ -46,6 +46,18 @@ test('menu route access uses exact matches so dashboard does not imply nested ad
   assert.equal(isRouteAllowed(access({ permissions: ['trees.create'] }), '/dashboard/trees/create'), true)
 })
 
+test('form template create page requires the template create permission', () => {
+  const readOnly = access({
+    permissions: ['templates.read'],
+    routes: ['/dashboard', '/dashboard/master/form-templates']
+  })
+
+  assert.equal(isRouteAllowed(readOnly, '/dashboard/master/form-templates'), true)
+  assert.equal(isRouteAllowed(readOnly, '/dashboard/master/form-templates/create'), false)
+  assert.equal(isRouteAllowed(access({ ...readOnly, permissions: ['templates.read', 'templates.create'] }), '/dashboard/master/form-templates/create'), true)
+  assert.equal(isRouteAllowed(access({ is_superadmin: true, permissions: ['*'], routes: [] }), '/dashboard/master/form-templates/create'), true)
+})
+
 test('read-only evaluators can open granted pages without gaining create or RBAC access', () => {
   const value = access({
     role_codes: ['EVALUATOR'],
