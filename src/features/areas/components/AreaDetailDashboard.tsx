@@ -510,91 +510,6 @@ export default function AreaDetailDashboard({
                       hint={`${summary.threat.red_list_percent ?? 0}% redlist`}
                     />
                   </Box>
-                  <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
-                    <Button
-                      fullWidth
-                      variant='outlined'
-                      onClick={() => setMaintenanceExpanded(value => !value)}
-                      endIcon={<i className={maintenanceExpanded ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'} />}
-                      sx={{
-                        justifyContent: 'space-between',
-                        textTransform: 'none',
-                        fontWeight: 700,
-                        color: 'text.primary',
-                        borderColor: 'divider'
-                      }}
-                    >
-                      {maintenanceExpanded ? 'Tutup Informasi Selengkapnya' : 'Informasi Selengkapnya'}
-                    </Button>
-                    {maintenanceExpanded && (
-                      <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                          <StatCard label='Credit Tier' value={summary.threat.credit_tier ?? '—'} />
-                          <StatCard label='Conservation Score' value={summary.threat.conservation_score ?? '—'} />
-                          <StatCard
-                            label='Total Donasi Adopter'
-                            value={`Rp ${summary.contributions.total_amount.toLocaleString('id-ID')}`}
-                            hint={`${summary.contributions.adopter_count} adopter`}
-                          />
-                          <StatCard
-                            label='Rata-rata Tinggi'
-                            value={
-                              summary.monitoring.average_height_m === null
-                                ? '—'
-                                : `${summary.monitoring.average_height_m} m`
-                            }
-                          />
-                          <StatCard
-                            label='Rata-rata Diameter'
-                            value={
-                              summary.monitoring.average_dbh_cm === null
-                                ? '—'
-                                : `${summary.monitoring.average_dbh_cm} cm`
-                            }
-                          />
-                          <StatCard
-                            label='Cadangan Karbon'
-                            value={carbonTotals ? `${carbonTotals.total_ton_c} Ton C` : '—'}
-                            hint={carbonTotals ? `${carbonTotals.total_ton_co2eq} Ton CO2eq` : undefined}
-                          />
-                        </Box>
-                        <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1.5 }}>
-                          <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                            Perawatan & Perlindungan
-                          </Typography>
-                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Typography variant='body2'>
-                              Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
-                            </Typography>
-                            <Typography variant='body2'>
-                              Masyarakat lokal: {summary.profile.local_community_count ?? 0} orang
-                            </Typography>
-                            <Typography variant='body2'>
-                              Air: {summary.profile.water_tank_count ?? 0} tendon ·{' '}
-                              {summary.profile.water_tank_capacity_m3 ?? 0} m³
-                            </Typography>
-                            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
-                              <Chip
-                                size='small'
-                                color={summary.profile.fire_extinguishers ? 'success' : 'default'}
-                                label='APAR'
-                              />
-                              <Chip
-                                size='small'
-                                color={summary.profile.conventional_firebreak ? 'success' : 'default'}
-                                label='Sekat bakar'
-                              />
-                              <Chip
-                                size='small'
-                                color={summary.profile.fire_prevention_tech ? 'success' : 'default'}
-                                label='Teknologi pencegahan'
-                              />
-                            </Box>
-                          </Box>
-                        </Box>
-                      </Box>
-                    )}
-                  </Box>
                 </>
               ) : (
                 <Empty message='Belum ada ringkasan kawasan.' />
@@ -687,6 +602,96 @@ export default function AreaDetailDashboard({
                     </TableBody>
                   </Table>
                 </TableContainer>
+              </Box>
+            )}
+
+            {summary && (
+              <Box sx={{ gridColumn: { xs: 'auto', lg: '1 / -1' } }}>
+                <Button
+                  fullWidth
+                  variant='text'
+                  onClick={() => setMaintenanceExpanded(value => !value)}
+                  endIcon={<i className={maintenanceExpanded ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'} />}
+                  sx={{
+                    justifyContent: 'space-between',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    color: 'text.primary',
+                    px: 1,
+                    py: 1,
+                    '&:hover': { bgcolor: 'action.hover' }
+                  }}
+                >
+                  {maintenanceExpanded ? 'Tutup Informasi Selengkapnya' : 'Informasi Selengkapnya'}
+                </Button>
+                {maintenanceExpanded && (
+                  <Box sx={{ mt: 1.5, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
+                      <StatCard label='Credit Tier' value={summary.threat.credit_tier ?? '—'} />
+                      <StatCard label='Conservation Score' value={summary.threat.conservation_score ?? '—'} />
+                      <StatCard
+                        label='Total Donasi Adopter'
+                        value={`Rp ${summary.contributions.total_amount.toLocaleString('id-ID')}`}
+                        hint={`${summary.contributions.adopter_count} adopter`}
+                      />
+                      <StatCard
+                        label='Rata-rata Tinggi'
+                        value={
+                          summary.monitoring.average_height_m === null
+                            ? '—'
+                            : `${summary.monitoring.average_height_m} m`
+                        }
+                      />
+                      <StatCard
+                        label='Rata-rata Diameter'
+                        value={
+                          summary.monitoring.average_dbh_cm === null
+                            ? '—'
+                            : `${summary.monitoring.average_dbh_cm} cm`
+                        }
+                      />
+                      <StatCard
+                        label='Cadangan Karbon'
+                        value={carbonTotals ? `${carbonTotals.total_ton_c} Ton C` : '—'}
+                        hint={carbonTotals ? `${carbonTotals.total_ton_co2eq} Ton CO2eq` : undefined}
+                      />
+                    </Box>
+                    <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1.5 }}>
+                      <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
+                        Perawatan & Perlindungan
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Typography variant='body2'>
+                          Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
+                        </Typography>
+                        <Typography variant='body2'>
+                          Masyarakat lokal: {summary.profile.local_community_count ?? 0} orang
+                        </Typography>
+                        <Typography variant='body2'>
+                          Air: {summary.profile.water_tank_count ?? 0} tendon ·{' '}
+                          {summary.profile.water_tank_capacity_m3 ?? 0} m³
+                        </Typography>
+                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+                          <Chip
+                            size='small'
+                            color={summary.profile.fire_extinguishers ? 'success' : 'default'}
+                            label='APAR'
+                          />
+                          <Chip
+                            size='small'
+                            color={summary.profile.conventional_firebreak ? 'success' : 'default'}
+                            label='Sekat bakar'
+                          />
+                          <Chip
+                            size='small'
+                            color={summary.profile.fire_prevention_tech ? 'success' : 'default'}
+                            label='Teknologi pencegahan'
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+                  </Box>
+                )}
               </Box>
             )}
 
