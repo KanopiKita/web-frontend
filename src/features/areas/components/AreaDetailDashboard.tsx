@@ -36,7 +36,7 @@ import Can from '@/features/access/components/Can'
 import { useCan } from '@/features/access/hooks/useAccess'
 import type { TreeRecord } from '@/features/trees'
 import { areaError } from '../errors'
-import { formatHectares } from '../lib'
+import { formatHectares, zoneColor } from '../lib'
 import {
   useAreaCarbon,
   useAreaContributions,
@@ -211,6 +211,7 @@ export default function AreaDetailDashboard({
   const [carbonFeedback, setCarbonFeedback] = useState<string | null>(null)
   const [measurementFeedback, setMeasurementFeedback] = useState<string | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
+  const [focusedZoneId, setFocusedZoneId] = useState<string | null>(null)
   const [subAreaModalOpen, setSubAreaModalOpen] = useState(false)
   const [subAreaMeta, setSubAreaMeta] = useState<SubAreaMetaInput | null>(null)
   const [subAreaDrawing, setSubAreaDrawing] = useState(false)
@@ -240,6 +241,7 @@ export default function AreaDetailDashboard({
     setTab(0)
     setCarbonFeedback(null)
     setMeasurementFeedback(null)
+    setFocusedZoneId(null)
   }, [areaId])
 
   const summary = overview.data
@@ -418,6 +420,9 @@ export default function AreaDetailDashboard({
                   onSubAreaChange={setSubAreaDraft}
                   onSaveSubArea={() => void saveDrawnSubArea()}
                   onCancelSubArea={cancelSubAreaDrawing}
+                  focusGeometry={
+                    zones.data?.find(zone => zone.id === focusedZoneId)?.geojson_polygon ?? null
+                  }
                 />
               )}
             </Box>
@@ -539,6 +544,81 @@ export default function AreaDetailDashboard({
                 <Empty message='Belum ada ringkasan kawasan.' />
               )}
             </Box>
+
+            {(zones.data ?? []).filter(zone => zone.geojson_polygon).length > 0 && (
+              <Box
+                sx={{
+                  gridColumn: { xs: 'auto', lg: '1 / -1' },
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 2,
+                  p: 2
+                }}
+              >
+                <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1.5 }}>
+                  Sub Area ({(zones.data ?? []).filter(zone => zone.geojson_polygon).length})
+                </Typography>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, minmax(0, 1fr))' },
+                    gap: 1.5
+                  }}
+                >
+                  {(zones.data ?? [])
+                    .filter(zone => zone.geojson_polygon)
+                    .map((zone, index) => {
+                      const active = focusedZoneId === zone.id
+                      const color = zoneColor(index)
+                      return (
+                        <Button
+                          key={zone.id}
+                          variant='outlined'
+                          onClick={() => setFocusedZoneId(zone.id)}
+                          sx={{
+                            justifyContent: 'flex-start',
+                            textAlign: 'left',
+                            textTransform: 'none',
+                            borderColor: active ? color : 'divider',
+                            bgcolor: active ? `${color}14` : 'transparent',
+                            p: 1.5,
+                            gap: 1.25,
+                            '&:hover': { borderColor: color }
+                          }}
+                        >
+                          <Box
+                            component='span'
+                            sx={{
+                              width: 12,
+                              height: 12,
+                              borderRadius: '50%',
+                              bgcolor: color,
+                              flexShrink: 0
+                            }}
+                          />
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant='body2' sx={{ fontWeight: 700, color: 'text.primary' }}>
+                              {zone.name}
+                            </Typography>
+                            <Typography variant='caption' color='text.secondary' display='block'>
+                              {formatHectares(zone.luas_ha ?? null)} • {zone.tree_count ?? 0} pohon
+                            </Typography>
+                            <Typography variant='caption' color='text.secondary' display='block'>
+                              {zone.adoptionPrice != null && Number(zone.adoptionPrice) > 0
+                                ? new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    maximumFractionDigits: 0
+                                  }).format(Number(zone.adoptionPrice))
+                                : 'Harga belum diatur'}
+                            </Typography>
+                          </Box>
+                        </Button>
+                      )
+                    })}
+                </Box>
+              </Box>
+            )}
 
             {summary && (
               <Box

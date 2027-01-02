@@ -10,7 +10,7 @@ import MapboxDraw from '@mapbox/mapbox-gl-draw'
 import type { FeatureCollection, Polygon } from 'geojson'
 import { Alert, Box, Button, Chip, IconButton, Menu, MenuItem, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { areaHectares, boundaryBounds, formatHectares, fromFeatures, toFeatures } from '../lib'
+import { areaHectares, boundaryBounds, formatHectares, fromFeatures, toFeatures, zoneColor } from '../lib'
 import type { AreaMapProps, BoundaryCollection, DrawingPolygonState } from '../types'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css'
@@ -23,21 +23,6 @@ Object.assign(MapboxDraw.constants.classes, {
   CONTROL_GROUP: 'maplibregl-ctrl-group',
   ATTRIBUTION: 'maplibregl-ctrl-attrib'
 })
-
-const ZONE_COLORS = [
-  '#2563EB',
-  '#DC2626',
-  '#059669',
-  '#7C3AED',
-  '#D97706',
-  '#0891B2',
-  '#DB2777',
-  '#4D7C0F',
-  '#9333EA',
-  '#EA580C',
-  '#0D9488',
-  '#65A30D'
-]
 
 export default function AreaBoundaryMap(props: AreaMapProps) {
   const { areas, selectedId, editing, disabled, draft, onChange, onSelect, onError, onSave, onCancel, onImport } = props
@@ -81,7 +66,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
         properties: {
           id: zone.id,
           name: zone.name,
-          color: ZONE_COLORS[index % ZONE_COLORS.length]
+          color: zoneColor(index)
         },
         geometry: zone.geojson_polygon!
       }))
@@ -167,6 +152,12 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
       map.setMinZoom(0)
     }
   }, [ready, editing, selectedGeometry, props.subAreaDrawing])
+
+  useEffect(() => {
+    if (!ready || !props.focusGeometry || !mapRef.current) return
+    const bounds = boundaryBounds(props.focusGeometry)
+    if (bounds) mapRef.current.fitBounds(bounds, { padding: 64, maxZoom: 18, duration: 500 })
+  }, [ready, props.focusGeometry])
 
   useEffect(() => {
     if (!ready || !editing || !mapRef.current) return

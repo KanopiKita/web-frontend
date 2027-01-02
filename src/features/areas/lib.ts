@@ -95,3 +95,22 @@ export function parseIdrInput(value: string): number | null {
   const digits = value.replace(/\D/g, '')
   return digits ? Number(digits) : null
 }
+
+export const ZONE_COLORS = [
+  '#2563EB',
+  '#DC2626',
+  '#059669',
+  '#7C3AED',
+  '#D97706',
+  '#0891B2',
+  '#DB2777',
+  '#4D7C0F',
+  '#9333EA',
+  '#EA580C',
+  '#0D9488',
+  '#65A30D'
+]
+
+export function zoneColor(index: number): string {
+  return ZONE_COLORS[index % ZONE_COLORS.length]
+}

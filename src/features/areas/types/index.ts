@@ -117,6 +117,7 @@ export interface AreaMapProps {
   onSubAreaChange?: (geometry: AreaGeometry | null) => void
   onSaveSubArea?: () => void
   onCancelSubArea?: () => void
+  focusGeometry?: AreaGeometry | null
 }
 export interface AreaFormProps {
   open: boolean
