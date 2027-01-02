@@ -298,7 +298,51 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
     const draw = new MapboxDraw({
       displayControlsDefault: false,
       controls: { trash: false },
-      keybindings: true
+      keybindings: true,
+      styles: [
+        {
+          id: 'subarea-draw-fill',
+          type: 'fill',
+          filter: ['==', '$type', 'Polygon'],
+          paint: { 'fill-color': '#00E5FF', 'fill-opacity': 0.35 }
+        },
+        {
+          id: 'subarea-draw-halo',
+          type: 'line',
+          filter: ['any', ['==', '$type', 'Polygon'], ['==', '$type', 'LineString']],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#000000', 'line-width': 6, 'line-opacity': 0.65 }
+        },
+        {
+          id: 'subarea-draw-outline',
+          type: 'line',
+          filter: ['any', ['==', '$type', 'Polygon'], ['==', '$type', 'LineString']],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#00E5FF', 'line-width': 3 }
+        },
+        {
+          id: 'subarea-draw-vertex-halo',
+          type: 'circle',
+          filter: ['==', '$type', 'Point'],
+          paint: {
+            'circle-radius': 9,
+            'circle-color': '#000000',
+            'circle-stroke-color': '#FFFFFF',
+            'circle-stroke-width': 2
+          }
+        },
+        {
+          id: 'subarea-draw-vertex',
+          type: 'circle',
+          filter: ['==', '$type', 'Point'],
+          paint: {
+            'circle-radius': 6,
+            'circle-color': '#00E5FF',
+            'circle-stroke-color': '#FFFFFF',
+            'circle-stroke-width': 2
+          }
+        }
+      ]
     })
     map.addControl(draw as unknown as IControl, 'top-left')
     if (latest.current.subAreaDraft) {
@@ -610,7 +654,11 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             <Layer
               id='tree-point-halo'
               type='circle'
-              paint={{ 'circle-radius': 5, 'circle-color': theme.palette.common.black, 'circle-opacity': 0.85 }}
+              paint={{
+                'circle-radius': 5,
+                'circle-color': theme.palette.common.black,
+                'circle-opacity': props.subAreaDrawing ? 0.25 : 0.85
+              }}
             />
             <Layer
               id='tree-point'
@@ -619,7 +667,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
                 'circle-radius': 3,
                 'circle-color': ['get', 'color'],
                 'circle-stroke-color': theme.palette.common.white,
-                'circle-stroke-width': 1
+                'circle-stroke-width': 1,
+                'circle-opacity': props.subAreaDrawing ? 0.3 : 1
               }}
             />
             <Layer
