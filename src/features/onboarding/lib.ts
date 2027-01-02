@@ -1,6 +1,9 @@
 import type {
   AdopterAccountType,
   AdopterKind,
+  AdminOnboardingApplication,
+  AdminOnboardingFilter,
+  AdminOnboardingRoleFilter,
   AreaCategory,
   DocumentRequirement,
   OnboardingApplication,
@@ -355,6 +358,34 @@ export function getAdminApplicationTypeLabel(
   }
 
   return '-'
+}
+
+export function filterAdminApplications(
+  applications: AdminOnboardingApplication[],
+  roleFilter: AdminOnboardingRoleFilter
+): AdminOnboardingApplication[] {
+  return applications.filter(application => {
+    // Pengajuan Adopter tidak masuk halaman verifikasi admin.
+    if (application.requested_role === 'ADOPTER') return false
+    if (roleFilter === 'ALL') return true
+
+    return application.requested_role === roleFilter
+  })
+}
+
+export function countAdminApplications(
+  applications: AdminOnboardingApplication[]
+): Record<AdminOnboardingFilter, number> {
+  return applications.reduce<Record<AdminOnboardingFilter, number>>(
+    (counts, application) => {
+      counts.ALL += 1
+      const status = application.status as AdminOnboardingFilter
+      if (status in counts) counts[status] += 1
+
+      return counts
+    },
+    { PENDING: 0, NEEDS_REVISION: 0, APPROVED: 0, REJECTED: 0, ALL: 0 }
+  )
 }
 
 export function requiresDocuments(requirements: DocumentRequirement[]): boolean {

@@ -3,6 +3,8 @@ import { test } from 'node:test'
 
 import {
   buildOnboardingDocuments,
+  countAdminApplications,
+  filterAdminApplications,
   getAdminApplicationTypeLabel,
   getDocumentStatusColor,
   getDocumentStatusLabel,
@@ -293,6 +295,46 @@ test('submitted summary describes the selected role and area', () => {
   assert.equal(values['Nama Kawasan'], 'Kawasan Test')
   assert.equal(values['Jenis Area'], 'Taman Nasional')
   assert.equal(values['Wilayah'], 'Cileunyi, Kabupaten Bandung, Jawa Barat')
+})
+
+test('admin verification excludes adopter applications and summarizes by role', () => {
+  const app = (id: string, role: string, status: string) =>
+    ({
+      id,
+      status,
+      requested_role: role,
+      account_type: 'INDIVIDUAL',
+      data: {},
+      documents: [],
+      review_notes: null,
+      submitted_at: null,
+      decided_at: null,
+      created_at: '',
+      updated_at: '',
+      user: { id: `u-${id}`, name: id, email: `${id}@example.test` }
+    }) as never
+
+  const applications = [
+    app('owner-pending', 'AREA_OWNER', 'PENDING'),
+    app('owner-approved', 'AREA_OWNER', 'APPROVED'),
+    app('surveyor-rejected', 'SURVEYOR', 'REJECTED'),
+    app('adopter-pending', 'ADOPTER', 'PENDING')
+  ]
+
+  const all = filterAdminApplications(applications, 'ALL')
+  assert.deepEqual(all.map(item => item.id), ['owner-pending', 'owner-approved', 'surveyor-rejected'])
+  assert.equal(countAdminApplications(all).ALL, 3)
+  assert.equal(countAdminApplications(all).PENDING, 1)
+
+  const ownerOnly = filterAdminApplications(applications, 'AREA_OWNER')
+  assert.deepEqual(ownerOnly.map(item => item.id), ['owner-pending', 'owner-approved'])
+  assert.deepEqual(countAdminApplications(ownerOnly), {
+    PENDING: 1,
+    NEEDS_REVISION: 0,
+    APPROVED: 1,
+    REJECTED: 0,
+    ALL: 2
+  })
 })
 
 test('document review status labels and colors are stable', () => {

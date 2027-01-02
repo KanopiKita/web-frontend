@@ -3,6 +3,10 @@
 import { useMemo, useState } from 'react'
 
 import { getOnboardingErrorMessage } from '../errors'
+import {
+  countAdminApplications,
+  filterAdminApplications
+} from '../lib'
 import type {
   AdminOnboardingApplication,
   AdminOnboardingFeedback,
@@ -12,46 +16,25 @@ import type {
 } from '../types'
 import { useAdminOnboarding } from './useAdminOnboarding'
 
-const EMPTY_COUNTS: Record<AdminOnboardingFilter, number> = {
-  PENDING: 0,
-  NEEDS_REVISION: 0,
-  APPROVED: 0,
-  REJECTED: 0,
-  ALL: 0
-}
-
-export function useAdminOnboardingPage(roleFilter: AdminOnboardingRoleFilter = 'ALL') {
+export function useAdminOnboardingPage() {
   const { query, review } = useAdminOnboarding()
-  const [filter, setFilter] = useState<AdminOnboardingFilter>('PENDING')
+  const [roleFilter, setRoleFilter] = useState<AdminOnboardingRoleFilter>('ALL')
+  const [statusFilter, setStatusFilter] = useState<AdminOnboardingFilter>('ALL')
   const [selected, setSelected] = useState<AdminOnboardingApplication | null>(null)
   const [feedback, setFeedback] = useState<AdminOnboardingFeedback | null>(null)
 
-  const applications = useMemo(() => {
-    const data = query.data || []
+  const roleApplications = useMemo(
+    () => filterAdminApplications(query.data || [], roleFilter),
+    [query.data, roleFilter]
+  )
 
-    if (roleFilter === 'ALL') return data
-
-    return data.filter(application => application.requested_role === roleFilter)
-  }, [query.data, roleFilter])
-
-  const counts = useMemo(() => {
-    return applications.reduce<Record<AdminOnboardingFilter, number>>(
-      (accumulator, application) => {
-        accumulator.ALL += 1
-        accumulator[application.status as AdminOnboardingFilter] =
-          (accumulator[application.status as AdminOnboardingFilter] || 0) + 1
-
-        return accumulator
-      },
-      { ...EMPTY_COUNTS }
-    )
-  }, [applications])
+  const counts = useMemo(() => countAdminApplications(roleApplications), [roleApplications])
 
   const rows = useMemo(() => {
-    if (filter === 'ALL') return applications
+    if (statusFilter === 'ALL') return roleApplications
 
-    return applications.filter(application => application.status === filter)
-  }, [applications, filter])
+    return roleApplications.filter(application => application.status === statusFilter)
+  }, [roleApplications, statusFilter])
 
   const openReview = (application: AdminOnboardingApplication) => {
     setFeedback(null)
@@ -86,12 +69,12 @@ export function useAdminOnboardingPage(roleFilter: AdminOnboardingRoleFilter = '
   }
 
   return {
-    applications,
     rows,
     counts,
     roleFilter,
-    filter,
-    setFilter,
+    statusFilter,
+    setRoleFilter,
+    setStatusFilter,
     selected,
     openReview,
     closeReview,
