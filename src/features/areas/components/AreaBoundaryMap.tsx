@@ -114,7 +114,10 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
   useEffect(() => {
     if (!ready || !mapRef.current) return
     const map = mapRef.current.getMap()
-    const bounds = editing || props.subAreaDrawing ? null : boundaryBounds(selectedGeometry ?? null)
+    const bounds =
+      editing || props.subAreaDrawing || props.focusGeometry
+        ? null
+        : boundaryBounds(selectedGeometry ?? null)
 
     if (!bounds) {
       map.setMaxBounds(null)
@@ -151,7 +154,7 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
       map.setMaxBounds(null)
       map.setMinZoom(0)
     }
-  }, [ready, editing, selectedGeometry, props.subAreaDrawing])
+  }, [ready, editing, selectedGeometry, props.subAreaDrawing, props.focusGeometry])
 
   useEffect(() => {
     if (!ready || !props.focusGeometry || !mapRef.current) return
