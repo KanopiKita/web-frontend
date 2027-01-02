@@ -426,64 +426,92 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
         )}
         <Stack direction='row' spacing={1} alignItems='center' sx={{ ml: 'auto' }}>
           <Chip size='small' label={`${treePoints.features.length} titik pohon`} variant='outlined' />
-          <IconButton
-            size='small'
-            aria-label='Menu aksi peta kawasan'
-            onClick={event => setMenuAnchor(event.currentTarget)}
-            sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px' }}
-          >
-            <i className='ri-more-2-fill' />
-          </IconButton>
-          <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
-            <MenuItem
-              disabled={editing || !props.onStartAreaEdit}
-              onClick={() => {
-                setMenuAnchor(null)
-                props.onStartAreaEdit?.()
-              }}
-            >
-              {selectedGeometry ? 'Edit Shape Kawasan' : 'Atur Kawasan Utama'}
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                setMenuAnchor(null)
-                const geometry = editing ? draft : selectedGeometry
-                const all = geometry ?? {
-                  type: 'MultiPolygon' as const,
-                  coordinates: areas.flatMap(area =>
-                    area.boundaries_geojson
-                      ? toFeatures(area.boundaries_geojson).features.map(feature => feature.geometry.coordinates)
-                      : []
-                  )
-                }
-                const bounds = boundaryBounds(geometry ?? (all.coordinates.length ? all : null))
-                if (bounds) mapRef.current?.fitBounds(bounds, { padding: 64, maxZoom: 17 })
-              }}
-            >
-              Fokus Area
-            </MenuItem>
-            <MenuItem
-              disabled={editing || props.subAreaDrawing || !props.onCreateSubArea}
-              onClick={() => {
-                setMenuAnchor(null)
-                props.onCreateSubArea?.()
-              }}
-            >
-              Buat Sub Area
-            </MenuItem>
-            {!editing && props.canRegisterTree && (
-              <MenuItem
-                disabled={disabled || !selectedGeometry}
-                onClick={() => {
-                  setMenuAnchor(null)
-                  if (props.placingTree) props.onCancelTree()
-                  else props.onRegisterTree()
-                }}
+          {editing || props.subAreaDrawing ? (
+            <>
+              <Button
+                size='small'
+                variant='outlined'
+                disabled={props.subAreaDrawing ? props.subAreaSaving : disabled}
+                onClick={props.subAreaDrawing ? props.onCancelSubArea : onCancel}
               >
-                {props.placingTree ? 'Batal Pilih Titik Pohon' : 'Daftarkan Pohon'}
-              </MenuItem>
-            )}
-          </Menu>
+                Batal
+              </Button>
+              <Button
+                size='small'
+                variant='contained'
+                disabled={
+                  props.subAreaDrawing
+                    ? Boolean(props.subAreaSaving) || !props.subAreaDraft
+                    : disabled || drawing
+                }
+                onClick={props.subAreaDrawing ? props.onSaveSubArea : onSave}
+                sx={{ bgcolor: '#176B4D', '&:hover': { bgcolor: '#104D39' } }}
+              >
+                Simpan
+              </Button>
+            </>
+          ) : (
+            <>
+              <IconButton
+                size='small'
+                aria-label='Menu aksi peta kawasan'
+                onClick={event => setMenuAnchor(event.currentTarget)}
+                sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px' }}
+              >
+                <i className='ri-more-2-fill' />
+              </IconButton>
+              <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+                <MenuItem
+                  disabled={!props.onStartAreaEdit}
+                  onClick={() => {
+                    setMenuAnchor(null)
+                    props.onStartAreaEdit?.()
+                  }}
+                >
+                  {selectedGeometry ? 'Edit Shape Kawasan' : 'Atur Kawasan Utama'}
+                </MenuItem>
+                <MenuItem
+                  onClick={() => {
+                    setMenuAnchor(null)
+                    const geometry = editing ? draft : selectedGeometry
+                    const all = geometry ?? {
+                      type: 'MultiPolygon' as const,
+                      coordinates: areas.flatMap(area =>
+                        area.boundaries_geojson
+                          ? toFeatures(area.boundaries_geojson).features.map(feature => feature.geometry.coordinates)
+                          : []
+                      )
+                    }
+                    const bounds = boundaryBounds(geometry ?? (all.coordinates.length ? all : null))
+                    if (bounds) mapRef.current?.fitBounds(bounds, { padding: 64, maxZoom: 17 })
+                  }}
+                >
+                  Fokus Area
+                </MenuItem>
+                <MenuItem
+                  disabled={!props.onCreateSubArea}
+                  onClick={() => {
+                    setMenuAnchor(null)
+                    props.onCreateSubArea?.()
+                  }}
+                >
+                  Buat Sub Area
+                </MenuItem>
+                {props.canRegisterTree && (
+                  <MenuItem
+                    disabled={disabled || !selectedGeometry}
+                    onClick={() => {
+                      setMenuAnchor(null)
+                      if (props.placingTree) props.onCancelTree()
+                      else props.onRegisterTree()
+                    }}
+                  >
+                    {props.placingTree ? 'Batal Pilih Titik Pohon' : 'Daftarkan Pohon'}
+                  </MenuItem>
+                )}
+              </Menu>
+            </>
+          )}
         </Stack>
       </Stack>
       {props.placingTree && (
@@ -671,12 +699,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             </Typography>
           </Box>
           <Chip size='small' label='Perubahan belum disimpan' color='warning' variant='outlined' />
-          <Button disabled={disabled} onClick={onCancel}>
-            Batal
-          </Button>
-          <Button variant='contained' disabled={disabled || drawing} onClick={onSave}>
-            {disabled ? 'Menyimpan…' : 'Simpan Batas'}
-          </Button>
         </Stack>
       )}
       {props.subAreaDrawing && (
@@ -700,17 +722,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
               </Typography>
             )}
           </Box>
-          <Button disabled={props.subAreaSaving} onClick={props.onCancelSubArea}>
-            Batal
-          </Button>
-          <Button
-            variant='contained'
-            disabled={props.subAreaSaving || !props.subAreaDraft}
-            onClick={props.onSaveSubArea}
-            sx={{ bgcolor: '#176B4D', '&:hover': { bgcolor: '#104D39' } }}
-          >
-            {props.subAreaSaving ? 'Menyimpan...' : 'Simpan Sub Area'}
-          </Button>
         </Stack>
       )}
     </Box>
