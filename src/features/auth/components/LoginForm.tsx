@@ -40,7 +40,7 @@ const LoginForm = ({
         </Typography>
       </div>
 
-      <form noValidate onSubmit={onSubmit} className='flex flex-col gap-5'>
+      <form noValidate onSubmit={onSubmit} className='flex flex-col gap-4'>
         {errorMessage && (
           <Alert severity='error' sx={{ borderRadius: '8px' }}>
             {errorMessage}
@@ -59,8 +59,8 @@ const LoginForm = ({
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
           sx={{
-            '& .MuiOutlinedInput-root': { minHeight: 52, borderRadius: '10px' },
-            '& .MuiOutlinedInput-input': { paddingTop: '13px', paddingBottom: '13px' }
+            '& .MuiOutlinedInput-root': { minHeight: 48, borderRadius: '10px' },
+            '& .MuiOutlinedInput-input': { paddingTop: '14px', paddingBottom: '8px' }
           }}
           {...register('email')}
         />
@@ -91,8 +91,8 @@ const LoginForm = ({
             }
           }}
           sx={{
-            '& .MuiOutlinedInput-root': { minHeight: 52, borderRadius: '10px' },
-            '& .MuiOutlinedInput-input': { paddingTop: '13px', paddingBottom: '13px' }
+            '& .MuiOutlinedInput-root': { minHeight: 48, borderRadius: '10px' },
+            '& .MuiOutlinedInput-input': { paddingTop: '14px', paddingBottom: '8px' }
           }}
           {...register('password')}
         />
@@ -138,7 +138,7 @@ const LoginForm = ({
             bgcolor: '#176B4D',
             color: '#ffffff',
             fontWeight: 600,
-            minHeight: 52,
+            minHeight: 48,
             py: 0,
             px: 2,
             borderRadius: '10px',
