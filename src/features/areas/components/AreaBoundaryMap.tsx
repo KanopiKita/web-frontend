@@ -541,8 +541,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
               id='area-fill'
               type='fill'
               paint={{
-                'fill-color': ['case', ['get', 'selected'], activeColor, boundaryColor],
-                'fill-opacity': ['case', ['get', 'selected'], 0.3, 0.2]
+                'fill-color': ['case', ['get', 'selected'], '#FFFFFF', boundaryColor],
+                'fill-opacity': ['case', ['get', 'selected'], 0.12, 0.08]
               }}
             />
             <Layer
@@ -560,8 +560,9 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
               type='line'
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
-                'line-color': ['case', ['get', 'selected'], activeColor, boundaryColor],
-                'line-width': ['case', ['get', 'selected'], 1.8, 1.2]
+                'line-color': ['case', ['get', 'selected'], '#FFFFFF', boundaryColor],
+                'line-width': ['case', ['get', 'selected'], 1.8, 1.2],
+                'line-opacity': ['case', ['get', 'selected'], 0.9, 0.8]
               }}
             />
           </Source>
