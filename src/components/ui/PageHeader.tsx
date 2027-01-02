@@ -17,7 +17,7 @@ const PageHeader = ({ title, description, actions }: PageHeaderProps) => {
         )}
       </Box>
 
-      {actions && <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>{actions}</Box>}
+      {actions && <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>{actions}</Box>}
     </Box>
   )
 }

@@ -169,14 +169,14 @@ export default function TreesPage() {
   if (page.session.isError) return <Alert severity='error'>{treeError(page.session.error)}</Alert>
   return (
     <Stack spacing={3}>
-      <Stack direction='row' justifyContent='space-between' gap={2} flexWrap='wrap'>
+      <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2} flexWrap='wrap'>
         <Box>
           <Typography variant='h5'>Inventaris & Review Pohon</Typography>
           <Typography variant='body2' color='text.secondary'>
             Kelola titik lokasi, foto, harga adopsi, dan verifikasi pohon kawasan.
           </Typography>
         </Box>
-        <Stack direction='row' spacing={1}>
+        <Stack direction='row' spacing={1} alignItems='center'>
           <Button variant='outlined' onClick={page.exportCsv}>
             Ekspor CSV
           </Button>

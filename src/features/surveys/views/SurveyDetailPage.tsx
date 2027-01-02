@@ -249,7 +249,7 @@ export default function SurveyDetailPage({ submissionId }: { submissionId: strin
         >
           Kembali ke Review Survei
         </Button>
-        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent='space-between' gap={2}>
+        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent='space-between' alignItems='flex-start' gap={2}>
           <Box>
             <Typography variant='h5' sx={{ fontWeight: 700 }}>
               Detail Hasil Survei {treeCode !== '-' ? `— ${treeCode}` : ''}
