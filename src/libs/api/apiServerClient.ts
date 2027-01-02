@@ -4,6 +4,8 @@ import { create, type AxiosRequestConfig } from 'axios'
 
 import { API_TIMEOUT_MS, getServerApiBaseUrl } from './config'
 import { isApiErrorResponse, unwrapData } from './envelope'
+import { toIndonesianMessage } from '@/libs/errors/id'
+
 import { ApiError, normalizeApiError } from './errors'
 import type { ApiEnvelope, ApiPaginated } from './types'
 
@@ -42,7 +44,7 @@ function toConfig(method: HttpMethod, path: string, options: ServerApiRequestOpt
 
 function throwIfApiError(payload: unknown): void {
   if (isApiErrorResponse(payload)) {
-    throw new ApiError(payload.error.message, {
+    throw new ApiError(toIndonesianMessage(payload.error.message, { code: payload.error.code }), {
       code: payload.error.code,
       details: payload.error.details,
       requestId: payload.meta?.request_id

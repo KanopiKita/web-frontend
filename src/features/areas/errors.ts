@@ -1,6 +1,5 @@
-import { ApiError } from '@/libs/api'
+import { getIndonesianErrorMessage } from '@/libs/errors/id'
 
 export function areaError(error: unknown): string {
-  if (error instanceof ApiError) return `${error.message}${error.code ? ` (${error.code})` : ''}`
-  return error instanceof Error ? error.message : 'Terjadi kesalahan. Silakan coba lagi.'
+  return getIndonesianErrorMessage(error, 'Terjadi kesalahan. Silakan coba lagi.')
 }

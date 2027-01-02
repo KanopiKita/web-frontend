@@ -1,8 +1,5 @@
-import { isApiError } from '@/libs/api'
+import { getIndonesianErrorMessage } from '@/libs/errors/id'
 
 export function systemSettingsError(error: unknown, fallback: string): string {
-  if (isApiError(error)) return `${error.message || fallback}${error.code ? ` (${error.code})` : ''}`
-  if (error instanceof Error && error.message) return error.message
-
-  return fallback
+  return getIndonesianErrorMessage(error, fallback)
 }

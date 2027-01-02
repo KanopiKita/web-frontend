@@ -1,6 +1,7 @@
 import { create, isAxiosError, type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 
 import { clearStoredAuth, getStoredAuth, isPersistentSession, persistAuthSession } from '@/libs/auth/session'
+import { toIndonesianMessage } from '@/libs/errors/id'
 
 import { API_TIMEOUT_MS, getApiBaseUrl } from './config'
 import { isApiErrorResponse, unwrapData } from './envelope'
@@ -152,7 +153,7 @@ function toConfig(method: HttpMethod, path: string, options: ApiRequestOptions =
 
 function throwIfApiError(payload: unknown): void {
   if (isApiErrorResponse(payload)) {
-    throw new ApiError(payload.error.message, {
+    throw new ApiError(toIndonesianMessage(payload.error.message, { code: payload.error.code }), {
       status: 200,
       code: payload.error.code,
       details: payload.error.details,

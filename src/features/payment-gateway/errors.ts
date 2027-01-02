@@ -1,7 +1,5 @@
-import { ApiError } from '@/libs/api'
+import { getIndonesianErrorMessage } from '@/libs/errors/id'
 
 export function paymentError(error: unknown) {
-  if (error instanceof ApiError) return `${error.message} (${error.code})`
-
-  return error instanceof Error ? error.message : 'Permintaan pembayaran gagal.'
+  return getIndonesianErrorMessage(error, 'Permintaan pembayaran gagal. Silakan coba lagi.')
 }

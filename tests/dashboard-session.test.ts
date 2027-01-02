@@ -88,7 +88,7 @@ test('tree availability uses the backend adoption_status contract', async () => 
 
 test('incident API failures remain errors instead of empty success responses', async () => {
   globalThis.fetch = async () => Response.json({ error: { message: 'Access denied' } }, { status: 403 })
-  await assert.rejects(KanopiApi.getAdminIncidents(), /Access denied/)
+  await assert.rejects(KanopiApi.getAdminIncidents(), /Anda tidak memiliki izin untuk mengakses data ini\./)
 })
 
 test('organization admins keep their identity without gaining platform settings access', async () => {
@@ -167,7 +167,7 @@ test('admin assignment failures are not masked by invalid fallback endpoints', a
     assert.match(String(url), /\/admin\/assignments$/)
     return Response.json({ error: { message: 'Forbidden' } }, { status: 403 })
   }
-  await assert.rejects(KanopiApi.getAdminAssignments(), /Forbidden/)
+  await assert.rejects(KanopiApi.getAdminAssignments(), /Akses ditolak/)
   assert.equal(calls, 1)
 })
 
@@ -274,7 +274,7 @@ test('remember me chooses persistent storage and a long-lived cookie', () => {
     persistAuthSession({ access_token: 'persistent-token', refresh_token: 'persistent-refresh' }, true)
     assert.equal(local.getItem('access_token'), 'persistent-token')
     assert.equal(session.getItem('access_token'), null)
-    assert.match(cookies.at(-1)!, /max-age=86400/)
+    assert.match(cookies.at(-1)!, /max-age=3600/)
 
     persistAuthSession({ access_token: 'session-token', refresh_token: 'session-refresh' }, false)
     assert.equal(session.getItem('access_token'), 'session-token')

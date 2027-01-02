@@ -1,8 +1,5 @@
-import { ApiError } from '@/libs/api'
+import { getIndonesianErrorMessage } from '@/libs/errors/id'
 
 export function getDashboardErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && error.message) return error.message
-  if (error instanceof Error && error.message) return error.message
-
-  return fallback
+  return getIndonesianErrorMessage(error, fallback)
 }

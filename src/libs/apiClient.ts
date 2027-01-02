@@ -11,6 +11,7 @@ import type {
   DashboardAggregates
 } from '@/types/kanopiTypes'
 import { clearStoredAuth, getStoredAuth, isPersistentSession, persistAuthSession } from '@/libs/auth/session'
+import { toIndonesianMessage } from '@/libs/errors/id'
 
 export {
   getStoredAuth,
@@ -178,7 +179,11 @@ export async function apiRequest<T = any>(endpoint: string, options: ApiRequestO
       const json = await response.json().catch(() => ({}))
 
       if (!response.ok) {
-        const errorMsg = json?.error?.message || json?.message || `Gagal memproses permintaan (${response.status})`
+        const errorMsg = toIndonesianMessage(json?.error?.message || json?.message, {
+          code: json?.error?.code,
+          status: response.status,
+          fallback: 'Permintaan tidak dapat diproses. Silakan coba lagi.'
+        })
         throw new ApiError(errorMsg, response.status, json?.error?.code, json?.error?.details,
           json?.meta?.request_id || response.headers.get('x-request-id') || undefined)
       }
