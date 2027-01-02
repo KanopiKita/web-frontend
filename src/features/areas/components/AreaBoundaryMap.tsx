@@ -424,16 +424,6 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             </Button>
           </>
         )}
-        {!editing && props.canRegisterTree && (
-          <Button
-            variant={props.placingTree ? 'contained' : 'outlined'}
-            size='small'
-            disabled={disabled || !selectedGeometry}
-            onClick={props.placingTree ? props.onCancelTree : props.onRegisterTree}
-          >
-            {props.placingTree ? 'Batal Pilih Titik' : 'Daftarkan Pohon'}
-          </Button>
-        )}
         <Stack direction='row' spacing={1} alignItems='center' sx={{ ml: 'auto' }}>
           <Chip size='small' label={`${treePoints.features.length} titik pohon`} variant='outlined' />
           <IconButton
@@ -481,6 +471,18 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             >
               Buat Sub Area
             </MenuItem>
+            {!editing && props.canRegisterTree && (
+              <MenuItem
+                disabled={disabled || !selectedGeometry}
+                onClick={() => {
+                  setMenuAnchor(null)
+                  if (props.placingTree) props.onCancelTree()
+                  else props.onRegisterTree()
+                }}
+              >
+                {props.placingTree ? 'Batal Pilih Titik Pohon' : 'Daftarkan Pohon'}
+              </MenuItem>
+            )}
           </Menu>
         </Stack>
       </Stack>
