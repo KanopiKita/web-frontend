@@ -403,7 +403,7 @@ export default function AreaDetailDashboard({
 
         {tab === 0 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+            <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', width: '100%', maxWidth: '56rem', mx: 'auto' }}>
               {mapError && (
                 <Alert severity='error' sx={{ m: 2 }}>
                   {mapError}

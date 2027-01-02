@@ -310,6 +310,8 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
         display: 'flex',
         flexDirection: 'column',
         width: '100%',
+        maxWidth: '56rem',
+        mx: 'auto',
         '&:fullscreen': { bgcolor: 'background.paper', overflow: 'auto' }
       }}
     >
