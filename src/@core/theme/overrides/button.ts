@@ -29,6 +29,9 @@ const button: Theme['components'] = {
     }
   },
   MuiButton: {
+    defaultProps: {
+      size: 'small'
+    },
     styleOverrides: {
       root: ({ theme, ownerState }) => ({
         variants: [
@@ -268,10 +271,10 @@ const button: Theme['components'] = {
         ...(ownerState.variant === 'text'
           ? {
               ...(ownerState.size === 'small' && {
-                padding: theme.spacing(2, 2.25)
+                padding: theme.spacing(1, 1.75)
               }),
               ...(ownerState.size === 'medium' && {
-                padding: theme.spacing(2, 3)
+                padding: theme.spacing(1.5, 2.5)
               }),
               ...(ownerState.size === 'large' && {
                 padding: theme.spacing(2, 5.5)
@@ -281,10 +284,10 @@ const button: Theme['components'] = {
               ...(ownerState.variant === 'outlined'
                 ? {
                     ...(ownerState.size === 'small' && {
-                      padding: theme.spacing(1.75, 2.75)
+                      padding: theme.spacing(1, 2)
                     }),
                     ...(ownerState.size === 'medium' && {
-                      padding: theme.spacing(1.75, 5.25)
+                      padding: theme.spacing(1.5, 3)
                     }),
                     ...(ownerState.size === 'large' && {
                       padding: theme.spacing(1.75, 6.25)
@@ -292,10 +295,10 @@ const button: Theme['components'] = {
                   }
                 : {
                     ...(ownerState.size === 'small' && {
-                      padding: theme.spacing(2, 3)
+                      padding: theme.spacing(1.25, 2.25)
                     }),
                     ...(ownerState.size === 'medium' && {
-                      padding: theme.spacing(2, 5.5)
+                      padding: theme.spacing(1.5, 3.5)
                     }),
                     ...(ownerState.size === 'large' && {
                       padding: theme.spacing(2, 6.5)
