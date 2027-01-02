@@ -80,7 +80,7 @@ export function toTemplateFieldForm(field: FormTemplateField): FormTemplateField
     label: field.label || field.name,
     type: (field.type as FormTemplateFieldForm['type']) || 'text',
     required: Boolean(field.required),
-    optionsText: (field.options || []).join(', '),
+    options: [...(field.options || [])],
     min: field.min,
     max: field.max
   }
@@ -89,10 +89,7 @@ export function toTemplateFieldForm(field: FormTemplateField): FormTemplateField
 export function fromTemplateFieldForm(field: FormTemplateFieldForm): FormTemplateField {
   const options =
     field.type === 'select'
-      ? (field.optionsText || '')
-          .split(',')
-          .map(option => option.trim())
-          .filter(Boolean)
+      ? (field.options || []).map(option => option.trim()).filter(Boolean)
       : undefined
   return {
     name: field.name.trim(),

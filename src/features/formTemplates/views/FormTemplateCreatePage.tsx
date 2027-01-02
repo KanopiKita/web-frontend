@@ -18,6 +18,7 @@ import Typography from '@mui/material/Typography'
 
 import { Controller, useFieldArray } from 'react-hook-form'
 
+import SelectOptionsInput from '../components/SelectOptionsInput'
 import { useFormTemplateCreatePage } from '../hooks/useFormTemplateCreatePage'
 import { assignFieldNames, TASK_OPTIONS } from '../lib'
 
@@ -251,7 +252,7 @@ export default function FormTemplateCreatePage() {
                     label: '',
                     type: 'text',
                     required: false,
-                    optionsText: '',
+                    options: [],
                     min: undefined,
                     max: undefined
                   })
@@ -359,13 +360,16 @@ export default function FormTemplateCreatePage() {
                       </Box>
 
                       {type === 'select' && (
-                        <TextField
-                          fullWidth
-                          label='Opsi Pilihan'
-                          placeholder='SEHAT, KURANG_SEHAT, MATI'
-                          {...register(`fields.${index}.optionsText`)}
-                          error={Boolean(rowErrors?.optionsText)}
-                          helperText={rowErrors?.optionsText?.message || 'Pisahkan setiap opsi dengan koma.'}
+                        <Controller
+                          name={`fields.${index}.options`}
+                          control={control}
+                          render={({ field: optionsField }) => (
+                            <SelectOptionsInput
+                              value={optionsField.value ?? []}
+                              error={rowErrors?.options?.message}
+                              onChange={optionsField.onChange}
+                            />
+                          )}
                         />
                       )}
 

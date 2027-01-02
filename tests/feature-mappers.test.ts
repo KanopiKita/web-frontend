@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { assignFieldNames, fieldNameFromLabel } from '../src/features/formTemplates/lib'
+import { assignFieldNames, fieldNameFromLabel, fromTemplateFieldForm } from '../src/features/formTemplates/lib'
+import { formTemplateFormSchema } from '../src/features/formTemplates/schemas'
 import { toIncidentRow } from '../src/features/incidents/lib'
 import { toUserRow } from '../src/features/users/lib'
 import { checkoutSchema, gatewaySchema } from '../src/features/payment-gateway/schemas'
@@ -58,6 +59,41 @@ test('form template field keys are generated from labels and stay unique', () =>
   assert.equal(
     assignFieldNames([{ name: 'diameter_cm', label: 'ssassasas', type: 'number', required: true }])[0].name,
     'ssassasas'
+  )
+})
+
+test('form template select options are stored as a list and must not be empty', () => {
+  const mapped = fromTemplateFieldForm({
+    name: 'kondisi',
+    label: 'Kondisi',
+    type: 'select',
+    required: true,
+    options: [' SEHAT ', 'MATI', '']
+  })
+
+  assert.deepEqual(mapped.options, ['SEHAT', 'MATI'])
+
+  const base = {
+    taskType: 'monitoring',
+    version: 2,
+    minPhotos: 1,
+    maxPhotos: 4,
+    status: 'PUBLISHED' as const
+  }
+
+  assert.equal(
+    formTemplateFormSchema.safeParse({
+      ...base,
+      fields: [{ name: 'kondisi', label: 'Kondisi', type: 'select', required: true, options: [] }]
+    }).success,
+    false
+  )
+  assert.equal(
+    formTemplateFormSchema.safeParse({
+      ...base,
+      fields: [{ name: 'kondisi', label: 'Kondisi', type: 'select', required: true, options: ['SEHAT', 'MATI'] }]
+    }).success,
+    true
   )
 })
 

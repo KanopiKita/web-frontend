@@ -7,22 +7,19 @@ const templateFieldFormSchema = z
     label: z.string().trim().min(1, 'Label field wajib diisi.'),
     type: z.enum(['number', 'text', 'textarea', 'select', 'boolean', 'barcode']),
     required: z.boolean(),
-    optionsText: z.string().optional(),
+    options: z.array(z.string()).optional().default([]),
     min: z.number().optional(),
     max: z.number().optional()
   })
   .superRefine((field, ctx) => {
     if (
       field.type === 'select' &&
-      !(field.optionsText || '')
-        .split(',')
-        .map(option => option.trim())
-        .filter(Boolean).length
+      !(field.options || []).map(option => option.trim()).filter(Boolean).length
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ['optionsText'],
-        message: 'Isi minimal satu opsi dipisahkan koma.'
+        path: ['options'],
+        message: 'Tambahkan minimal satu opsi pilihan.'
       })
     }
     if (

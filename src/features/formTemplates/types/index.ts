@@ -58,7 +58,7 @@ export interface FormTemplateFieldForm {
   label: string
   type: 'number' | 'text' | 'textarea' | 'select' | 'boolean' | 'barcode'
   required: boolean
-  optionsText?: string
+  options?: string[]
   min?: number
   max?: number
 }
