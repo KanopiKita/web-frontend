@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useRouter, useSearchParams } from 'next/navigation'
 
@@ -14,12 +14,14 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
 import { TreeFormDialog } from '@/features/trees'
 import AreaDetailDashboard from '../components/AreaDetailDashboard'
-import AreaFormDialog from '../components/AreaFormDialog'
+import AreaSettingsDialog from '../components/AreaSettingsDialog'
 import { areaError } from '../errors'
 import { useAreasPage } from '../hooks/useAreasPage'
 
@@ -33,6 +35,7 @@ export default function AreaDetailPage({ areaId }: Props) {
   const page = useAreasPage()
   const fileInput = useRef<HTMLInputElement>(null)
   const initialized = useRef(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const area = page.areaList.find(item => item.id === areaId) ?? null
   const requestedEdit = searchParams.get('edit')
 
@@ -132,23 +135,27 @@ export default function AreaDetailPage({ areaId }: Props) {
 
           {page.canManage && (
             <Stack direction='row' spacing={1} flexWrap='wrap' sx={{ alignItems: 'center', flexShrink: 0 }}>
-              <Button variant='outlined' startIcon={<i className='ri-edit-line' />} onClick={() => page.openForm(area.id)}>
-                Edit Informasi
-              </Button>
-              {!page.editing && (
-                <Button
-                  variant='contained'
-                  startIcon={<i className='ri-map-2-line' />}
-                  onClick={() => page.beginEdit(area.id)}
-                >
-                  Kelola WebGIS
-                </Button>
-              )}
               {page.editing && (
                 <Button variant='outlined' color='error' onClick={page.cancelEdit}>
                   Batal Edit WebGIS
                 </Button>
               )}
+              <Tooltip title='Pengaturan Kawasan'>
+                <IconButton
+                  aria-label='Pengaturan Kawasan'
+                  onClick={() => setSettingsOpen(true)}
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: '10px',
+                    color: '#176B4D'
+                  }}
+                >
+                  <i className='ri-settings-3-line' style={{ fontSize: '1.3rem' }} />
+                </IconButton>
+              </Tooltip>
             </Stack>
           )}
         </Stack>
@@ -174,7 +181,6 @@ export default function AreaDetailPage({ areaId }: Props) {
       <AreaDetailDashboard
         area={area}
         trees={page.trees.data ?? []}
-        onOpenDocument={documentId => void page.openDocument(documentId)}
         canReview={canReview}
         canPublish={canPublish}
         pending={page.pending}
@@ -194,8 +200,6 @@ export default function AreaDetailPage({ areaId }: Props) {
         onCancelTree={page.cancelTree}
         onPickTree={page.pickTree}
         onEditTree={page.editTree}
-        onUploadDocument={file => void page.uploadLegalDocument(file)}
-        documentPending={page.documentPending}
       />
 
       <input
@@ -261,21 +265,6 @@ export default function AreaDetailPage({ areaId }: Props) {
         </DialogActions>
       </Dialog>
 
-      {page.formOpen && (
-        <AreaFormDialog
-          open
-          area={page.formArea}
-          platform={page.platform}
-          organizations={page.organizations.data ?? []}
-          organizationsLoading={page.organizations.isPending}
-          organizationsError={page.organizations.isError ? areaError(page.organizations.error) : null}
-          pending={page.pending}
-          error={page.formError}
-          onClose={page.closeForm}
-          onSave={page.saveForm}
-        />
-      )}
-
       {page.treeFormOpen && (
         <TreeFormDialog
           open
@@ -289,6 +278,25 @@ export default function AreaDetailPage({ areaId }: Props) {
               message: 'Pohon disimpan dan tampil sebagai titik di WebGIS.'
             })
           }
+        />
+      )}
+      {page.canManage && (
+        <AreaSettingsDialog
+          open={settingsOpen}
+          area={area}
+          documentPending={page.documentPending}
+          canReview={canReview}
+          canPublish={canPublish}
+          pending={page.pending}
+          onClose={() => setSettingsOpen(false)}
+          onUploadDocument={file => void page.uploadLegalDocument(file)}
+          onOpenDocument={documentId => void page.openDocument(documentId)}
+          onStartWebgis={() => {
+            setSettingsOpen(false)
+            page.beginEdit(area.id)
+          }}
+          onReviewLegal={status => void page.reviewLegal(status)}
+          onPublish={() => void page.publish()}
         />
       )}
     </Stack>

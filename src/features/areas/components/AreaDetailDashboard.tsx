@@ -47,12 +47,10 @@ import {
 } from '../hooks/useAreaDetail'
 import AreaZonesPanel from './AreaZonesPanel'
 import MeasurementHistory from './MeasurementHistory'
-import { areaProfileSchema, carbonStratumSchema, measurementSchema } from '../schemas'
+import { carbonStratumSchema, measurementSchema } from '../schemas'
 import type {
   Area,
   AreaCarbonStratum,
-  AreaProfile,
-  AreaProfileFormValues,
   AreaGeometry,
   CarbonStratumFormValues,
   MeasurementFormValues
@@ -70,7 +68,6 @@ const AreaBoundaryMap = dynamic(() => import('./AreaBoundaryMap'), {
 type Props = {
   area: Area | null
   trees: TreeRecord[]
-  onOpenDocument: (documentId: string) => void
   canReview: boolean
   canPublish: boolean
   pending: boolean
@@ -90,24 +87,6 @@ type Props = {
   onCancelTree: () => void
   onPickTree: (latitude: number, longitude: number) => void
   onEditTree: (id: string) => void
-  onUploadDocument?: (file: File) => void
-  documentPending?: boolean
-}
-
-const EMPTY_PROFILE: AreaProfileFormValues = {
-  area_status: '',
-  rka_certificate_no: '',
-  rka_document_status: '',
-  mitigation_start_date: '',
-  water_tank_count: '',
-  water_tank_capacity_m3: '',
-  water_facilities: '',
-  maintenance_frequency: '',
-  local_community_count: '',
-  fire_extinguishers: false,
-  conventional_firebreak: false,
-  fire_prevention_tech: false,
-  notes: ''
 }
 
 const EMPTY_STRATUM: CarbonStratumFormValues = {
@@ -147,24 +126,6 @@ const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(val
 const numberOrUndefined = (value: string) => (value.trim() === '' ? undefined : Number(value))
 const textOrNull = (value: string) => (value.trim() === '' ? null : value.trim())
 const dateOrNull = (value: string) => (value.trim() === '' ? null : new Date(value).toISOString())
-
-function profileToForm(profile: AreaProfile): AreaProfileFormValues {
-  return {
-    area_status: profile.area_status ?? '',
-    rka_certificate_no: profile.rka_certificate_no ?? '',
-    rka_document_status: profile.rka_document_status ?? '',
-    mitigation_start_date: profile.mitigation_start_date ? profile.mitigation_start_date.slice(0, 10) : '',
-    water_tank_count: profile.water_tank_count?.toString() ?? '',
-    water_tank_capacity_m3: profile.water_tank_capacity_m3?.toString() ?? '',
-    water_facilities: profile.water_facilities ?? '',
-    maintenance_frequency: profile.maintenance_frequency ?? '',
-    local_community_count: profile.local_community_count?.toString() ?? '',
-    fire_extinguishers: profile.fire_extinguishers,
-    conventional_firebreak: profile.conventional_firebreak,
-    fire_prevention_tech: profile.fire_prevention_tech,
-    notes: profile.notes ?? ''
-  }
-}
 
 function stratumToForm(stratum: AreaCarbonStratum): CarbonStratumFormValues {
   const value = (input: number | null) => (input === null ? '' : String(input))
@@ -218,7 +179,6 @@ const Empty = ({ message }: { message: string }) => (
 export default function AreaDetailDashboard({
   area,
   trees,
-  onOpenDocument,
   canReview,
   canPublish,
   pending,
@@ -238,13 +198,10 @@ export default function AreaDetailDashboard({
   onCancelTree,
   onPickTree,
   onEditTree,
-  onUploadDocument,
-  documentPending
 }: Props) {
   const areaId = area?.id ?? null
   const can = useCan()
   const [tab, setTab] = useState(0)
-  const [profileFeedback, setProfileFeedback] = useState<string | null>(null)
   const [stratumDialog, setStratumDialog] = useState<AreaCarbonStratum | 'new' | null>(null)
   const [measurementOpen, setMeasurementOpen] = useState(false)
   const [carbonFeedback, setCarbonFeedback] = useState<string | null>(null)
@@ -258,11 +215,6 @@ export default function AreaDetailDashboard({
   const mutations = useAreaDetailMutations(areaId)
   const zones = useAreaZones(areaId)
 
-  const profileForm = useForm<AreaProfileFormValues>({
-    resolver: zodResolver(areaProfileSchema),
-    defaultValues: EMPTY_PROFILE
-  })
-
   const stratumForm = useForm<CarbonStratumFormValues>({
     resolver: zodResolver(carbonStratumSchema),
     defaultValues: EMPTY_STRATUM
@@ -275,16 +227,9 @@ export default function AreaDetailDashboard({
 
   useEffect(() => {
     setTab(0)
-    setProfileFeedback(null)
     setCarbonFeedback(null)
     setMeasurementFeedback(null)
   }, [areaId])
-
-  useEffect(() => {
-    if (overview.data?.profile) {
-      profileForm.reset(profileToForm(overview.data.profile))
-    }
-  }, [overview.data?.profile, profileForm])
 
   const summary = overview.data
   const carbonTotals = carbon.data?.totals
@@ -306,30 +251,6 @@ export default function AreaDetailDashboard({
     measurementForm.reset({ ...EMPTY_MEASUREMENT, tree_id: trees[0]?.id ?? '' })
     setMeasurementOpen(true)
   }
-
-  const submitProfile = profileForm.handleSubmit(async values => {
-    setProfileFeedback(null)
-    try {
-      await mutations.updateProfile.mutateAsync({
-        area_status: textOrNull(values.area_status),
-        rka_certificate_no: textOrNull(values.rka_certificate_no),
-        rka_document_status: values.rka_document_status || null,
-        mitigation_start_date: dateOrNull(values.mitigation_start_date),
-        water_tank_count: numberOrNull(values.water_tank_count),
-        water_tank_capacity_m3: numberOrNull(values.water_tank_capacity_m3),
-        water_facilities: textOrNull(values.water_facilities),
-        maintenance_frequency: values.maintenance_frequency || null,
-        local_community_count: numberOrNull(values.local_community_count),
-        fire_extinguishers: values.fire_extinguishers,
-        conventional_firebreak: values.conventional_firebreak,
-        fire_prevention_tech: values.fire_prevention_tech,
-        notes: textOrNull(values.notes)
-      })
-      setProfileFeedback('Profil kawasan berhasil disimpan.')
-    } catch (error) {
-      setProfileFeedback(areaError(error))
-    }
-  })
 
   const submitStratum = stratumForm.handleSubmit(async values => {
     setCarbonFeedback(null)
@@ -392,7 +313,6 @@ export default function AreaDetailDashboard({
       <Box sx={{ borderBottom: 1, borderColor: 'divider', px: { xs: 0, sm: 2 } }}>
         <Tabs value={tab} onChange={(_, value: number) => setTab(value)} variant='scrollable' allowScrollButtonsMobile>
           <Tab label='Ringkasan' />
-          <Tab label='Profil & Dokumen' />
           <Tab label='Monitoring' />
           <Tab label='Karbon' />
           <Tab label='Kontribusi' />
@@ -567,63 +487,16 @@ export default function AreaDetailDashboard({
               <Box
                 sx={{
                   gridColumn: { xs: 'auto', lg: '1 / -1' },
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-                  gap: 2
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 2,
+                  p: 2
                 }}
               >
-                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
-                  <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                    Status & Dokumen
-                  </Typography>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    <Chip size='small' label={`Legal: ${summary.area.legal_status}`} />
-                    <Chip size='small' label={`Publikasi: ${summary.area.publication_status}`} />
-                    <Chip size='small' label={`RKA: ${summary.profile.rka_document_status ?? 'Belum ada'}`} />
-                  </Box>
-                  {summary.profile.rka_certificate_no && (
-                    <Typography variant='body2' sx={{ mt: 1.5 }}>
-                      Sertifikat RKA: {summary.profile.rka_certificate_no}
-                    </Typography>
-                  )}
-                  {summary.profile.mitigation_start_date && (
-                    <Typography variant='body2'>
-                      Mulai mitigasi: {summary.profile.mitigation_start_date.slice(0, 10)}
-                    </Typography>
-                  )}
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
-                    {canReview && area?.legalStatus !== 'verified' && (
-                      <Button size='small' variant='outlined' disabled={pending} onClick={() => onReviewLegal('verified')}>
-                        Verifikasi Legalitas
-                      </Button>
-                    )}
-                    {canReview && area?.legalStatus === 'verified' && (
-                      <Button size='small' color='warning' variant='outlined' disabled={pending} onClick={() => onReviewLegal('pending')}>
-                        Batalkan Verifikasi
-                      </Button>
-                    )}
-                    {canPublish && area?.publicationStatus !== 'PUBLISHED' && (
-                      <Button
-                        size='small'
-                        variant='contained'
-                        disabled={
-                          pending ||
-                          !area?.boundaries_geojson ||
-                          area?.legalStatus !== 'verified' ||
-                          !((area?.documents?.length ?? 0) + (area?.legalDocUrls?.length ?? 0))
-                        }
-                        onClick={onPublish}
-                      >
-                        Publikasikan Kawasan
-                      </Button>
-                    )}
-                  </Box>
-                </Box>
-
-                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
-                  <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                    Perawatan & Perlindungan
-                  </Typography>
+                <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
+                  Perawatan & Perlindungan
+                </Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 1 }}>
                   <Typography variant='body2'>
                     Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
                   </Typography>
@@ -633,11 +506,11 @@ export default function AreaDetailDashboard({
                   <Typography variant='body2'>
                     Air: {summary.profile.water_tank_count ?? 0} tendon · {summary.profile.water_tank_capacity_m3 ?? 0} m³
                   </Typography>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-                    <Chip size='small' color={summary.profile.fire_extinguishers ? 'success' : 'default'} label='APAR' />
-                    <Chip size='small' color={summary.profile.conventional_firebreak ? 'success' : 'default'} label='Sekat bakar' />
-                    <Chip size='small' color={summary.profile.fire_prevention_tech ? 'success' : 'default'} label='Teknologi pencegahan' />
-                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+                  <Chip size='small' color={summary.profile.fire_extinguishers ? 'success' : 'default'} label='APAR' />
+                  <Chip size='small' color={summary.profile.conventional_firebreak ? 'success' : 'default'} label='Sekat bakar' />
+                  <Chip size='small' color={summary.profile.fire_prevention_tech ? 'success' : 'default'} label='Teknologi pencegahan' />
                 </Box>
               </Box>
             )}
@@ -645,200 +518,6 @@ export default function AreaDetailDashboard({
         )}
 
         {tab === 1 && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            {profileFeedback && (
-              <Alert severity={profileFeedback.includes('berhasil') ? 'success' : 'error'}>{profileFeedback}</Alert>
-            )}
-            {overview.isPending ? (
-              <Box sx={{ py: 8, textAlign: 'center' }}>
-                <CircularProgress size={28} />
-              </Box>
-            ) : overview.data ? (
-              <>
-                <Box component='form' onSubmit={submitProfile} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-                  <TextField label='Status Kawasan' {...profileForm.register('area_status')} fullWidth />
-                  <TextField label='No. Sertifikat RKA' {...profileForm.register('rka_certificate_no')} fullWidth />
-                  <Controller
-                    name='rka_document_status'
-                    control={profileForm.control}
-                    render={({ field }) => (
-                      <TextField {...field} select label='Status Dokumen RKA' fullWidth>
-                        <MenuItem value=''>Belum diisi</MenuItem>
-                        <MenuItem value='NATIONAL'>Terdaftar Nasional</MenuItem>
-                        <MenuItem value='INTERNATIONAL'>Terdaftar Internasional</MenuItem>
-                        <MenuItem value='UNREGISTERED'>Belum Terdaftar</MenuItem>
-                      </TextField>
-                    )}
-                  />
-                  <TextField
-                    label='Tanggal Mulai Mitigasi'
-                    type='date'
-                    {...profileForm.register('mitigation_start_date')}
-                    slotProps={{ inputLabel: { shrink: true } }}
-                    fullWidth
-                  />
-                  <TextField label='Jumlah Tendon Air' type='number' {...profileForm.register('water_tank_count')} fullWidth />
-                  <TextField
-                    label='Kapasitas Tendon (m³)'
-                    type='number'
-                    {...profileForm.register('water_tank_capacity_m3')}
-                    fullWidth
-                  />
-                  <TextField label='Fasilitas Air Lainnya' {...profileForm.register('water_facilities')} fullWidth />
-                  <Controller
-                    name='maintenance_frequency'
-                    control={profileForm.control}
-                    render={({ field }) => (
-                      <TextField {...field} select label='Frekuensi Perawatan' fullWidth>
-                        <MenuItem value=''>Belum diisi</MenuItem>
-                        <MenuItem value='ONCE_PER_YEAR'>1x per tahun</MenuItem>
-                        <MenuItem value='TWICE_PER_YEAR'>2x per tahun</MenuItem>
-                        <MenuItem value='MORE_THAN_TWICE'>Lebih dari 2x per tahun</MenuItem>
-                      </TextField>
-                    )}
-                  />
-                  <TextField
-                    label='Jumlah Masyarakat Lokal Terlibat'
-                    type='number'
-                    {...profileForm.register('local_community_count')}
-                    fullWidth
-                  />
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                    <Controller
-                      name='fire_extinguishers'
-                      control={profileForm.control}
-                      render={({ field }) => (
-                        <FormControlLabel
-                          control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} />}
-                          label='APAR'
-                        />
-                      )}
-                    />
-                    <Controller
-                      name='conventional_firebreak'
-                      control={profileForm.control}
-                      render={({ field }) => (
-                        <FormControlLabel
-                          control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} />}
-                          label='Sekat bakar'
-                        />
-                      )}
-                    />
-                    <Controller
-                      name='fire_prevention_tech'
-                      control={profileForm.control}
-                      render={({ field }) => (
-                        <FormControlLabel
-                          control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} />}
-                          label='Teknologi pencegahan'
-                        />
-                      )}
-                    />
-                  </Box>
-                  <TextField
-                    label='Catatan'
-                    {...profileForm.register('notes')}
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    sx={{ gridColumn: { sm: '1 / -1' } }}
-                  />
-                  <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
-                    <Can permission='areas.profile.update'>
-                      <Button type='submit' variant='contained' disabled={mutations.updateProfile.isPending}>
-                        Simpan Profil
-                      </Button>
-                    </Can>
-                  </Box>
-                </Box>
-
-                <Box>
-                  <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                    Dokumen Kawasan
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {area?.documents?.map(document => (
-                      <Button
-                        key={document.id}
-                        size='small'
-                        variant='outlined'
-                        startIcon={<i className='ri-file-text-line' />}
-                        disabled={documentPending}
-                        onClick={() => onOpenDocument(document.id)}
-                        sx={{ justifyContent: 'flex-start' }}
-                      >
-                        {document.name}
-                      </Button>
-                    ))}
-                    {area?.legalDocUrls?.map((url, index) => (
-                      <Button
-                        key={`${url}-${index}`}
-                        size='small'
-                        variant='outlined'
-                        component='a'
-                        href={url}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        startIcon={<i className='ri-link' />}
-                        sx={{ justifyContent: 'flex-start' }}
-                      >
-                        Dokumen legal #{index + 1}
-                      </Button>
-                    ))}
-                    {!area?.documents?.length && !area?.legalDocUrls?.length && (
-                      <Typography variant='body2' color='text.secondary'>
-                        Belum ada dokumen kawasan.
-                      </Typography>
-                    )}
-                    {can('areas.documents.manage') && onUploadDocument && area && (
-                      <Box sx={{ mt: 1 }}>
-                        <Button
-                          variant='outlined'
-                          size='small'
-                          component='label'
-                          disabled={documentPending}
-                          startIcon={<i className='ri-upload-2-line' />}
-                          sx={{ textTransform: 'none' }}
-                        >
-                          {documentPending ? 'Menyimpan dokumen...' : 'Unggah / Tambah Dokumen Legal'}
-                          <input
-                            hidden
-                            type='file'
-                            accept='.pdf,.jpg,.jpeg,.png'
-                            onChange={event => {
-                              const file = event.target.files?.[0]
-                              if (file) onUploadDocument(file)
-                              event.target.value = ''
-                            }}
-                          />
-                        </Button>
-                        <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.5 }}>
-                          PDF/JPG/PNG maksimal 5 MB. Mengubah dokumen legal akan menurunkan status publikasi ke draft
-                          sampai ditinjau dan dipublikasikan ulang.
-                        </Typography>
-                      </Box>
-                    )}
-                  </Box>
-                  {canPublish && area?.publicationStatus !== 'PUBLISHED' && (
-                    <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 1 }}>
-                      {!area?.boundaries_geojson
-                        ? 'Belum dapat dipublikasikan: batas kawasan belum dibuat.'
-                        : area?.legalStatus !== 'verified'
-                          ? 'Belum dapat dipublikasikan: legalitas kawasan belum diverifikasi.'
-                          : !((area?.documents?.length ?? 0) + (area?.legalDocUrls?.length ?? 0))
-                            ? 'Belum dapat dipublikasikan: belum ada dokumen legal tersimpan.'
-                            : ''}
-                    </Typography>
-                  )}
-                </Box>
-              </>
-            ) : (
-              <Empty message='Profil kawasan belum tersedia.' />
-            )}
-          </Box>
-        )}
-
-        {tab === 2 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {measurementFeedback && (
               <Alert severity={measurementFeedback.includes('berhasil') ? 'success' : 'error'}>{measurementFeedback}</Alert>
@@ -878,7 +557,7 @@ export default function AreaDetailDashboard({
           </Box>
         )}
 
-        {tab === 3 && (
+        {tab === 2 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {carbonFeedback && (
               <Alert severity={carbonFeedback.includes('berhasil') ? 'success' : 'error'}>{carbonFeedback}</Alert>
@@ -961,7 +640,7 @@ export default function AreaDetailDashboard({
           </Box>
         )}
 
-        {tab === 4 && (
+        {tab === 3 && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {contributions.isError && <Alert severity='error'>{areaError(contributions.error)}</Alert>}
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
@@ -1041,7 +720,7 @@ export default function AreaDetailDashboard({
           </Box>
         )}
 
-        {tab === 5 && area && <AreaZonesPanel areaId={area.id} />}
+        {tab === 4 && area && <AreaZonesPanel areaId={area.id} />}
       </Box>
 
       <Dialog open={stratumDialog !== null} onClose={() => setStratumDialog(null)} maxWidth='sm' fullWidth>
