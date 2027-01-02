@@ -43,6 +43,7 @@ import {
   useAreaOverview,
   useAreaZones
 } from '../hooks/useAreaDetail'
+import AreaAdoptionPricing from './AreaAdoptionPricing'
 import AreaZonesPanel from './AreaZonesPanel'
 import MeasurementHistory from './MeasurementHistory'
 import { areaProfileSchema, carbonStratumSchema, measurementSchema } from '../schemas'
@@ -443,46 +444,57 @@ export default function AreaDetailDashboard({
               )}
             </Box>
 
-            {overview.isPending ? (
-              <Box sx={{ py: 8, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-                <CircularProgress size={28} />
-              </Box>
-            ) : summary ? (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                  <StatCard label='Total Pohon' value={summary.threat.total_trees} />
-                  <StatCard
-                    label='Pohon Native'
-                    value={summary.threat.native_trees}
-                    hint={`${summary.threat.red_list_percent ?? 0}% redlist`}
-                  />
-                  <StatCard label='Credit Tier' value={summary.threat.credit_tier ?? '—'} />
-                  <StatCard label='Conservation Score' value={summary.threat.conservation_score ?? '—'} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              {area && <AreaAdoptionPricing area={area} />}
+              {overview.isPending ? (
+                <Box sx={{ py: 8, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <CircularProgress size={28} />
                 </Box>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                  <StatCard
-                    label='Total Donasi Adopter'
-                    value={`Rp ${summary.contributions.total_amount.toLocaleString('id-ID')}`}
-                    hint={`${summary.contributions.adopter_count} adopter`}
-                  />
-                  <StatCard
-                    label='Rata-rata Tinggi'
-                    value={summary.monitoring.average_height_m === null ? '—' : `${summary.monitoring.average_height_m} m`}
-                  />
-                  <StatCard
-                    label='Rata-rata Diameter'
-                    value={summary.monitoring.average_dbh_cm === null ? '—' : `${summary.monitoring.average_dbh_cm} cm`}
-                  />
-                  <StatCard
-                    label='Cadangan Karbon'
-                    value={carbonTotals ? `${carbonTotals.total_ton_c} Ton C` : '—'}
-                    hint={carbonTotals ? `${carbonTotals.total_ton_co2eq} Ton CO2eq` : undefined}
-                  />
-                </Box>
-              </Box>
-            ) : (
-              <Empty message='Belum ada ringkasan kawasan.' />
-            )}
+              ) : summary ? (
+                <>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                    <StatCard label='Total Pohon' value={summary.threat.total_trees} />
+                    <StatCard
+                      label='Pohon Native'
+                      value={summary.threat.native_trees}
+                      hint={`${summary.threat.red_list_percent ?? 0}% redlist`}
+                    />
+                    <StatCard label='Credit Tier' value={summary.threat.credit_tier ?? '—'} />
+                    <StatCard label='Conservation Score' value={summary.threat.conservation_score ?? '—'} />
+                  </Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                    <StatCard
+                      label='Total Donasi Adopter'
+                      value={`Rp ${summary.contributions.total_amount.toLocaleString('id-ID')}`}
+                      hint={`${summary.contributions.adopter_count} adopter`}
+                    />
+                    <StatCard
+                      label='Rata-rata Tinggi'
+                      value={
+                        summary.monitoring.average_height_m === null
+                          ? '—'
+                          : `${summary.monitoring.average_height_m} m`
+                      }
+                    />
+                    <StatCard
+                      label='Rata-rata Diameter'
+                      value={
+                        summary.monitoring.average_dbh_cm === null
+                          ? '—'
+                          : `${summary.monitoring.average_dbh_cm} cm`
+                      }
+                    />
+                    <StatCard
+                      label='Cadangan Karbon'
+                      value={carbonTotals ? `${carbonTotals.total_ton_c} Ton C` : '—'}
+                      hint={carbonTotals ? `${carbonTotals.total_ton_co2eq} Ton CO2eq` : undefined}
+                    />
+                  </Box>
+                </>
+              ) : (
+                <Empty message='Belum ada ringkasan kawasan.' />
+              )}
+            </Box>
 
             {summary && (
               <Box

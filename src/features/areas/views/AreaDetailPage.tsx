@@ -19,7 +19,6 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 import { TreeFormDialog } from '@/features/trees'
-import AreaAdoptionPricing from '../components/AreaAdoptionPricing'
 import AreaDetailDashboard from '../components/AreaDetailDashboard'
 import AreaFormDialog from '../components/AreaFormDialog'
 import { areaError } from '../errors'
@@ -184,8 +183,6 @@ export default function AreaDetailPage({ areaId }: Props) {
           Membaca dan memetakan file batas…
         </Alert>
       )}
-
-      <AreaAdoptionPricing area={area} />
 
       <AreaDetailDashboard
         area={area}

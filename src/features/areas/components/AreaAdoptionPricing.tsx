@@ -92,21 +92,13 @@ export default function AreaAdoptionPricing({ area }: { area: Area }) {
 
   return (
     <>
-      <Card sx={{ p: 2.25, borderRadius: '14px', border: '1px solid #DFE7E0', boxShadow: 'none' }}>
-        <Stack
-          direction={{ xs: 'column', lg: 'row' }}
-          justifyContent='space-between'
-          alignItems={{ xs: 'stretch', lg: 'center' }}
-          gap={2}
-          flexWrap='wrap'
-        >
+      <Card sx={{ p: 2, borderRadius: '14px', border: '1px solid #DFE7E0', boxShadow: 'none' }}>
+        <Stack direction='column' alignItems='stretch' gap={2}>
           <Box
             sx={{
-              flex: 1,
-              minWidth: 0,
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, minmax(0, 1fr))' },
-              gap: 2
+              gridTemplateColumns: '1fr 1fr',
+              gap: 1.5
             }}
           >
             <Box>
@@ -145,8 +137,9 @@ export default function AreaAdoptionPricing({ area }: { area: Area }) {
           {canUpdate && (
             <Button
               variant='outlined'
+              fullWidth
               onClick={openDialog}
-              sx={{ textTransform: 'none', flexShrink: 0, alignSelf: { xs: 'stretch', lg: 'center' } }}
+              sx={{ textTransform: 'none', flexShrink: 0 }}
             >
               Atur Harga Area
             </Button>
