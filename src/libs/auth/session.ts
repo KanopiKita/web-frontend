@@ -18,14 +18,14 @@ export function setAuthCookie(accessToken: string, remember = isPersistentSessio
   if (typeof document === 'undefined') return
 
   const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:'
-  const maxAge = remember ? '; max-age=86400' : ''
+  const maxAge = remember ? '; max-age=3600' : ''
 
   document.cookie = `access_token=${accessToken}; path=/; SameSite=Lax${maxAge}${isSecure ? '; Secure' : ''}`
 }
 
 /**
  * Persist the session according to the "Remember me" option.
- * remember=true  -> localStorage + 1-day cookie
+ * remember=true  -> localStorage + 1-hour cookie
  * remember=false -> sessionStorage + session cookie
  */
 export function persistAuthSession(

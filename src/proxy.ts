@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 
 const PUBLIC_PATHS = ['/login', '/register', '/verify-email']
 const ALWAYS_ALLOWED_PATHS = ['/dashboard', '/dashboard/settings/account', '/dashboard/about', '/session-unavailable']
-const DETAIL_ROUTE_PREFIXES = ['/dashboard/areas/', '/dashboard/trees/']
+const DETAIL_ROUTE_PREFIXES = ['/dashboard/areas/', '/dashboard/trees/', '/dashboard/surveys/']
 
 interface AccessPayload {
   is_superadmin?: boolean
