@@ -18,6 +18,8 @@ export interface Area {
   organization?: { id: string; name: string }
   legalStatus: string
   publicationStatus: 'UNPUBLISHED' | 'PUBLISHED'
+  adoptionPrice?: string | number | null
+  adoptionStatus?: 'UNAVAILABLE' | 'ELIGIBLE' | 'RESERVED' | 'ADOPTED'
   legalDocUrls?: string[]
   documents?: AreaDocument[]
   boundaries_geojson: AreaGeometry | null
@@ -61,10 +63,27 @@ export interface ImportLayer {
 export interface AreaZone {
   id: string
   areaId?: string
+  parentZoneId?: string | null
   name: string
+  description?: string | null
+  adoptionPrice?: string | number | null
+  publicationStatus?: 'UNPUBLISHED' | 'PUBLISHED'
+  adoptionStatus?: 'UNAVAILABLE' | 'ELIGIBLE' | 'RESERVED' | 'ADOPTED'
+  luas_ha?: number
+  tree_count?: number
   geojson_polygon: Polygon | null
   createdAt?: string
   updatedAt?: string
+}
+
+export interface AreaZoneInput {
+  name?: string
+  description?: string | null
+  parent_zone_id?: string | null
+  adoption_price?: number | null
+  publication_status?: 'UNPUBLISHED' | 'PUBLISHED'
+  is_sellable?: boolean
+  geojson_polygon?: Polygon | MultiPolygon
 }
 export interface AreaMapProps {
   areas: Area[]
@@ -300,4 +319,20 @@ export interface MeasurementFormValues {
   watered: boolean
   photo_url: string
   notes: string
+}
+
+
+export interface AreaCatalogItem {
+  id: string
+  type: 'AREA' | 'SUB_AREA'
+  name: string
+  description: string | null
+  area_id: string
+  area_name: string
+  parent_zone_id: string | null
+  adoption_price: number
+  adoption_status: string
+  geojson_polygon: Polygon | MultiPolygon | null
+  luas_ha: number
+  tree_count: number
 }

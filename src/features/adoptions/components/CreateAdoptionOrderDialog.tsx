@@ -13,7 +13,6 @@ import type { CreateAdoptionOrderDialogProps } from '../types'
 
 export default function CreateAdoptionOrderDialog({
   open,
-  packages,
   trees,
   form,
   submitting,
@@ -49,30 +48,6 @@ export default function CreateAdoptionOrderDialog({
             )}
           />
 
-          <Controller
-            name='packageId'
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <TextField
-                {...field}
-                select
-                fullWidth
-                label='Pilih Paket Adopsi'
-                helperText={
-                  fieldState.error?.message ??
-                  'Jika pohon memiliki harga adopsi sendiri, harga pohon menggantikan harga paket. Nominal final tersimpan pada order.'
-                }
-                error={Boolean(fieldState.error)}
-                required
-              >
-                {packages.map(pkg => (
-                  <MenuItem key={pkg.id} value={pkg.id}>
-                    {pkg.name} — Rp {Number(pkg.amount).toLocaleString('id-ID')}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-          />
         </DialogContent>
         <DialogActions>
           <Button type='button' onClick={onClose} sx={{ color: 'text.secondary' }}>

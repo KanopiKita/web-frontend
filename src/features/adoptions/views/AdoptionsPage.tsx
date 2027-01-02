@@ -72,7 +72,6 @@ export default function AdoptionsPage() {
       {/* Modal Buat Order Adopsi Baru */}
       <CreateAdoptionOrderDialog
         open={page.createOrderOpen}
-        packages={page.packages}
         trees={page.eligibleTrees}
         form={page.form}
         submitting={page.submitting}

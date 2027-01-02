@@ -8,16 +8,6 @@ import type { createAdoptionOrderSchema } from '../schemas'
 
 export type AdoptionOrderStatus = 'PAID' | 'PENDING' | 'CANCELLED' | 'EXPIRED'
 
-export interface AdoptionPackageDto {
-  id: string
-  name: string
-  amount: string | number
-  minNames: number
-  maxNames: number
-  policyVersion: string
-  active: boolean
-}
-
 export interface AdoptionTreeSpeciesDto {
   localName: string
   scientificName: string
@@ -44,7 +34,10 @@ export interface AdoptionOrderDto {
   status: AdoptionOrderStatus
   createdAt: string
   payer?: { name: string } | null
-  package?: { name: string } | null
+  orderType?: 'TREE' | 'AREA'
+  area?: { id?: string; name?: string } | null
+  zone?: { id?: string; name?: string } | null
+  items?: Array<{ id?: string }> | null
   tree?: { treeCode: string; area?: { name: string } | null } | null
   adoption?: { certificates?: AdoptionOrderCertificateDto[] } | null
 }
@@ -65,7 +58,6 @@ export interface AdoptionOrderRow {
 
 export interface CreateAdoptionOrderInput {
   tree_id: string
-  package_id: string
 }
 
 export interface AdoptionOrderCreated {
@@ -95,7 +87,6 @@ export interface AdoptionOrdersTableProps {
 
 export interface CreateAdoptionOrderDialogProps {
   open: boolean
-  packages: AdoptionPackageDto[]
   trees: AdoptionTreeDto[]
   form: UseFormReturn<CreateAdoptionOrderFormValues>
   submitting: boolean
@@ -106,7 +97,6 @@ export interface CreateAdoptionOrderDialogProps {
 export interface AdoptionsPageController {
   canOrder: boolean
   canReconcile: boolean
-  packages: AdoptionPackageDto[]
   eligibleTrees: AdoptionTreeDto[]
   rows: AdoptionOrderRow[]
   loading: boolean

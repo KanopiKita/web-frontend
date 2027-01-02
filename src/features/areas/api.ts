@@ -15,7 +15,9 @@ import type {
   AreaCarbonSummary,
   AreaCarbonStratum,
   AreaMeasurement,
-  AreaZone
+  AreaZone,
+  AreaZoneInput,
+  AreaCatalogItem
 } from './types'
 import { MAX_IMPORT_BYTES, parseGeoJson, validateDocument } from './lib'
 
@@ -67,13 +69,19 @@ export const areasApi = {
     })
     return response.data
   },
-  createZone: (areaId: string, input: { name: string; geojson_polygon: unknown }) =>
-    apiClient.post<AreaZone, { name: string; geojson_polygon: unknown }>(`/admin/areas/${areaId}/zones`, input),
-  updateZone: (areaId: string, zoneId: string, input: { name?: string; geojson_polygon?: unknown }) =>
-    apiClient.patch<AreaZone, { name?: string; geojson_polygon?: unknown }>(
+  createZone: (areaId: string, input: AreaZoneInput) =>
+    apiClient.post<AreaZone, AreaZoneInput>(`/admin/areas/${areaId}/zones`, input),
+  updateZone: (areaId: string, zoneId: string, input: AreaZoneInput) =>
+    apiClient.patch<AreaZone, AreaZoneInput>(
       `/admin/areas/${areaId}/zones/${zoneId}`,
       input
     ),
+  updateAreaAdoption: (areaId: string, input: { adoption_price?: number | null; is_sellable?: boolean }) =>
+    apiClient.patch<Area, { adoption_price?: number | null; is_sellable?: boolean }>(
+      `/admin/areas/${areaId}/adoption`,
+      input
+    ),
+  areaCatalog: () => apiClient.get<AreaCatalogItem[]>('/catalog/areas'),
   deleteZone: (areaId: string, zoneId: string) =>
     apiClient.delete<{ id: string; deleted: boolean }>(`/admin/areas/${areaId}/zones/${zoneId}`)
 }

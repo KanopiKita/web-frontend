@@ -6,7 +6,6 @@ import type {
   KanopiSubmission,
   KanopiIncident,
   KanopiAssignment,
-  KanopiAdoptionPackage,
   KanopiOrganization,
   DashboardAggregates
 } from '@/types/kanopiTypes'
@@ -379,13 +378,10 @@ export const KanopiApi = {
     }),
 
   // 5. Adopsi & Transaksi (Commerce Module)
-  getAdoptionPackages: (token?: string) =>
-    apiRequest<KanopiAdoptionPackage[]>('/adoption-packages', { token }),
-
   getMyAdoptions: (token?: string) =>
     apiRequest<any[]>('/me/adoptions', { token }),
 
-  createAdoptionOrder: (payload: { tree_id: string; package_id: string; org_id?: string }, token?: string) =>
+  createAdoptionOrder: (payload: { tree_id: string; org_id?: string }, token?: string) =>
     apiRequest('/adoption-orders', { method: 'POST', body: JSON.stringify(payload), token }),
 
   getOrders: () => apiRequest<any[]>('/orders', { skipCache: true }),

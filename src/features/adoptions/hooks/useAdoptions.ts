@@ -12,11 +12,6 @@ export function useAdoptions() {
 
   const refetchAdoptions = () => queryClient.invalidateQueries({ queryKey: adoptionKeys.all })
 
-  const packagesQuery = useQuery({
-    queryKey: adoptionKeys.packages,
-    queryFn: adoptionsApi.packages
-  })
-
   const eligibleTreesQuery = useQuery({
     queryKey: adoptionKeys.eligibleTrees,
     queryFn: adoptionsApi.trees,
@@ -38,5 +33,5 @@ export function useAdoptions() {
     onSuccess: () => refetchAdoptions()
   })
 
-  return { packagesQuery, eligibleTreesQuery, ordersQuery, createOrder, reconcileOrder }
+  return { eligibleTreesQuery, ordersQuery, createOrder, reconcileOrder }
 }

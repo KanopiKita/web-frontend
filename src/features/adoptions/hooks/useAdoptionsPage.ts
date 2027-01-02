@@ -28,27 +28,26 @@ export function useAdoptionsPage(): AdoptionsPageController {
   const can = useCan()
   const canOrder = can('adopter.order.create') || can('adoptions.create')
   const canReconcile = can('system.admin') || can('adoptions.reconcile')
-  const { packagesQuery, eligibleTreesQuery, ordersQuery, createOrder, reconcileOrder } = useAdoptions()
+  const { eligibleTreesQuery, ordersQuery, createOrder, reconcileOrder } = useAdoptions()
   const [feedback, setFeedback] = useState<FeedbackState | null>(null)
   const [createOrderOpen, setCreateOrderOpen] = useState(false)
 
-  const packages = useMemo(() => packagesQuery.data ?? [], [packagesQuery.data])
   const eligibleTrees = useMemo(() => eligibleTreesQuery.data ?? [], [eligibleTreesQuery.data])
   const rows = useMemo(() => (ordersQuery.data ?? []).map(toAdoptionOrderRow), [ordersQuery.data])
 
   const form = useForm<CreateAdoptionOrderFormValues>({
     resolver: zodResolver(createAdoptionOrderSchema),
-    defaultValues: { treeId: '', packageId: '' }
+    defaultValues: { treeId: '' }
   })
 
   // Surface the initial load failure in the page feedback slot, like the legacy page.
   useEffect(() => {
-    const error = packagesQuery.error ?? eligibleTreesQuery.error ?? ordersQuery.error
+    const error = eligibleTreesQuery.error ?? ordersQuery.error
 
     if (!error) return
 
     setFeedback({ type: 'error', message: adoptionError(error, LOAD_ERROR_FALLBACK) })
-  }, [packagesQuery.error, eligibleTreesQuery.error, ordersQuery.error])
+  }, [eligibleTreesQuery.error, ordersQuery.error])
 
   // Prefill the first available options when the catalog finishes loading after opening.
   useEffect(() => {
@@ -57,15 +56,13 @@ export function useAdoptionsPage(): AdoptionsPageController {
     const values = form.getValues()
 
     if (!values.treeId && eligibleTrees[0]) form.setValue('treeId', eligibleTrees[0].id)
-    if (!values.packageId && packages[0]) form.setValue('packageId', packages[0].id)
-  }, [createOrderOpen, eligibleTrees, packages, form])
+  }, [createOrderOpen, eligibleTrees, form])
 
   const openCreateOrder = () => {
     if (!canOrder) return
 
     form.reset({
-      treeId: eligibleTrees[0]?.id ?? '',
-      packageId: packages[0]?.id ?? ''
+      treeId: eligibleTrees[0]?.id ?? ''
     })
     setCreateOrderOpen(true)
   }
@@ -73,14 +70,13 @@ export function useAdoptionsPage(): AdoptionsPageController {
   const closeCreateOrder = () => setCreateOrderOpen(false)
 
   const submitCreateOrder = form.handleSubmit(async values => {
-    if (!canOrder || !values.treeId || !values.packageId) return
+    if (!canOrder || !values.treeId) return
 
     setFeedback(null)
 
     try {
       const order = await createOrder.mutateAsync({
-        tree_id: values.treeId,
-        package_id: values.packageId
+        tree_id: values.treeId
       })
 
       setCreateOrderOpen(false)
@@ -121,10 +117,9 @@ export function useAdoptionsPage(): AdoptionsPageController {
   return {
     canOrder,
     canReconcile,
-    packages,
     eligibleTrees,
     rows,
-    loading: packagesQuery.isPending || eligibleTreesQuery.isPending || ordersQuery.isPending,
+    loading: eligibleTreesQuery.isPending || ordersQuery.isPending,
     feedback,
     createOrderOpen,
     submitting: createOrder.isPending || reconcileOrder.isPending,

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { areasApi } from '../api'
 import { areaDetailKeys } from '../queryKeys'
-import type { AreaCarbonSummary, AreaContributions, AreaMonitoringSummary, AreaOverview, AreaZone } from '../types'
+import type { AreaCarbonSummary, AreaContributions, AreaMonitoringSummary, AreaOverview, AreaZone, AreaZoneInput } from '../types'
 
 export function useAreaOverview(areaId: string | null, enabled = true) {
   return useQuery<AreaOverview>({
@@ -102,11 +102,11 @@ export function useAreaZoneMutations(areaId: string | null) {
     if (areaId) queryClient.invalidateQueries({ queryKey: areaDetailKeys.all(areaId) })
   }
   const create = useMutation({
-    mutationFn: (input: { name: string; geojson_polygon: unknown }) => areasApi.createZone(areaId as string, input),
+    mutationFn: (input: AreaZoneInput) => areasApi.createZone(areaId as string, input),
     onSuccess: invalidate
   })
   const update = useMutation({
-    mutationFn: ({ zoneId, input }: { zoneId: string; input: { name?: string; geojson_polygon?: unknown } }) =>
+    mutationFn: ({ zoneId, input }: { zoneId: string; input: AreaZoneInput }) =>
       areasApi.updateZone(areaId as string, zoneId, input),
     onSuccess: invalidate
   })
