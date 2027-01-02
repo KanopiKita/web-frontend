@@ -59,8 +59,8 @@ const LoginForm = ({
           error={Boolean(errors.email)}
           helperText={errors.email?.message}
           sx={{
-            '& .MuiOutlinedInput-root': { minHeight: 44, borderRadius: '10px' },
-            '& .MuiOutlinedInput-input': { paddingTop: '9px', paddingBottom: '9px' }
+            '& .MuiOutlinedInput-root': { minHeight: 48, borderRadius: '10px' },
+            '& .MuiOutlinedInput-input': { paddingTop: '11px', paddingBottom: '11px' }
           }}
           {...register('email')}
         />
@@ -91,8 +91,8 @@ const LoginForm = ({
             }
           }}
           sx={{
-            '& .MuiOutlinedInput-root': { minHeight: 44, borderRadius: '10px' },
-            '& .MuiOutlinedInput-input': { paddingTop: '9px', paddingBottom: '9px' }
+            '& .MuiOutlinedInput-root': { minHeight: 48, borderRadius: '10px' },
+            '& .MuiOutlinedInput-input': { paddingTop: '11px', paddingBottom: '11px' }
           }}
           {...register('password')}
         />
@@ -138,7 +138,7 @@ const LoginForm = ({
             bgcolor: '#176B4D',
             color: '#ffffff',
             fontWeight: 600,
-            minHeight: 44,
+            minHeight: 48,
             py: 0,
             px: 2,
             borderRadius: '10px',
