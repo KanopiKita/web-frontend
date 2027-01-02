@@ -51,7 +51,13 @@ test('form template field keys are generated from labels and stay unique', () =>
 
   assert.deepEqual(
     fields.map(field => field.name),
-    ['diameter_cm', 'diameter_cm_2', 'diameter_cm_3']
+    ['diameter', 'diameter_cm', 'diameter_cm_2']
+  )
+
+  // Key harus ikut berubah saat label diganti.
+  assert.equal(
+    assignFieldNames([{ name: 'diameter_cm', label: 'ssassasas', type: 'number', required: true }])[0].name,
+    'ssassasas'
   )
 })
 

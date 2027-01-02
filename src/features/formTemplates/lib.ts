@@ -51,7 +51,7 @@ export function fieldNameFromLabel(label: string): string {
   return slug || 'field'
 }
 
-/** Pastikan setiap field punya key unik; key yang sudah ada dipertahankan. */
+/** Pastikan setiap field punya key unik yang selalu mengikuti label tampilan. */
 export function assignFieldNames(fields: FormTemplateFieldForm[]): FormTemplateFieldForm[] {
   const used = new Set<string>()
 
@@ -68,14 +68,10 @@ export function assignFieldNames(fields: FormTemplateFieldForm[]): FormTemplateF
     return candidate
   }
 
-  return fields.map(field => {
-    const explicit = (field.name || '').trim()
-    const base = /^[a-zA-Z][a-zA-Z0-9_]*$/.test(explicit)
-      ? explicit
-      : fieldNameFromLabel(field.label || '')
-
-    return { ...field, name: uniqueName(base) }
-  })
+  return fields.map(field => ({
+    ...field,
+    name: uniqueName(fieldNameFromLabel(field.label || ''))
+  }))
 }
 
 export function toTemplateFieldForm(field: FormTemplateField): FormTemplateFieldForm {
