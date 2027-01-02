@@ -87,7 +87,7 @@ const IncidentsTable = ({ rows, loading, error, onTriage }: IncidentsTableProps)
             '&:hover': { bgcolor: '#104D39' }
           }}
         >
-          Proses Triage
+          {row.triageStatus === 'RESOLVED' ? 'Lihat Detail' : 'Proses Triage'}
         </Button>
       )
     }

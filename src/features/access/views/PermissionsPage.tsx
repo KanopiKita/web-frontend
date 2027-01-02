@@ -16,6 +16,7 @@ import FormDialog from '@/components/ui/FormDialog'
 import PageHeader from '@/components/ui/PageHeader'
 import Can from '../components/Can'
 import { usePermissionMutations, usePermissionsQuery } from '../hooks/useRbac'
+import { useAccess } from '../hooks/useAccess'
 import type { PermissionDto, PermissionFormValues } from '../types'
 
 const EMPTY_FORM: PermissionFormValues = {
@@ -30,6 +31,8 @@ const EMPTY_FORM: PermissionFormValues = {
 export default function PermissionsPage() {
   const { data = [], isLoading, error } = usePermissionsQuery()
   const { create, update, remove } = usePermissionMutations()
+  const { access } = useAccess()
+  const catalogOnly = access?.read_only_permission_catalog === true
   const [search, setSearch] = useState('')
   const [moduleFilter, setModuleFilter] = useState('')
   const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; row?: PermissionDto } | null>(null)
@@ -101,7 +104,7 @@ export default function PermissionsPage() {
         title='Permission'
         description='Daftar hak akses granular untuk menu, aksi, dan endpoint API.'
         actions={
-          <Can permission='permissions.create'>
+          !catalogOnly && <Can permission='permissions.create'>
             <Button variant='contained' startIcon={<i className='ri-add-line' />} onClick={openCreate}>
               Tambah Permission
             </Button>
@@ -179,7 +182,7 @@ export default function PermissionsPage() {
             cell: row => (
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
                 <Can permission='permissions.update'>
-                  <IconButton size='small' title='Ubah' onClick={() => openEdit(row)}>
+                  <IconButton size='small' title='Ubah' disabled={catalogOnly} onClick={() => openEdit(row)}>
                     <i className='ri-edit-line' />
                   </IconButton>
                 </Can>
@@ -188,6 +191,7 @@ export default function PermissionsPage() {
                     size='small'
                     color='error'
                     title='Hapus'
+                    disabled={catalogOnly}
                     onClick={() => {
                       if (window.confirm(`Hapus permission ${row.code}?`)) remove.mutate(row.id)
                     }}

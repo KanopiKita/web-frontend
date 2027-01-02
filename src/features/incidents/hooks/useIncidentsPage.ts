@@ -13,14 +13,14 @@ import type {
   CreateIncidentFormValues,
   IncidentFeedbackState,
   IncidentRow,
-  IncidentsPageController
+  IncidentsPageController,
+  TriageIncidentInput
 } from '../types'
 
 export function useIncidentsPage(): IncidentsPageController {
   const {
     incidentsQuery,
     treesQuery,
-    surveyorsQuery,
     createIncident,
     triageIncident
   } = useIncidents()
@@ -28,7 +28,7 @@ export function useIncidentsPage(): IncidentsPageController {
   const [feedback, setFeedback] = useState<IncidentFeedbackState | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [selectedIncident, setSelectedIncident] = useState<IncidentRow | null>(null)
-  const [assigneeId, setAssigneeId] = useState('')
+  const [triageError, setTriageError] = useState<string | null>(null)
 
   const createForm = useForm<CreateIncidentFormValues>({
     resolver: zodResolver(createIncidentSchema),
@@ -44,8 +44,6 @@ export function useIncidentsPage(): IncidentsPageController {
     () => (treesQuery.data || []).map(toTreeOption),
     [treesQuery.data]
   )
-
-  const surveyors = surveyorsQuery.data || []
 
   useEffect(() => {
     if (treeOptions.length > 0 && !createForm.getValues('treeId')) {
@@ -92,30 +90,24 @@ export function useIncidentsPage(): IncidentsPageController {
 
   const openTriage = (row: IncidentRow) => {
     setSelectedIncident(row)
-    setAssigneeId('')
+    setTriageError(null)
   }
 
   const closeTriage = () => setSelectedIncident(null)
 
-  const triage = async (status: 'INSPECTION_ASSIGNED' | 'RESOLVED') => {
+  const triage = async (input: TriageIncidentInput) => {
     if (!selectedIncident) return
-    if (status === 'INSPECTION_ASSIGNED' && !assigneeId) return
+    setTriageError(null)
 
     try {
       await triageIncident.mutateAsync({
         id: selectedIncident.id,
-        input: {
-          status,
-          assignee_id: status === 'INSPECTION_ASSIGNED' ? assigneeId : undefined
-        }
+        input
       })
       closeTriage()
       setFeedback({ type: 'success', message: 'Keputusan triage berhasil disimpan.' })
     } catch (submitError) {
-      setFeedback({
-        type: 'error',
-        message: getIncidentsErrorMessage(submitError, 'Gagal menyimpan triage.')
-      })
+      setTriageError(getIncidentsErrorMessage(submitError, 'Gagal menyimpan triage.'))
     }
   }
 
@@ -129,8 +121,7 @@ export function useIncidentsPage(): IncidentsPageController {
     treeOptions,
     treeError,
     selectedIncident,
-    surveyors,
-    assigneeId,
+    triageError,
     isCreating: createIncident.isPending,
     isTriaging: triageIncident.isPending,
     openCreate,
@@ -138,7 +129,6 @@ export function useIncidentsPage(): IncidentsPageController {
     submitCreate,
     openTriage,
     closeTriage,
-    changeAssignee: setAssigneeId,
     triage,
     clearFeedback: () => setFeedback(null)
   }

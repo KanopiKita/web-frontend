@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 
-import { useActiveRole } from '@/libs/rbacConfig'
+import { useCan } from '@/features/access/hooks/useAccess'
 import { downloadCsv } from '@/utils/csv'
 
 import { adoptionError } from '../errors'
@@ -25,7 +25,9 @@ import type {
 const LOAD_ERROR_FALLBACK = 'Gagal memuat transaksi.'
 
 export function useAdoptionsPage(): AdoptionsPageController {
-  const { role } = useActiveRole()
+  const can = useCan()
+  const canOrder = can('adopter.order.create') || can('adoptions.create')
+  const canReconcile = can('system.admin') || can('adoptions.reconcile')
   const { packagesQuery, eligibleTreesQuery, ordersQuery, createOrder, reconcileOrder } = useAdoptions()
   const [feedback, setFeedback] = useState<FeedbackState | null>(null)
   const [createOrderOpen, setCreateOrderOpen] = useState(false)
@@ -59,6 +61,8 @@ export function useAdoptionsPage(): AdoptionsPageController {
   }, [createOrderOpen, eligibleTrees, packages, form])
 
   const openCreateOrder = () => {
+    if (!canOrder) return
+
     form.reset({
       treeId: eligibleTrees[0]?.id ?? '',
       packageId: packages[0]?.id ?? ''
@@ -69,7 +73,7 @@ export function useAdoptionsPage(): AdoptionsPageController {
   const closeCreateOrder = () => setCreateOrderOpen(false)
 
   const submitCreateOrder = form.handleSubmit(async values => {
-    if (!values.treeId || !values.packageId) return
+    if (!canOrder || !values.treeId || !values.packageId) return
 
     setFeedback(null)
 
@@ -94,6 +98,8 @@ export function useAdoptionsPage(): AdoptionsPageController {
   })
 
   const reconcile = async (orderNo: string) => {
+    if (!canReconcile) return
+
     try {
       await reconcileOrder.mutateAsync(orderNo)
       setFeedback({
@@ -113,7 +119,8 @@ export function useAdoptionsPage(): AdoptionsPageController {
   }
 
   return {
-    role,
+    canOrder,
+    canReconcile,
     packages,
     eligibleTrees,
     rows,

@@ -10,5 +10,5 @@ export const areaDetailKeys = {
   contributions: (id: string) => ['areas', 'detail', id, 'contributions'] as const,
   monitoring: (id: string) => ['areas', 'detail', id, 'monitoring'] as const,
   carbon: (id: string) => ['areas', 'detail', id, 'carbon'] as const,
-  measurements: (id: string) => ['areas', 'detail', id, 'measurements'] as const
+  measurements: (id: string, treeId: string, page: number) => ['areas', 'detail', id, 'measurements', treeId, page] as const
 }

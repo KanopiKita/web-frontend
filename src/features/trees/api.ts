@@ -25,7 +25,13 @@ async function listAll<T>(path: string) {
 }
 export const treesApi = {
   session: () => apiClient.get<TreeSession>('/me'),
-  list: () => listAll<TreeRecord>('/admin/trees'),
+  list: async () => (await listAll<TreeRecord>('/admin/trees')).map(tree => ({
+    ...tree,
+    latitude: tree.latitude ?? null,
+    longitude: tree.longitude ?? null,
+    adoption_price: tree.adoption_price ?? null,
+    photo_url: tree.photo_url ?? null
+  })),
   areas: () => listAll<TreeArea>('/admin/areas'),
   species: () => apiClient.get<TreeSpecies[]>('/species'),
   create: (input: TreeInput) =>

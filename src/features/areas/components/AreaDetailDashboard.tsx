@@ -39,17 +39,16 @@ import {
   useAreaCarbon,
   useAreaContributions,
   useAreaDetailMutations,
-  useAreaMeasurements,
   useAreaMonitoring,
   useAreaOverview,
   useAreaZones
 } from '../hooks/useAreaDetail'
 import AreaZonesPanel from './AreaZonesPanel'
+import MeasurementHistory from './MeasurementHistory'
 import { areaProfileSchema, carbonStratumSchema, measurementSchema } from '../schemas'
 import type {
   Area,
   AreaCarbonStratum,
-  AreaMeasurement,
   AreaProfile,
   AreaProfileFormValues,
   AreaGeometry,
@@ -254,7 +253,6 @@ export default function AreaDetailDashboard({
   const contributions = useAreaContributions(areaId, can('areas.contributions.read'))
   const monitoring = useAreaMonitoring(areaId, can('areas.monitoring.read'))
   const carbon = useAreaCarbon(areaId, can('areas.carbon.read'))
-  const measurements = useAreaMeasurements(areaId, can('areas.measurements.read'))
   const mutations = useAreaDetailMutations(areaId)
   const zones = useAreaZones(areaId)
 
@@ -288,7 +286,6 @@ export default function AreaDetailDashboard({
 
   const summary = overview.data
   const carbonTotals = carbon.data?.totals
-  const measurementRows = measurements.data?.data ?? []
 
   const healthRows = useMemo(() => Object.entries(monitoring.data?.health ?? {}), [monitoring.data])
   const lifecycleRows = useMemo(() => Object.entries(monitoring.data?.lifecycle ?? {}), [monitoring.data])
@@ -780,49 +777,7 @@ export default function AreaDetailDashboard({
               </Can>
             </Box>
 
-            {measurements.isPending ? (
-              <Box sx={{ py: 6, textAlign: 'center' }}>
-                <CircularProgress size={24} />
-              </Box>
-            ) : measurementRows.length === 0 ? (
-              <Empty message='Belum ada pengukuran pohon.' />
-            ) : (
-              <TableContainer>
-                <Table size='small'>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Tanggal</TableCell>
-                      <TableCell>Pohon</TableCell>
-                      <TableCell align='right'>Tinggi (m)</TableCell>
-                      <TableCell align='right'>Diameter (cm)</TableCell>
-                      <TableCell>Kesehatan</TableCell>
-                      <TableCell>Perawatan</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {measurementRows.map((row: AreaMeasurement) => (
-                      <TableRow key={row.id}>
-                        <TableCell>{new Date(row.measured_at).toLocaleDateString('id-ID')}</TableCell>
-                        <TableCell>
-                          <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                            {row.tree?.tree_code ?? row.tree_id}
-                          </Typography>
-                          <Typography variant='caption' color='text.secondary'>
-                            {row.tree?.local_name}
-                          </Typography>
-                        </TableCell>
-                        <TableCell align='right'>{row.height_m ?? '—'}</TableCell>
-                        <TableCell align='right'>{row.dbh_cm ?? '—'}</TableCell>
-                        <TableCell>{row.health_status ?? '—'}</TableCell>
-                        <TableCell>
-                          {[row.fertilized ? 'Pupuk' : null, row.watered ? 'Siram' : null].filter(Boolean).join(', ') || '—'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
+            {areaId && can('areas.measurements.read') && <MeasurementHistory key={areaId} areaId={areaId} trees={trees} />}
           </Box>
         )}
 

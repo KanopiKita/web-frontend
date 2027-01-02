@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useActiveRole } from '@/libs/rbacConfig'
+import { useCan } from '@/features/access/hooks/useAccess'
 import { useOptimistic } from '@/hooks/useOptimistic'
 import { treesApi } from '../api'
 import { treeKeys } from '../queryKeys'
@@ -18,6 +19,7 @@ export function useTreeInventory(scope: string, enabled: boolean) {
 }
 export function useTreeWorkspace() {
   const { user, role } = useActiveRole()
+  const can = useCan()
   const session = useQuery({
     queryKey: ['tree-session', user.id, role],
     queryFn: treesApi.session,
@@ -25,16 +27,16 @@ export function useTreeWorkspace() {
   })
   const profile = session.data
   const canRead = Boolean(
-    profile && (profile.active_role === 'SUPERADMIN' || profile.capabilities.includes('submission.review.scoped'))
+    profile && (can('trees.read') || can('submission.review.scoped') || profile.capabilities.includes('submission.review.scoped'))
   )
   const canCreate = Boolean(
-    profile && (profile.active_role === 'SUPERADMIN' || profile.capabilities.includes('tree.register.scoped'))
+    profile && (can('trees.create') || can('tree.register.scoped') || profile.capabilities.includes('tree.register.scoped'))
   )
   const canReview = Boolean(
-    profile && (profile.active_role === 'SUPERADMIN' || profile.capabilities.includes('tree.publish'))
+    profile && (can('trees.publish') || can('tree.publish') || profile.capabilities.includes('tree.publish'))
   )
   const canAvailability = Boolean(
-    profile && (profile.active_role === 'SUPERADMIN' || profile.capabilities.includes('tree.availability.manage'))
+    profile && (can('trees.availability.manage') || can('tree.availability.manage') || profile.capabilities.includes('tree.availability.manage'))
   )
   const scope = `${profile?.id}:${profile?.active_org_id}:${profile?.active_role}`
   const trees = useTreeInventory(scope, canRead)

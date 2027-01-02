@@ -32,18 +32,6 @@ export interface TreeOptionDto {
   area?: { name?: string }
 }
 
-export interface SurveyorMembershipDto {
-  status?: string
-  role?: { code?: string }
-}
-
-export interface SurveyorUserDto {
-  id: string
-  name: string
-  status?: string
-  memberships?: SurveyorMembershipDto[]
-}
-
 export interface IncidentRow {
   id: string
   ticketCode: string
@@ -68,6 +56,34 @@ export interface SurveyorOption {
   id: string
   name: string
 }
+
+export interface IncidentDetail {
+  id: string
+  status: string
+  resolutionNotes: string | null
+  resolvedAt: string | null
+  resolvedBy: { name: string } | null
+  surveyors: SurveyorOption[]
+  history: { id: string; status: string; actor: string | null; createdAt: string }[]
+  inspection: {
+    code: string
+    status: string
+    assignee: { name: string }
+    requiredPhotos: number
+    submission: {
+      id: string
+      status: string
+      submittedAt: string
+      payload: unknown
+      author: { name: string }
+      evidence: { id: string; capturedAt: string; lat: number; lon: number; accuracyM: number }[]
+    } | null
+  } | null
+}
+
+export type TriageIncidentInput =
+  | { status: 'INSPECTION_ASSIGNED'; assignee_id: string }
+  | { status: 'RESOLVED'; resolution_notes: string; submission_id?: string }
 
 export interface CreateIncidentFormValues {
   treeId: string
@@ -99,12 +115,10 @@ export interface CreateIncidentDialogProps {
 
 export interface TriageIncidentDialogProps {
   incident: IncidentRow | null
-  surveyors: SurveyorOption[]
-  assigneeId: string
-  onAssigneeChange: (assigneeId: string) => void
   onClose: () => void
-  onTriage: (status: 'INSPECTION_ASSIGNED' | 'RESOLVED') => void
+  onTriage: (input: TriageIncidentInput) => void
   isPending: boolean
+  error: string | null
 }
 
 export interface IncidentsPageController {
@@ -117,8 +131,7 @@ export interface IncidentsPageController {
   treeOptions: TreeOption[]
   treeError: string | null
   selectedIncident: IncidentRow | null
-  surveyors: SurveyorOption[]
-  assigneeId: string
+  triageError: string | null
   isCreating: boolean
   isTriaging: boolean
   openCreate: () => void
@@ -126,7 +139,6 @@ export interface IncidentsPageController {
   submitCreate: FormEventHandler<HTMLFormElement>
   openTriage: (row: IncidentRow) => void
   closeTriage: () => void
-  changeAssignee: (assigneeId: string) => void
-  triage: (status: 'INSPECTION_ASSIGNED' | 'RESOLVED') => void
+  triage: (input: TriageIncidentInput) => void
   clearFeedback: () => void
 }

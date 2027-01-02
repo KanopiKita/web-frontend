@@ -21,7 +21,8 @@ import type { AdoptionOrdersTableProps } from '../types'
 export default function AdoptionOrdersTable({
   rows,
   loading,
-  role,
+  canOrder,
+  canReconcile,
   submitting,
   onReconcile
 }: AdoptionOrdersTableProps) {
@@ -130,9 +131,7 @@ export default function AdoptionOrdersTable({
                       >
                         {order.certId}
                       </Button>
-                    ) : order.status === 'PENDING' && role === 'ADOPTER' ? (
-                      <DuitkuCheckout orderNo={order.orderId} />
-                    ) : order.status === 'PENDING' && role === 'SUPERADMIN' ? (
+                    ) : order.status === 'PENDING' && canReconcile ? (
                       <Button
                         variant='contained'
                         size='small'
@@ -142,6 +141,8 @@ export default function AdoptionOrdersTable({
                       >
                         Rekonsiliasi Bayar
                       </Button>
+                    ) : order.status === 'PENDING' && canOrder ? (
+                      <DuitkuCheckout orderNo={order.orderId} />
                     ) : (
                       '—'
                     )}
