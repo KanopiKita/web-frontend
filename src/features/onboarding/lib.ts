@@ -33,43 +33,6 @@ export const ROLE_OPTIONS: RoleOption[] = [
   }
 ]
 
-export const DOCUMENT_REQUIREMENTS = {
-  COMPANY_LEGAL: {
-    kind: 'COMPANY_LEGAL',
-    label: 'Dokumen Legal Perusahaan',
-    description: 'Akta, SK, atau dokumen legal perusahaan.'
-  },
-  ORGANIZATION_LEGAL: {
-    kind: 'ORGANIZATION_LEGAL',
-    label: 'Dokumen Legal Organisasi',
-    description: 'Akta, SK, atau surat keterangan organisasi.'
-  },
-  AREA_LEGAL: {
-    kind: 'AREA_LEGAL',
-    label: 'Dokumen Legal Kawasan',
-    description: 'Dokumen yang menjelaskan status legal kawasan.'
-  },
-  PIC_ID: {
-    kind: 'PIC_ID',
-    label: 'Identitas PIC',
-    description: 'KTP atau identitas resmi penanggung jawab.'
-  },
-  ASSIGNMENT_LETTER: {
-    kind: 'ASSIGNMENT_LETTER',
-    label: 'Surat Tugas / Portofolio',
-    description: 'Surat tugas, sertifikat, atau portofolio survei.'
-  }
-} as const
-
-const REQUIRED_DOCUMENTS: Record<string, string[]> = {
-  'ADOPTER:INDIVIDUAL': [],
-  'ADOPTER:CORPORATE': ['COMPANY_LEGAL', 'PIC_ID'],
-  'AREA_OWNER:INDIVIDUAL': ['ORGANIZATION_LEGAL', 'AREA_LEGAL', 'PIC_ID'],
-  'AREA_OWNER:CORPORATE': ['ORGANIZATION_LEGAL', 'AREA_LEGAL', 'PIC_ID'],
-  'SURVEYOR:INDIVIDUAL': ['PIC_ID', 'ASSIGNMENT_LETTER'],
-  'SURVEYOR:CORPORATE': ['PIC_ID', 'ASSIGNMENT_LETTER']
-}
-
 export const ROLE_LABELS: Record<OnboardingRole, string> = {
   ADOPTER: 'Adopter',
   AREA_OWNER: 'Pengelola Kawasan',
@@ -394,28 +357,12 @@ export function getAdminApplicationTypeLabel(
   return '-'
 }
 
-export function requiredDocumentKinds(
-  role: OnboardingRole | '',
-  accountType: string
-): string[] {
-  if (!role) return []
-
-  return REQUIRED_DOCUMENTS[`${role}:${accountType}`] || []
-}
-
-export function requiresDocuments(role: OnboardingRole | '', accountType: string): boolean {
-  return requiredDocumentKinds(role, accountType).length > 0
+export function requiresDocuments(requirements: DocumentRequirement[]): boolean {
+  return requirements.length > 0
 }
 
 export function requiresReview(role: OnboardingRole | '', accountType: string): boolean {
   return !(role === 'ADOPTER' && accountType === 'INDIVIDUAL')
-}
-
-export function getDocumentRequirements(
-  role: OnboardingRole | '',
-  accountType: string
-) {
-  return requiredDocumentKinds(role, accountType).map(kind => DOCUMENT_REQUIREMENTS[kind as keyof typeof DOCUMENT_REQUIREMENTS])
 }
 
 export function toFormValues(application?: {
@@ -510,28 +457,27 @@ export function toOnboardingData(values: {
 }
 
 export function buildOnboardingDocuments(
-  role: OnboardingRole | '',
-  accountType: string,
-  documentValues: Record<string, string>,
   requirements: DocumentRequirement[],
+  documentValues: Record<string, string>,
   uploads: Record<
     string,
     {
       name: string
       object_key: string
-      mime: 'application/pdf' | 'image/jpeg' | 'image/png'
+      mime: string
       size: number
     }
   > = {}
 ): OnboardingDocumentInput[] {
-  return requiredDocumentKinds(role, accountType)
-    .map(kind => {
-      const uploaded = uploads[kind]
+  return requirements
+    .map(requirement => {
+      const uploaded = uploads[requirement.kind]
 
       if (uploaded?.object_key) {
         return {
-          kind,
+          kind: requirement.kind,
           name: uploaded.name,
+          requirement_label: requirement.label,
           object_key: uploaded.object_key,
           mime: uploaded.mime,
           size: uploaded.size
@@ -539,9 +485,10 @@ export function buildOnboardingDocuments(
       }
 
       return {
-        kind,
-        name: requirements.find(requirement => requirement.kind === kind)?.label || kind,
-        url: (documentValues[kind] || '').trim()
+        kind: requirement.kind,
+        name: requirement.label,
+        requirement_label: requirement.label,
+        url: (documentValues[requirement.kind] || '').trim()
       }
     })
     .filter(document => Boolean(document.object_key || (document.url && document.url.length > 0)))

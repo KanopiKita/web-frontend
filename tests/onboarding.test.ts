@@ -8,38 +8,92 @@ import {
   getDocumentStatusLabel,
   getOnboardingStatusLabel,
   getOnboardingSummary,
-  requiredDocumentKinds,
   requiresDocuments,
   requiresReview,
   toFormValues,
   toOnboardingData
 } from '../src/features/onboarding/lib'
+import {
+  documentTypeAccept,
+  documentTypeLabels,
+  isDocumentMimeAllowed
+} from '../src/libs/documents'
+import { filterRequirements } from '../src/features/documentRequirements/lib'
 import { basicInfoSchema, validateDocuments } from '../src/features/onboarding/schemas'
 
-test('onboarding document requirements follow the selected role', () => {
-  assert.deepEqual(requiredDocumentKinds('ADOPTER', 'INDIVIDUAL'), [])
-  assert.deepEqual(requiredDocumentKinds('ADOPTER', 'CORPORATE'), ['COMPANY_LEGAL', 'PIC_ID'])
-  assert.deepEqual(requiredDocumentKinds('AREA_OWNER', 'INDIVIDUAL'), [
-    'ORGANIZATION_LEGAL',
-    'AREA_LEGAL',
-    'PIC_ID'
-  ])
-  assert.equal(requiresDocuments('SURVEYOR', 'INDIVIDUAL'), true)
-})
+test('onboarding document requirements are dynamic and optional documents can be skipped', () => {
+  assert.equal(requiresDocuments([]), false)
+  assert.equal(
+    requiresDocuments([
+      {
+        id: 'req-1',
+        kind: 'SURAT_KEPEMILIKAN',
+        label: 'Surat Kepemilikan',
+        description: '',
+        allowed_types: ['PDF', 'DOCX'],
+        max_size_mb: 10,
+        is_required: true
+      }
+    ]),
+    true
+  )
 
-test('onboarding document validation rejects missing and invalid links', () => {
-  const requirements = [
-    { kind: 'PIC_ID', label: 'KTP' },
-    { kind: 'AREA_LEGAL', label: 'Legal Kawasan' }
-  ]
-
-  const errors = validateDocuments(requirements, {
-    PIC_ID: 'not-a-url',
-    AREA_LEGAL: 'https://example.test/legal.pdf'
-  })
+  const errors = validateDocuments(
+    [
+      { kind: 'PIC_ID', label: 'KTP', is_required: true },
+      { kind: 'AREA_LEGAL', label: 'Legal Kawasan', is_required: false }
+    ],
+    {
+      PIC_ID: 'not-a-url'
+    }
+  )
 
   assert.ok(errors.PIC_ID)
   assert.equal(errors.AREA_LEGAL, undefined)
+})
+
+test('document type helpers build accept attributes and validate mime', () => {
+  assert.equal(documentTypeLabels(['PDF', 'DOCX']), 'PDF, DOCX')
+  assert.equal(
+    documentTypeAccept(['PDF', 'PNG']),
+    '.pdf,application/pdf,.png,image/png'
+  )
+  assert.equal(isDocumentMimeAllowed('application/pdf', ['PDF', 'DOCX']), true)
+  assert.equal(isDocumentMimeAllowed('image/png', ['PDF', 'DOCX']), false)
+})
+
+test('admin requirement filter matches role, account type, and active status', () => {
+  const base = {
+    id: 'req-1',
+    role_code: 'AREA_OWNER' as const,
+    account_type: 'CORPORATE' as const,
+    kind: 'SURAT_KEPEMILIKAN',
+    name: 'Surat Kepemilikan',
+    description: '',
+    allowed_types: ['PDF' as const],
+    max_size_mb: 5,
+    is_required: true,
+    is_active: true,
+    sort_order: 0
+  }
+
+  assert.equal(
+    filterRequirements([base], { role: 'AREA_OWNER', accountType: 'CORPORATE', status: 'ACTIVE' })
+      .length,
+    1
+  )
+  assert.equal(
+    filterRequirements([base], { role: 'ADOPTER', accountType: 'ANY', status: 'ALL' }).length,
+    0
+  )
+  assert.equal(
+    filterRequirements([{ ...base, is_active: false }], {
+      role: 'ANY',
+      accountType: 'ANY',
+      status: 'INACTIVE'
+    }).length,
+    1
+  )
 })
 
 test('corporate adopter requires company, interest, and cooperation fields', () => {
@@ -146,19 +200,43 @@ test('surveyor requires an activity type', () => {
   )
 })
 
-test('onboarding document builder omits empty draft URLs', () => {
+test('onboarding document builder omits empty draft URLs and stores requirement labels', () => {
   const requirements = [
-    { kind: 'PIC_ID', label: 'KTP', description: '' },
-    { kind: 'ASSIGNMENT_LETTER', label: 'Surat Tugas', description: '' }
+    {
+      id: 'req-1',
+      kind: 'PIC_ID',
+      label: 'KTP',
+      description: '',
+      allowed_types: ['PDF' as const],
+      max_size_mb: 5,
+      is_required: true
+    },
+    {
+      id: 'req-2',
+      kind: 'ASSIGNMENT_LETTER',
+      label: 'Surat Tugas',
+      description: '',
+      allowed_types: ['PDF' as const],
+      max_size_mb: 5,
+      is_required: true
+    }
   ]
 
-  const documents = buildOnboardingDocuments('SURVEYOR', 'INDIVIDUAL', {
-    PIC_ID: 'https://example.test/ktp.pdf',
-    ASSIGNMENT_LETTER: '   '
-  }, requirements)
+  const documents = buildOnboardingDocuments(
+    requirements,
+    {
+      PIC_ID: 'https://example.test/ktp.pdf',
+      ASSIGNMENT_LETTER: '   '
+    }
+  )
 
   assert.deepEqual(documents, [
-    { kind: 'PIC_ID', name: 'KTP', url: 'https://example.test/ktp.pdf' }
+    {
+      kind: 'PIC_ID',
+      name: 'KTP',
+      requirement_label: 'KTP',
+      url: 'https://example.test/ktp.pdf'
+    }
   ])
 })
 

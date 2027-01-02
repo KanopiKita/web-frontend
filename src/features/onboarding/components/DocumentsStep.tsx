@@ -8,9 +8,9 @@ import Divider from '@mui/material/Divider'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 
-import type { DocumentsStepProps } from '../types'
+import { documentTypeAccept, documentTypeLabels } from '@/libs/documents'
 
-const ACCEPTED_DOCUMENT_TYPES = '.pdf,.jpg,.jpeg,.png'
+import type { DocumentsStepProps } from '../types'
 
 const DocumentsStep = ({
   requirements,
@@ -30,8 +30,8 @@ const DocumentsStep = ({
           Dokumen Pendukung
         </Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
-          Unggah dokumen berformat PDF, JPG, atau PNG (maksimal 5 MB per file), atau tetap gunakan
-          tautan URL yang dapat diakses admin. Dokumen bersifat wajib.
+          Unggah dokumen sesuai format dan ukuran yang diminta, atau gunakan tautan URL yang dapat
+          diakses admin. Dokumen bertanda * wajib diisi.
         </Typography>
       </div>
 
@@ -40,6 +40,8 @@ const DocumentsStep = ({
         const uploadError = uploadErrors[requirement.kind]
         const fieldError = errors[requirement.kind]
         const uploading = uploadingKind === requirement.kind
+        const accept = documentTypeAccept(requirement.allowed_types)
+        const allowedLabel = documentTypeLabels(requirement.allowed_types)
 
         return (
           <Box
@@ -56,11 +58,13 @@ const DocumentsStep = ({
           >
             <Box>
               <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
-                {requirement.label} *
+                {requirement.label} {requirement.is_required ? '*' : '(Opsional)'}
               </Typography>
-              <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                {requirement.description}
-              </Typography>
+              {requirement.description && (
+                <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                  {requirement.description}
+                </Typography>
+              )}
             </Box>
 
             {uploaded ? (
@@ -106,7 +110,7 @@ const DocumentsStep = ({
                   <input
                     hidden
                     type='file'
-                    accept={ACCEPTED_DOCUMENT_TYPES}
+                    accept={accept}
                     onChange={event => {
                       const file = event.target.files?.[0]
 
@@ -116,7 +120,7 @@ const DocumentsStep = ({
                   />
                 </Button>
                 <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                  PDF / JPG / PNG, maks. 5 MB
+                  {allowedLabel} — maks. {requirement.max_size_mb} MB
                 </Typography>
               </Box>
             )}

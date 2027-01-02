@@ -48,6 +48,8 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
     documentUploadErrors,
     uploadingKind,
     requirements,
+    requirementsLoading,
+    requirementsError,
     isSaving,
     isSubmitting,
     isRefreshing,
@@ -64,7 +66,7 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
     finish
   } = useOnboardingDialog(onClose)
 
-  const busy = isSaving || isSubmitting
+  const busy = isSaving || isSubmitting || requirementsLoading
 
   const primaryLabel =
     step === 'documents'
@@ -127,6 +129,12 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
         {errorMessage && (
           <Alert severity='error' sx={{ mb: 2 }}>
             {errorMessage}
+          </Alert>
+        )}
+
+        {requirementsError && step === 'documents' && (
+          <Alert severity='warning' sx={{ mb: 2 }}>
+            {requirementsError}
           </Alert>
         )}
 

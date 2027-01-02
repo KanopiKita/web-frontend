@@ -2,6 +2,7 @@ import { apiClient } from '@/libs/api'
 
 import type {
   AdminOnboardingApplication,
+  DocumentRequirement,
   OnboardingApplication,
   OnboardingDocumentUpload,
   ReviewOnboardingInput,
@@ -9,15 +10,22 @@ import type {
 } from './types'
 
 export interface UploadOnboardingDocumentInput {
-  kind: string
+  requirement_id?: string
+  kind?: string
   name: string
-  mime: 'application/pdf' | 'image/jpeg' | 'image/png'
+  mime: string
   base64: string
 }
 
 export const onboardingApi = {
   getMine(): Promise<OnboardingApplication> {
     return apiClient.get<OnboardingApplication>('/onboarding')
+  },
+
+  listDocumentRequirements(role: string, accountType: string): Promise<DocumentRequirement[]> {
+    const query = new URLSearchParams({ role, account_type: accountType }).toString()
+
+    return apiClient.get<DocumentRequirement[]>(`/onboarding/document-requirements?${query}`)
   },
 
   saveDraft(input: SaveOnboardingInput): Promise<OnboardingApplication> {

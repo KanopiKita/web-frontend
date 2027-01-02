@@ -235,8 +235,16 @@ const ReviewDialogBody = ({ application, isPending, onClose, onSubmit }: ReviewD
                     >
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant='body2' sx={{ fontWeight: 700 }}>
-                          {document.name}
+                          {document.requirement_label || document.name}
                         </Typography>
+                        {document.requirement_label && document.name !== document.requirement_label && (
+                          <Typography
+                            variant='caption'
+                            sx={{ color: 'text.secondary', display: 'block' }}
+                          >
+                            {document.name}
+                          </Typography>
+                        )}
                         {document.url && (
                           <Link
                             href={document.url}

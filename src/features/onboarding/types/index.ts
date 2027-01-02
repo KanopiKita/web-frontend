@@ -1,5 +1,7 @@
 import type { UseFormReturn } from 'react-hook-form'
 
+import type { DocumentTypeCode } from '@/libs/documents'
+
 export type OnboardingStatus =
   | 'NOT_STARTED'
   | 'DRAFT'
@@ -24,16 +26,19 @@ export interface OnboardingDocumentInput {
   name: string
   url?: string
   object_key?: string
-  mime?: 'application/pdf' | 'image/jpeg' | 'image/png'
+  mime?: string
   size?: number
+  requirement_label?: string
 }
 
 export interface OnboardingDocumentUpload {
   kind: string
+  requirement_id?: string
+  requirement_label?: string
   name: string
   url: string
   object_key: string
-  mime: 'application/pdf' | 'image/jpeg' | 'image/png'
+  mime: string
   size: number
 }
 
@@ -141,9 +146,14 @@ export interface RoleOption {
 }
 
 export interface DocumentRequirement {
+  id: string
   kind: string
   label: string
   description: string
+  allowed_types: DocumentTypeCode[]
+  max_size_mb: number
+  is_required: boolean
+  sort_order?: number
 }
 
 export interface OnboardingDialogProps {

@@ -2,17 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 
 import { useForm } from 'react-hook-form'
 
+import { documentTypeLabels, isDocumentMimeAllowed, normalizeDocumentMime } from '@/libs/documents'
+
 import { onboardingApi } from '../api'
 import { useOnboarding } from './useOnboarding'
 import { getOnboardingErrorMessage } from '../errors'
+import { onboardingQueryKeys } from '../queryKeys'
 import {
   buildOnboardingDocuments,
   getAccountType,
-  getDocumentRequirements,
   requiresDocuments,
   requiresReview,
   toFormValues,
@@ -27,6 +30,7 @@ import {
 import type {
   AdopterAccountType,
   AdopterKind,
+  DocumentRequirement,
   OnboardingApplication,
   OnboardingDocumentInput,
   OnboardingDocumentUpload,
@@ -34,10 +38,6 @@ import type {
   OnboardingRole,
   OnboardingStep
 } from '../types'
-
-const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
-const ALLOWED_DOCUMENT_MIME = ['application/pdf', 'image/jpeg', 'image/png'] as const
-type AllowedMime = (typeof ALLOWED_DOCUMENT_MIME)[number]
 
 function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -143,26 +143,45 @@ export function useOnboardingDialog(onClose: () => void) {
     }
   }, [application])
 
-  const requirements = useMemo(
-    () => getDocumentRequirements(role, accountType),
-    [role, accountType]
+  const requirementsQuery = useQuery({
+    queryKey: onboardingQueryKeys.documentRequirements(role || '-', accountType),
+    queryFn: () => onboardingApi.listDocumentRequirements(role, accountType),
+    enabled: Boolean(role),
+    staleTime: 30_000
+  })
+  const requirements = useMemo<DocumentRequirement[]>(
+    () => requirementsQuery.data ?? [],
+    [requirementsQuery.data]
   )
+  const requirementsLoading = Boolean(role) && requirementsQuery.isPending
+  const requirementsError =
+    requirementsQuery.error instanceof Error
+      ? getOnboardingErrorMessage(requirementsQuery.error, 'Gagal memuat persyaratan dokumen.')
+      : null
+
+  const loadRequirements = async (): Promise<DocumentRequirement[]> => {
+    if (!role) return []
+    if (requirementsQuery.data) return requirementsQuery.data
+    const result = await requirementsQuery.refetch()
+
+    return result.data ?? []
+  }
 
   const steps = useMemo<OnboardingStep[]>(() => {
     const list: OnboardingStep[] = ['role', 'info']
 
-    if (requiresDocuments(role, accountType)) list.push('documents')
+    if (requiresDocuments(requirements)) list.push('documents')
 
     if (role && requiresReview(role, accountType)) list.push('status')
 
     list.push('welcome')
 
     return list
-  }, [role, accountType])
+  }, [requirements, role, accountType])
 
   const activeStep = Math.max(steps.indexOf(step), 0)
 
-  const buildPayload = (): {
+  const buildPayload = (currentRequirements: DocumentRequirement[] = requirements): {
     requested_role: OnboardingRole
     account_type: AdopterAccountType
     data: Record<string, unknown>
@@ -174,18 +193,12 @@ export function useOnboardingDialog(onClose: () => void) {
       requested_role: values.role as OnboardingRole,
       account_type: accountType,
       data: toOnboardingData(values),
-      documents: buildOnboardingDocuments(
-        values.role,
-        accountType,
-        documentValues,
-        requirements,
-        documentUploads
-      )
+      documents: buildOnboardingDocuments(currentRequirements, documentValues, documentUploads)
     }
   }
 
-  const submitApplication = async () => {
-    const payload = buildPayload()
+  const submitApplication = async (currentRequirements: DocumentRequirement[] = requirements) => {
+    const payload = buildPayload(currentRequirements)
 
     try {
       const result = await submit.mutateAsync(payload)
@@ -247,8 +260,10 @@ export function useOnboardingDialog(onClose: () => void) {
         return
       }
 
-      if (requiresDocuments(role, accountType)) setStep('documents')
-      else await submitApplication()
+      const currentRequirements = await loadRequirements()
+
+      if (requiresDocuments(currentRequirements)) setStep('documents')
+      else await submitApplication(currentRequirements)
 
       return
     }
@@ -339,21 +354,34 @@ export function useOnboardingDialog(onClose: () => void) {
       return next
     })
 
-    const mime = file.type as AllowedMime
+    const requirement = requirements.find(item => item.kind === kind)
 
-    if (!ALLOWED_DOCUMENT_MIME.includes(mime)) {
+    if (!requirement) {
       setDocumentUploadErrors(current => ({
         ...current,
-        [kind]: 'Format file harus PDF, JPG, atau PNG.'
+        [kind]: 'Persyaratan dokumen tidak ditemukan. Muat ulang halaman lalu coba lagi.'
       }))
 
       return
     }
 
-    if (file.size > MAX_DOCUMENT_BYTES) {
+    const mime = normalizeDocumentMime(file.type)
+
+    if (!isDocumentMimeAllowed(mime, requirement.allowed_types)) {
       setDocumentUploadErrors(current => ({
         ...current,
-        [kind]: 'Ukuran file maksimal 5 MB.'
+        [kind]: `Format file harus ${documentTypeLabels(requirement.allowed_types)}.`
+      }))
+
+      return
+    }
+
+    const maxBytes = requirement.max_size_mb * 1024 * 1024
+
+    if (file.size > maxBytes) {
+      setDocumentUploadErrors(current => ({
+        ...current,
+        [kind]: `Ukuran file maksimal ${requirement.max_size_mb} MB.`
       }))
 
       return
@@ -365,7 +393,8 @@ export function useOnboardingDialog(onClose: () => void) {
       const base64 = await fileToBase64(file)
 
       const uploaded = await onboardingApi.uploadDocument({
-        kind,
+        requirement_id: requirement.id,
+        kind: requirement.kind,
         name: file.name,
         mime,
         base64
@@ -437,6 +466,8 @@ export function useOnboardingDialog(onClose: () => void) {
     documentUploadErrors,
     uploadingKind,
     requirements,
+    requirementsLoading,
+    requirementsError,
     isSaving: saveDraft.isPending,
     isSubmitting: submit.isPending,
     isRefreshing: query.isFetching,

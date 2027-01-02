@@ -73,7 +73,7 @@ export function basicInfoSchema(role: OnboardingRole, accountType: AdopterAccoun
 export const documentUrlSchema = z.string().trim().min(1, 'Tautan dokumen wajib diisi').url('Tautan dokumen tidak valid')
 
 export function validateDocuments(
-  requirements: { kind: string; label: string }[],
+  requirements: { kind: string; label: string; is_required?: boolean }[],
   values: Record<string, string>,
   uploadedKinds: string[] = []
 ) {
@@ -81,7 +81,11 @@ export function validateDocuments(
 
   requirements.forEach(requirement => {
     if (uploadedKinds.includes(requirement.kind)) return
-    const result = documentUrlSchema.safeParse(values[requirement.kind] || '')
+    const raw = (values[requirement.kind] || '').trim()
+
+    if (requirement.is_required === false && !raw) return
+
+    const result = documentUrlSchema.safeParse(raw)
 
     if (!result.success) {
       errors[requirement.kind] = result.error.issues[0]?.message || `${requirement.label} wajib diisi`
