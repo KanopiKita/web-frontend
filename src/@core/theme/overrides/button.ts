@@ -284,7 +284,7 @@ const button: Theme['components'] = {
               ...(ownerState.variant === 'outlined'
                 ? {
                     ...(ownerState.size === 'small' && {
-                      padding: theme.spacing(1, 2)
+                      padding: theme.spacing(0, 2.25)
                     }),
                     ...(ownerState.size === 'medium' && {
                       padding: theme.spacing(1.5, 3)
@@ -295,7 +295,7 @@ const button: Theme['components'] = {
                   }
                 : {
                     ...(ownerState.size === 'small' && {
-                      padding: theme.spacing(1.25, 2.25)
+                      padding: theme.spacing(0, 2.25)
                     }),
                     ...(ownerState.size === 'medium' && {
                       padding: theme.spacing(1.5, 3.5)
@@ -304,7 +304,15 @@ const button: Theme['components'] = {
                       padding: theme.spacing(2, 6.5)
                     })
                   })
-            })
+            }),
+        ...(ownerState.size === 'small' &&
+          ownerState.variant !== 'text' && {
+            minHeight: 48,
+            fontSize: '0.9375rem',
+            fontWeight: 600,
+            lineHeight: 1.2,
+            borderRadius: '10px'
+          })
       }),
       contained: ({ ownerState }) => ({
         boxShadow: 'var(--mui-customShadows-xs)',
