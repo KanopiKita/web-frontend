@@ -212,6 +212,7 @@ export default function AreaDetailDashboard({
   const [measurementFeedback, setMeasurementFeedback] = useState<string | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
   const [focusedZoneId, setFocusedZoneId] = useState<string | null>(null)
+  const [maintenanceExpanded, setMaintenanceExpanded] = useState(false)
   const [subAreaModalOpen, setSubAreaModalOpen] = useState(false)
   const [subAreaMeta, setSubAreaMeta] = useState<SubAreaMetaInput | null>(null)
   const [subAreaDrawing, setSubAreaDrawing] = useState(false)
@@ -495,6 +496,64 @@ export default function AreaDetailDashboard({
                   </Stack>
                 </Box>
               )}
+              {summary && (
+                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1
+                    }}
+                  >
+                    <Typography variant='subtitle2' sx={{ fontWeight: 700 }}>
+                      Perawatan & Perlindungan
+                    </Typography>
+                    <IconButton
+                      size='small'
+                      aria-label={
+                        maintenanceExpanded
+                          ? 'Sembunyikan informasi perawatan & perlindungan'
+                          : 'Tampilkan informasi perawatan & perlindungan'
+                      }
+                      onClick={() => setMaintenanceExpanded(value => !value)}
+                    >
+                      <i className={maintenanceExpanded ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'} />
+                    </IconButton>
+                  </Box>
+                  {maintenanceExpanded && (
+                    <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <Typography variant='body2'>
+                        Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
+                      </Typography>
+                      <Typography variant='body2'>
+                        Masyarakat lokal: {summary.profile.local_community_count ?? 0} orang
+                      </Typography>
+                      <Typography variant='body2'>
+                        Air: {summary.profile.water_tank_count ?? 0} tendon ·{' '}
+                        {summary.profile.water_tank_capacity_m3 ?? 0} m³
+                      </Typography>
+                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+                        <Chip
+                          size='small'
+                          color={summary.profile.fire_extinguishers ? 'success' : 'default'}
+                          label='APAR'
+                        />
+                        <Chip
+                          size='small'
+                          color={summary.profile.conventional_firebreak ? 'success' : 'default'}
+                          label='Sekat bakar'
+                        />
+                        <Chip
+                          size='small'
+                          color={summary.profile.fire_prevention_tech ? 'success' : 'default'}
+                          label='Teknologi pencegahan'
+                        />
+                      </Box>
+                    </Box>
+                  )}
+                </Box>
+              )}
               {overview.isPending ? (
                 <Box sx={{ py: 8, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
                   <CircularProgress size={28} />
@@ -552,105 +611,88 @@ export default function AreaDetailDashboard({
                   border: '1px solid',
                   borderColor: 'divider',
                   borderRadius: 2,
-                  p: 2
+                  overflow: 'hidden'
                 }}
               >
-                <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1.5 }}>
+                <Typography variant='subtitle2' sx={{ fontWeight: 700, p: 2 }}>
                   Sub Area ({(zones.data ?? []).filter(zone => zone.geojson_polygon).length})
                 </Typography>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, minmax(0, 1fr))' },
-                    gap: 1.5
-                  }}
-                >
-                  {(zones.data ?? [])
-                    .filter(zone => zone.geojson_polygon)
-                    .map((zone, index) => {
-                      const active = focusedZoneId === zone.id
-                      const color = zoneColor(index)
-                      return (
-                        <Button
-                          key={zone.id}
-                          variant='outlined'
-                          onClick={() => setFocusedZoneId(zone.id)}
-                          sx={{
-                            justifyContent: 'flex-start',
-                            textAlign: 'left',
-                            textTransform: 'none',
-                            borderColor: active ? color : 'divider',
-                            bgcolor: active ? `${color}14` : 'transparent',
-                            p: 1.5,
-                            gap: 1.25,
-                            '&:hover': { borderColor: color }
-                          }}
-                        >
-                          <Box
-                            component='span'
-                            sx={{
-                              width: 12,
-                              height: 12,
-                              borderRadius: '50%',
-                              bgcolor: color,
-                              flexShrink: 0
-                            }}
-                          />
-                          <Box sx={{ minWidth: 0 }}>
-                            <Typography variant='body2' sx={{ fontWeight: 700, color: 'text.primary' }}>
-                              {zone.name}
-                            </Typography>
-                            <Typography variant='caption' color='text.secondary' display='block'>
-                              {formatHectares(zone.luas_ha ?? null)} • {zone.tree_count ?? 0} pohon
-                            </Typography>
-                            <Typography variant='caption' color='text.secondary' display='block'>
-                              {zone.adoptionPrice != null && Number(zone.adoptionPrice) > 0
-                                ? new Intl.NumberFormat('id-ID', {
-                                    style: 'currency',
-                                    currency: 'IDR',
-                                    maximumFractionDigits: 0
-                                  }).format(Number(zone.adoptionPrice))
-                                : 'Harga belum diatur'}
-                            </Typography>
-                          </Box>
-                        </Button>
-                      )
-                    })}
-                </Box>
+                <TableContainer>
+                  <Table size='small' sx={{ width: '100%' }}>
+                    <TableHead sx={{ bgcolor: 'action.hover' }}>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 700 }}>Sub Area</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Luas</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Jumlah Pohon</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Harga Adopsi</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {(zones.data ?? [])
+                        .filter(zone => zone.geojson_polygon)
+                        .map((zone, index) => {
+                          const active = focusedZoneId === zone.id
+                          const color = zoneColor(index)
+                          const statusLabel =
+                            zone.adoptionStatus === 'ELIGIBLE'
+                              ? 'Tersedia'
+                              : zone.adoptionStatus === 'RESERVED'
+                                ? 'Dipesan'
+                                : zone.adoptionStatus === 'ADOPTED'
+                                  ? 'Terjual'
+                                  : 'Nonaktif'
+                          return (
+                            <TableRow
+                              key={zone.id}
+                              hover
+                              selected={active}
+                              onClick={() => setFocusedZoneId(zone.id)}
+                              sx={{
+                                cursor: 'pointer',
+                                '&.Mui-selected': { bgcolor: `${color}14` }
+                              }}
+                            >
+                              <TableCell>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                                  <Box
+                                    component='span'
+                                    sx={{
+                                      width: 12,
+                                      height: 12,
+                                      borderRadius: '50%',
+                                      bgcolor: color,
+                                      flexShrink: 0
+                                    }}
+                                  />
+                                  <Typography variant='body2' sx={{ fontWeight: 700 }}>
+                                    {zone.name}
+                                  </Typography>
+                                </Box>
+                              </TableCell>
+                              <TableCell>{formatHectares(zone.luas_ha ?? null)}</TableCell>
+                              <TableCell>{zone.tree_count ?? 0} pohon</TableCell>
+                              <TableCell>
+                                {zone.adoptionPrice != null && Number(zone.adoptionPrice) > 0
+                                  ? new Intl.NumberFormat('id-ID', {
+                                      style: 'currency',
+                                      currency: 'IDR',
+                                      maximumFractionDigits: 0
+                                    }).format(Number(zone.adoptionPrice))
+                                  : 'Belum diatur'}
+                              </TableCell>
+                              <TableCell>
+                                <Chip size='small' label={statusLabel} sx={{ fontWeight: 600 }} />
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               </Box>
             )}
 
-            {summary && (
-              <Box
-                sx={{
-                  gridColumn: { xs: 'auto', lg: '1 / -1' },
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 2,
-                  p: 2
-                }}
-              >
-                <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1 }}>
-                  Perawatan & Perlindungan
-                </Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 1 }}>
-                  <Typography variant='body2'>
-                    Frekuensi perawatan: {summary.profile.maintenance_frequency ?? 'Belum diisi'}
-                  </Typography>
-                  <Typography variant='body2'>
-                    Masyarakat lokal: {summary.profile.local_community_count ?? 0} orang
-                  </Typography>
-                  <Typography variant='body2'>
-                    Air: {summary.profile.water_tank_count ?? 0} tendon · {summary.profile.water_tank_capacity_m3 ?? 0} m³
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-                  <Chip size='small' color={summary.profile.fire_extinguishers ? 'success' : 'default'} label='APAR' />
-                  <Chip size='small' color={summary.profile.conventional_firebreak ? 'success' : 'default'} label='Sekat bakar' />
-                  <Chip size='small' color={summary.profile.fire_prevention_tech ? 'success' : 'default'} label='Teknologi pencegahan' />
-                </Box>
-              </Box>
-            )}
           </Box>
         )}
 
