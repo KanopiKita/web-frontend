@@ -101,10 +101,10 @@ const OnboardingDialog = ({ open, onClose }: OnboardingDialogProps) => {
         }
       }}
     >
-      <DialogTitle sx={{ p: 0 }}>
+      <DialogTitle component='div' sx={{ p: 0 }}>
         <Box sx={{ px: 3, pt: 3, pb: 2, display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant='h5' sx={{ fontWeight: 700 }}>
+            <Typography variant='h5' component='span' sx={{ fontWeight: 700, display: 'block' }}>
               Lengkapi Informasi Akun
             </Typography>
             <Typography variant='body2' sx={{ color: 'text.secondary', mt: 0.5 }}>
