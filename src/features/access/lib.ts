@@ -1,7 +1,7 @@
 import type { AccessMenuNode, AccessPayload } from './types'
 
 const ALWAYS_ALLOWED_ROUTES = ['/dashboard', '/dashboard/settings/account', '/dashboard/about', '/session-unavailable']
-const DETAIL_ROUTE_PREFIXES = ['/dashboard/areas/', '/dashboard/trees/']
+const DETAIL_ROUTE_PREFIXES = ['/dashboard/areas/', '/dashboard/trees/', '/dashboard/surveys/']
 
 function matchesPermission(granted: string, required: string): boolean {
   if (granted === required) return true

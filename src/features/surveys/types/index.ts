@@ -40,16 +40,69 @@ export interface SurveyReviewDto {
   reviewer?: { id?: string; name?: string } | null
 }
 
+export interface SurveySubmissionTreeDto {
+  id: string
+  tree_code: string
+  barcode_uid?: string | null
+  health_status?: string | null
+  lifecycle_status?: string | null
+  adoption_status?: string | null
+  height_m?: number | null
+  dbh_cm?: number | null
+  latitude: number | null
+  longitude: number | null
+  species?: {
+    id?: string
+    local_name?: string | null
+    scientific_name?: string | null
+    family?: string | null
+    iucn_status?: string | null
+    native?: boolean | null
+  } | null
+  area?: { id?: string; name?: string } | null
+}
+
+export interface SurveySubmissionMeasurementDto {
+  id: string
+  measuredAt?: string | null
+  heightM?: number | string | null
+  dbhCm?: number | string | null
+  healthStatus?: string | null
+  carbonEstKg?: number | string | null
+  fertilized?: boolean
+  watered?: boolean
+  notes?: string | null
+}
+
+export interface SurveyAssignmentDetailDto extends SurveyAssignmentDto {
+  status?: string | null
+  orgId?: string | null
+  targets?: Array<{
+    id?: string
+    tree?: {
+      id?: string
+      treeCode?: string
+      species?: SurveySpeciesDto | null
+    } | null
+  }>
+}
+
 export interface SurveySubmissionDto {
   id: string
-  assignment?: SurveyAssignmentDto | null
+  assignment?: SurveyAssignmentDetailDto | null
   author?: SurveyAuthorDto | null
   taskType?: string
   status?: string
   payload?: Record<string, unknown> | null
   submittedAt?: string
+  acceptedAt?: string | null
+  version?: number
+  parentSubmissionId?: string | null
   evidence?: SurveyEvidenceDto[]
   reviews?: SurveyReviewDto[]
+  tree?: SurveySubmissionTreeDto | null
+  area_boundary?: unknown
+  measurements?: SurveySubmissionMeasurementDto[]
 }
 
 export interface SurveySpeciesDto {
@@ -72,6 +125,8 @@ export interface SurveyTreeDto {
   treeCode: string
   healthStatus?: string
   adoptionStatus?: string
+  latitude?: number | null
+  longitude?: number | null
   dbh_cm?: number | string | null
   height_m?: number | string | null
   last_monitored_at?: string | null

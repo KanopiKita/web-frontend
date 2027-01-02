@@ -10,9 +10,20 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Typography from '@mui/material/Typography'
 
+import dynamic from 'next/dynamic'
+
 import { formatDate } from '@/utils/format'
 
 import type { SurveyTreeDto } from '../types'
+
+const SurveyLocationMap = dynamic(() => import('./SurveyLocationMap'), {
+  ssr: false,
+  loading: () => (
+    <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Typography variant='caption' color='text.secondary'>Memuat peta…</Typography>
+    </Box>
+  )
+})
 
 const healthLabel: Record<string, string> = {
   HEALTHY: 'Sehat',
@@ -50,6 +61,12 @@ export default function SurveyTreeDetailDialog({
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {tree && (
           <>
+            <SurveyLocationMap
+              latitude={typeof tree.latitude === 'number' ? tree.latitude : tree.latitude ? Number(tree.latitude) : null}
+              longitude={typeof tree.longitude === 'number' ? tree.longitude : tree.longitude ? Number(tree.longitude) : null}
+              label={tree.treeCode}
+              height={280}
+            />
             <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1.5 }}>
               <Typography variant='subtitle1' sx={{ fontWeight: 700, color: '#176B4D' }}>
                 🌲 {tree.species?.localName || '-'}

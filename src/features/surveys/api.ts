@@ -20,6 +20,10 @@ export const surveysApi = {
     return apiClient.get<SurveyIncidentDto[]>('/admin/incidents')
   },
 
+  detail(id: string): Promise<SurveySubmissionDto> {
+    return apiClient.get<SurveySubmissionDto>(`/submissions/${encodeURIComponent(id)}`)
+  },
+
   review(id: string, input: ReviewSurveySubmissionInput): Promise<SurveySubmissionDto> {
     return apiClient.post<SurveySubmissionDto, ReviewSurveySubmissionInput>(
       `/admin/submissions/${encodeURIComponent(id)}/review`,

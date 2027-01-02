@@ -6,14 +6,15 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Typography from '@mui/material/Typography'
 
-import ReviewBatchDialog from '../components/ReviewBatchDialog'
+import { useRouter } from 'next/navigation'
+
 import SurveyTreeDetailDialog from '../components/SurveyTreeDetailDialog'
 import SurveysBatchTable from '../components/SurveysBatchTable'
 import SurveysKanbanBoard from '../components/SurveysKanbanBoard'
 import { useSurveysPage } from '../hooks/useSurveysPage'
-import { isPendingReviewStatus } from '../lib'
 
 const SurveysPage = () => {
+  const router = useRouter()
   const {
     viewMode,
     surveys,
@@ -26,20 +27,29 @@ const SurveysPage = () => {
     loading,
     error,
     feedback,
-    selectedBatch,
     selectedTree,
-    reviewNotes,
-    submitting,
     changeViewMode,
     sync,
-    openReview,
-    closeReview,
     openTreeDetail,
     closeTreeDetail,
-    changeReviewNotes,
-    decide,
     clearFeedback
   } = useSurveysPage()
+
+  const openSurveyDetail = (submissionId: string) => {
+    router.push(`/dashboard/surveys/${encodeURIComponent(submissionId)}`)
+  }
+
+  const openTreeSurvey = (tree: { id: string; treeCode: string }) => {
+    const matching = surveys
+      .filter(item => item.treeCode === tree.treeCode)
+      .sort((a, b) => String(b.submittedAt ?? '').localeCompare(String(a.submittedAt ?? '')))[0]
+    if (matching) {
+      openSurveyDetail(matching.id)
+      return
+    }
+    const found = [...eligibleTrees, ...attentionTrees].find(item => item.id === tree.id)
+    if (found) openTreeDetail(found)
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: '100%' }}>
@@ -129,25 +139,15 @@ const SurveysPage = () => {
           attentionTrees={attentionTrees}
           eligibleTrees={eligibleTrees}
           incidents={incidents}
-          onReview={submission => openReview(submission)}
-          onOpenTreeDetail={tree => openTreeDetail(tree)}
+          onReview={submission => openSurveyDetail(submission.id)}
+          onOpenTreeDetail={tree => openTreeSurvey(tree)}
         />
       ) : (
         <SurveysBatchTable
           surveys={surveys}
-          onReview={submission => openReview(submission, true)}
+          onReview={submission => openSurveyDetail(submission.id)}
         />
       )}
-
-      <ReviewBatchDialog
-        batch={selectedBatch}
-        reviewable={selectedBatch ? isPendingReviewStatus(selectedBatch.reviewStatus) : false}
-        notes={reviewNotes}
-        submitting={submitting}
-        onNotesChange={changeReviewNotes}
-        onClose={closeReview}
-        onDecision={decide}
-      />
 
       <SurveyTreeDetailDialog tree={selectedTree} onClose={closeTreeDetail} />
     </Box>
