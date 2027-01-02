@@ -42,14 +42,14 @@ export default function AdoptionsPage() {
           >
             Ekspor Rekap Keuangan (CSV)
           </Button>
-          <Button
+          {page.canOrder && <Button
             variant='contained'
             startIcon={<i className='ri-add-line' />}
             onClick={page.openCreateOrder}
             sx={{ bgcolor: '#176B4D', color: '#ffffff', fontWeight: 600 }}
           >
             Buat Order Adopsi Baru
-          </Button>
+          </Button>}
         </Box>
       </Box>
 
@@ -63,7 +63,8 @@ export default function AdoptionsPage() {
       <AdoptionOrdersTable
         rows={page.rows}
         loading={page.loading}
-        role={page.role}
+        canOrder={page.canOrder}
+        canReconcile={page.canReconcile}
         submitting={page.submitting}
         onReconcile={page.reconcileOrder}
       />

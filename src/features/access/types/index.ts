@@ -35,6 +35,7 @@ export interface AccessPayload {
   capabilities: string[]
   routes: string[]
   menus: AccessMenuNode[]
+  read_only_permission_catalog?: boolean
 }
 
 export interface PermissionDto {
@@ -101,6 +102,9 @@ export interface UserRoleDto {
 export interface UserRolesPayload {
   user: { id: string; name: string; email: string }
   roles: UserRoleDto[]
+  organization_role_limit?: 1
+  organizations?: Array<{ id: string; name: string }>
+  editable?: boolean
 }
 
 export interface CreateMenuInput {

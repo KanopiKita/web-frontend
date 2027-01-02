@@ -26,7 +26,7 @@ export function useAreasPage() {
   )
   const scope = `${profile?.id}:${profile?.active_org_id}:${profile?.active_role}`
   const queries = useAreas(scope, Boolean(profile), platform)
-  const canReadTrees = Boolean(profile && (platform || profile.capabilities.includes('submission.review.scoped')))
+  const canReadTrees = Boolean(profile && (can('trees.read') || can('submission.review.scoped') || profile.capabilities.includes('submission.review.scoped')))
   const canRegisterTree = Boolean(profile && (platform || profile.capabilities.includes('tree.register.scoped')))
   const trees = useTreeInventory(scope, canReadTrees)
   const [placingTree, setPlacingTree] = useState(false)

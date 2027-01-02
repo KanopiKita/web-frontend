@@ -6,8 +6,6 @@ import type {
   IncidentDto,
   IncidentRow,
   IncidentSeverity,
-  SurveyorOption,
-  SurveyorUserDto,
   TreeOption,
   TreeOptionDto
 } from './types'
@@ -78,17 +76,4 @@ export function toTreeOption(tree: TreeOptionDto): TreeOption {
     id: tree.id,
     label: `${tree.treeCode} - ${tree.species?.localName || '-'} (${tree.area?.name || '-'})`
   }
-}
-
-export function isActiveSurveyor(user: SurveyorUserDto): boolean {
-  return Boolean(
-    user.status === 'ACTIVE' &&
-      user.memberships?.some(
-        membership => membership.status === 'active' && membership.role?.code === 'SURVEYOR'
-      )
-  )
-}
-
-export function toSurveyorOption(user: SurveyorUserDto): SurveyorOption {
-  return { id: user.id, name: user.name }
 }

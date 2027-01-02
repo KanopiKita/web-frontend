@@ -1,15 +1,33 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useOptimistic } from '@/hooks/useOptimistic'
 
-import { incidentsApi, type CreateIncidentInput, type TriageIncidentInput } from '../api'
-import { isActiveSurveyor, toSurveyorOption } from '../lib'
+import { incidentsApi, type CreateIncidentInput } from '../api'
 import { incidentsQueryKeys } from '../queryKeys'
-import type { IncidentDto } from '../types'
+import type { IncidentDto, TriageIncidentInput } from '../types'
+
+export function useIncidentDetail(id: string | null) {
+  return useQuery({
+    queryKey: incidentsQueryKeys.detail(id),
+    queryFn: () => incidentsApi.detail(id ?? ''),
+    enabled: Boolean(id)
+  })
+}
+
+export function useIncidentEvidence(id: string | null) {
+  return useQuery({
+    queryKey: incidentsQueryKeys.evidence(id),
+    queryFn: () => incidentsApi.evidenceUrl(id ?? ''),
+    enabled: Boolean(id),
+    gcTime: 0,
+    retry: false
+  })
+}
 
 export function useIncidents() {
+  const client = useQueryClient()
   const incidentsQuery = useQuery({
     queryKey: incidentsQueryKeys.list(),
     queryFn: incidentsApi.list
@@ -19,12 +37,6 @@ export function useIncidents() {
     queryKey: incidentsQueryKeys.trees(),
     queryFn: incidentsApi.trees,
     staleTime: 60_000
-  })
-
-  const surveyorsQuery = useQuery({
-    queryKey: incidentsQueryKeys.surveyors(),
-    queryFn: incidentsApi.surveyors,
-    select: users => users.filter(isActiveSurveyor).map(toSurveyorOption)
   })
 
   const createIncident = useOptimistic<IncidentDto, Error, CreateIncidentInput, IncidentDto[]>({
@@ -43,24 +55,19 @@ export function useIncidents() {
     ]
   })
 
-  const triageIncident = useOptimistic<
-    IncidentDto,
-    Error,
-    { id: string; input: TriageIncidentInput },
-    IncidentDto[]
-  >({
-    queryKey: incidentsQueryKeys.list(),
-    mutationFn: ({ id, input }) => incidentsApi.triage(id, input),
-    optimisticUpdate: (current, { id, input }) =>
-      (current || []).map(incident =>
-        incident.id === id ? { ...incident, status: input.status } : incident
-      )
+  const triageIncident = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: TriageIncidentInput }) => incidentsApi.triage(id, input),
+    onSuccess: async (_, { id }) => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: incidentsQueryKeys.list() }),
+        client.invalidateQueries({ queryKey: incidentsQueryKeys.detail(id) })
+      ])
+    }
   })
 
   return {
     incidentsQuery,
     treesQuery,
-    surveyorsQuery,
     createIncident,
     triageIncident
   }

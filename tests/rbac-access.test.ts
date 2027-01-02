@@ -39,7 +39,25 @@ test('menu route access uses exact matches so dashboard does not imply nested ad
   assert.equal(isRouteAllowed(value, '/dashboard/areas'), true)
   assert.equal(isRouteAllowed(value, '/dashboard/areas/123'), true)
   assert.equal(isRouteAllowed(value, '/dashboard/areas/123/edit'), false)
-  assert.equal(isRouteAllowed(value, '/dashboard/trees/create'), true)
+  assert.equal(isRouteAllowed(value, '/dashboard/trees/create'), false)
+  assert.equal(isRouteAllowed(access({ permissions: ['trees.create'] }), '/dashboard/trees/create'), true)
+})
+
+test('read-only evaluators can open granted pages without gaining create or RBAC access', () => {
+  const value = access({
+    role_codes: ['EVALUATOR'],
+    permissions: ['areas.read', 'trees.read', 'reports.read'],
+    routes: ['/dashboard', '/dashboard/areas', '/dashboard/trees', '/dashboard/reports']
+  })
+
+  assert.equal(isRouteAllowed(value, '/dashboard/areas/123'), true)
+  assert.equal(isRouteAllowed(value, '/dashboard/trees/123'), true)
+  assert.equal(isRouteAllowed(value, '/dashboard/reports'), true)
+  assert.equal(isRouteAllowed(value, '/dashboard/trees/create'), false)
+  assert.equal(isRouteAllowed(value, '/dashboard/roles'), false)
+  assert.equal(hasPermission(value, 'areas.update'), false)
+  assert.equal(hasPermission(value, 'trees.publish'), false)
+  assert.equal(isRouteAllowed({ ...value, permissions: ['areas.read', 'trees.read'] }, '/dashboard/reports'), false)
 })
 
 test('account and about pages stay reachable to avoid lockout', () => {

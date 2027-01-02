@@ -57,6 +57,8 @@ export const areasApi = {
     apiClient.delete<{ id: string }>(`/admin/areas/${id}/carbon/strata/${stratumId}`),
   measurements: (id: string, params?: Record<string, unknown>) =>
     apiClient.getPaginated<AreaMeasurement>(`/admin/areas/${id}/measurements`, { params }),
+  measurementEvidence: (id: string) =>
+    apiClient.get<{ url: string }>(`/evidence/${encodeURIComponent(id)}/url`),
   createMeasurement: (id: string, input: Record<string, unknown>) =>
     apiClient.post<AreaMeasurement, Record<string, unknown>>(`/admin/areas/${id}/measurements`, input),
   zones: async (areaId: string) => {

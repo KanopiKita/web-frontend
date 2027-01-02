@@ -22,6 +22,7 @@ import FormDialog from '@/components/ui/FormDialog'
 import PageHeader from '@/components/ui/PageHeader'
 import Can from '../components/Can'
 import { usePermissionsQuery, useRoleMutations, useRolesQuery } from '../hooks/useRbac'
+import { useAccess } from '../hooks/useAccess'
 import type { PermissionDto, RoleDto, RoleFormValues } from '../types'
 
 const EMPTY_FORM: RoleFormValues = {
@@ -36,6 +37,8 @@ export default function RolesPage() {
   const { data: roles = [], isLoading, error } = useRolesQuery()
   const { data: permissions = [] } = usePermissionsQuery()
   const { create, update, remove, setPermissions } = useRoleMutations()
+  const { access } = useAccess()
+  const restrictedCatalog = access?.read_only_permission_catalog === true
   const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; row?: RoleDto } | null>(null)
   const [form, setForm] = useState<RoleFormValues>(EMPTY_FORM)
   const [permissionRole, setPermissionRole] = useState<RoleDto | null>(null)
@@ -159,14 +162,14 @@ export default function RolesPage() {
                   <IconButton
                     size='small'
                     title={row.bypassPermissions ? 'SUPERADMIN bypass semua permission' : 'Atur permission'}
-                    disabled={row.bypassPermissions}
+                    disabled={row.bypassPermissions || (restrictedCatalog && row.isSystem)}
                     onClick={() => openPermissions(row)}
                   >
                     <i className='ri-key-2-line' />
                   </IconButton>
                 </Can>
                 <Can permission='roles.update'>
-                  <IconButton size='small' title='Ubah' onClick={() => openEdit(row)}>
+                  <IconButton size='small' title='Ubah' disabled={restrictedCatalog && row.isSystem} onClick={() => openEdit(row)}>
                     <i className='ri-edit-line' />
                   </IconButton>
                 </Can>
@@ -224,7 +227,7 @@ export default function RolesPage() {
           onChange={event => setForm({ ...form, scope_type: event.target.value })}
           fullWidth
         >
-          {['system', 'org', 'area', 'assigned', 'self'].map(scope => (
+          {(restrictedCatalog ? ['org'] : ['system', 'org', 'area', 'assigned', 'self']).map(scope => (
             <MenuItem key={scope} value={scope}>
               {scope}
             </MenuItem>
@@ -306,7 +309,7 @@ export default function RolesPage() {
                   id: permissionRole.id,
                   input: { permission_codes: selectedPermissions }
                 })
-                .then(() => setPermissionRole(null))
+                .then(() => setPermissionRole(null), () => undefined)
             }}
           >
             Simpan Permission
