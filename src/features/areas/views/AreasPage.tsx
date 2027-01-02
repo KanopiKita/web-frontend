@@ -29,22 +29,6 @@ import { formatHectares } from '../lib'
 import { areaError } from '../errors'
 import type { Area } from '../types'
 
-const ADOPTION_LABELS: Record<string, string> = {
-  UNAVAILABLE: 'Nonaktif',
-  ELIGIBLE: 'Tersedia',
-  RESERVED: 'Dipesan',
-  ADOPTED: 'Terjual'
-}
-
-function formatRupiah(value?: string | number | null) {
-  if (value == null || Number(value) <= 0) return '-'
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0
-  }).format(Number(value))
-}
-
 export default function AreasPage() {
   const page = useAreasPage()
   const router = useRouter()
@@ -78,16 +62,9 @@ export default function AreasPage() {
       id: 'name',
       header: 'Kawasan',
       cell: area => (
-        <Box>
-          <Typography variant='body2' sx={{ fontWeight: 700, color: 'text.primary' }}>
-            {area.name}
-          </Typography>
-          {area.description && (
-            <Typography variant='caption' color='text.secondary' display='block'>
-              {area.description}
-            </Typography>
-          )}
-        </Box>
+        <Typography variant='body2' sx={{ fontWeight: 700, color: 'text.primary' }}>
+          {area.name}
+        </Typography>
       )
     },
     {
@@ -108,30 +85,6 @@ export default function AreasPage() {
       )
     },
     {
-      id: 'publication',
-      header: 'Publikasi',
-      cell: area => (
-        <Chip
-          size='small'
-          label={area.publicationStatus === 'PUBLISHED' ? 'Dipublikasikan' : 'Draft'}
-          color={area.publicationStatus === 'PUBLISHED' ? 'success' : 'default'}
-          sx={{ fontWeight: 600 }}
-        />
-      )
-    },
-    {
-      id: 'adoption',
-      header: 'Adopsi Area',
-      cell: area => (
-        <Box>
-          <Typography variant='body2'>{formatRupiah(area.adoptionPrice)}</Typography>
-          <Typography variant='caption' color='text.secondary'>
-            {ADOPTION_LABELS[area.adoptionStatus || 'UNAVAILABLE'] || 'Nonaktif'}
-          </Typography>
-        </Box>
-      )
-    },
-    {
       id: 'hectares',
       header: 'Luas',
       cell: area => formatHectares(area.hectares)
@@ -148,14 +101,15 @@ export default function AreasPage() {
       align: 'right',
       cell: area => (
         <Stack direction='row' justifyContent='flex-end' alignItems='center'>
-          <Button
-            size='small'
-            variant='outlined'
-            onClick={() => router.push(`/dashboard/areas/${area.id}`)}
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            Detail
-          </Button>
+          <Tooltip title='Detail kawasan'>
+            <IconButton
+              size='small'
+              aria-label={`Detail ${area.name}`}
+              onClick={() => router.push(`/dashboard/areas/${area.id}`)}
+            >
+              <i className='ri-information-line' />
+            </IconButton>
+          </Tooltip>
           <Tooltip title='Edit informasi kawasan'>
             <IconButton
               size='small'
