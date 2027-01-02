@@ -45,7 +45,6 @@ import {
   useAreaOverview,
   useAreaZones
 } from '../hooks/useAreaDetail'
-import AreaAdoptionPricing from './AreaAdoptionPricing'
 import AreaZonesPanel from './AreaZonesPanel'
 import MeasurementHistory from './MeasurementHistory'
 import { areaProfileSchema, carbonStratumSchema, measurementSchema } from '../schemas'
@@ -514,7 +513,6 @@ export default function AreaDetailDashboard({
                   </Stack>
                 </Box>
               )}
-              {area && <AreaAdoptionPricing area={area} />}
               {overview.isPending ? (
                 <Box sx={{ py: 8, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
                   <CircularProgress size={28} />

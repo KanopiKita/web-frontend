@@ -76,11 +76,6 @@ export const areasApi = {
       `/admin/areas/${areaId}/zones/${zoneId}`,
       input
     ),
-  updateAreaAdoption: (areaId: string, input: { adoption_price?: number | null; is_sellable?: boolean }) =>
-    apiClient.patch<Area, { adoption_price?: number | null; is_sellable?: boolean }>(
-      `/admin/areas/${areaId}/adoption`,
-      input
-    ),
   areaCatalog: () => apiClient.get<AreaCatalogItem[]>('/catalog/areas'),
   deleteZone: (areaId: string, zoneId: string) =>
     apiClient.delete<{ id: string; deleted: boolean }>(`/admin/areas/${areaId}/zones/${zoneId}`)
