@@ -13,7 +13,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
-import MenuItem from '@mui/material/MenuItem'
+import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
@@ -25,7 +25,7 @@ import { useCan } from '@/features/access/hooks/useAccess'
 import { readBoundaryFiles } from '../api'
 import { areaError } from '../errors'
 import { useAreaZoneMutations, useAreaZones } from '../hooks/useAreaDetail'
-import { areaHectares, formatHectares, parseGeoJson } from '../lib'
+import { areaHectares, formatHectares, formatIdrInput, parseGeoJson, parseIdrInput } from '../lib'
 import type { AreaZone } from '../types'
 
 function formatRupiah(value?: string | number | null) {
@@ -44,21 +44,6 @@ const STATUS_META: Record<string, { label: string; color: 'default' | 'success' 
   ADOPTED: { label: 'Terjual', color: 'info' }
 }
 
-function descendantIds(zones: AreaZone[], rootId: string): Set<string> {
-  const result = new Set<string>()
-  let changed = true
-  while (changed) {
-    changed = false
-    zones.forEach(zone => {
-      if (zone.parentZoneId && (zone.parentZoneId === rootId || result.has(zone.parentZoneId)) && !result.has(zone.id)) {
-        result.add(zone.id)
-        changed = true
-      }
-    })
-  }
-  return result
-}
-
 const ZoneDialog = ({
   areaId,
   zone,
@@ -73,9 +58,8 @@ const ZoneDialog = ({
   const editing = zone !== 'new'
   const [name, setName] = useState(editing ? zone.name : '')
   const [description, setDescription] = useState(editing ? zone.description ?? '' : '')
-  const [parentZoneId, setParentZoneId] = useState(editing ? zone.parentZoneId ?? '' : '')
   const [price, setPrice] = useState(
-    editing && zone.adoptionPrice != null ? String(Number(zone.adoptionPrice)) : ''
+    editing && zone.adoptionPrice != null ? formatIdrInput(Number(zone.adoptionPrice)) : ''
   )
   const [isSellable, setIsSellable] = useState(
     editing ? zone.adoptionStatus === 'ELIGIBLE' || zone.adoptionStatus === 'RESERVED' || zone.adoptionStatus === 'ADOPTED' : false
@@ -85,13 +69,6 @@ const ZoneDialog = ({
   const [error, setError] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
   const mutations = useAreaZoneMutations(areaId)
-
-  const parentOptions = useMemo(() => {
-    if (!editing) return allZones
-    const excluded = descendantIds(allZones, zone.id)
-    excluded.add(zone.id)
-    return allZones.filter(item => !excluded.has(item.id))
-  }, [allZones, editing, zone])
 
   const handleFiles = async (files: File[]) => {
     setError(null)
@@ -132,7 +109,7 @@ const ZoneDialog = ({
       setError('Unggah file shapefile/GeoJSON atau tempel GeoJSON polygon sub-area terlebih dahulu.')
       return
     }
-    const parsedPrice = price.trim() === '' ? null : Number(price)
+    const parsedPrice = parseIdrInput(price)
     if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
       setError('Harga adopsi harus berupa angka tidak negatif.')
       return
@@ -144,7 +121,6 @@ const ZoneDialog = ({
     const payload = {
       name: name.trim(),
       description: description.trim() || null,
-      parent_zone_id: parentZoneId || null,
       adoption_price: parsedPrice,
       is_sellable: isSellable,
       publication_status: isSellable ? ('PUBLISHED' as const) : ('UNPUBLISHED' as const),
@@ -185,28 +161,17 @@ const ZoneDialog = ({
           onChange={event => setDescription(event.target.value)}
         />
         <TextField
-          select
           fullWidth
-          label='Induk Sub-area'
-          value={parentZoneId}
-          onChange={event => setParentZoneId(event.target.value)}
-          helperText='Pilih sub-area induk untuk membuat sub-area bertingkat, atau biarkan langsung di bawah kawasan.'
-        >
-          <MenuItem value=''>Langsung di bawah kawasan</MenuItem>
-          {parentOptions.map(item => (
-            <MenuItem key={item.id} value={item.id}>
-              {item.name}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          fullWidth
-          type='number'
+          type='text'
           label='Harga Adopsi Sub-area (Rp)'
-          placeholder='Contoh: 200000000'
+          placeholder='200.000.000'
           value={price}
-          onChange={event => setPrice(event.target.value)}
+          onChange={event => setPrice(formatIdrInput(event.target.value))}
           helperText='Harga berlaku untuk seluruh sub-area, termasuk semua pohon layak di dalamnya.'
+          slotProps={{
+            htmlInput: { inputMode: 'numeric' },
+            input: { startAdornment: <InputAdornment position='start'>Rp</InputAdornment> }
+          }}
         />
         <FormControlLabel
           control={<Switch checked={isSellable} onChange={(_, checked) => setIsSellable(checked)} />}

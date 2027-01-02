@@ -84,3 +84,14 @@ export function validateDocument(file: File) {
     throw new Error('Dokumen harus PDF, JPG, atau PNG.')
   if (file.size > MAX_DOCUMENT_BYTES || file.size === 0) throw new Error('Ukuran dokumen harus 1 byte–5 MB.')
 }
+
+export function formatIdrInput(value: string | number | null | undefined): string {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  if (!digits) return ''
+  return new Intl.NumberFormat('id-ID').format(Number(digits))
+}
+
+export function parseIdrInput(value: string): number | null {
+  const digits = value.replace(/\D/g, '')
+  return digits ? Number(digits) : null
+}

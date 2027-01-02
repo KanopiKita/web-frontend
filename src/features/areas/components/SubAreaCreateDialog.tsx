@@ -11,7 +11,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import MenuItem from '@mui/material/MenuItem'
+import InputAdornment from '@mui/material/InputAdornment'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -20,13 +20,12 @@ import type { Polygon } from 'geojson'
 
 import { readBoundaryFiles } from '../api'
 import { areaError } from '../errors'
-import { areaHectares, formatHectares, parseGeoJson } from '../lib'
-import type { AreaZone, AreaZoneInput } from '../types'
+import { areaHectares, formatHectares, formatIdrInput, parseGeoJson, parseIdrInput } from '../lib'
+import type { AreaZone } from '../types'
 
 export interface SubAreaMetaInput {
   name: string
   description: string | null
-  parent_zone_id: string | null
   adoption_price: number | null
   is_sellable: boolean
   publication_status: 'UNPUBLISHED' | 'PUBLISHED'
@@ -34,7 +33,7 @@ export interface SubAreaMetaInput {
 
 interface SubAreaCreateDialogProps {
   open: boolean
-  zones: AreaZone[]
+  zones?: AreaZone[]
   onClose: () => void
   onSubmit: (meta: SubAreaMetaInput, geometry: Polygon | null) => Promise<void>
   onDrawInstead: (meta: SubAreaMetaInput) => void
@@ -49,7 +48,6 @@ export default function SubAreaCreateDialog({
 }: SubAreaCreateDialogProps) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [parentZoneId, setParentZoneId] = useState('')
   const [price, setPrice] = useState('')
   const [isSellable, setIsSellable] = useState(true)
   const [polygon, setPolygon] = useState<Polygon | null>(null)
@@ -62,7 +60,6 @@ export default function SubAreaCreateDialog({
     if (!open) return
     setName('')
     setDescription('')
-    setParentZoneId('')
     setPrice('')
     setIsSellable(true)
     setPolygon(null)
@@ -92,7 +89,7 @@ export default function SubAreaCreateDialog({
       setError('Nama sub-area minimal 2 karakter.')
       return null
     }
-    const parsedPrice = price.trim() === '' ? null : Number(price)
+    const parsedPrice = parseIdrInput(price)
     if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
       setError('Harga adopsi harus berupa angka tidak negatif.')
       return null
@@ -104,7 +101,6 @@ export default function SubAreaCreateDialog({
     return {
       name: name.trim(),
       description: description.trim() || null,
-      parent_zone_id: parentZoneId || null,
       adoption_price: parsedPrice,
       is_sellable: isSellable,
       publication_status: isSellable ? 'PUBLISHED' : 'UNPUBLISHED'
@@ -168,20 +164,6 @@ export default function SubAreaCreateDialog({
           value={description}
           onChange={event => setDescription(event.target.value)}
         />
-        <TextField
-          select
-          fullWidth
-          label='Induk Sub Area'
-          value={parentZoneId}
-          onChange={event => setParentZoneId(event.target.value)}
-        >
-          <MenuItem value=''>Langsung di bawah kawasan</MenuItem>
-          {zones.map(zone => (
-            <MenuItem key={zone.id} value={zone.id}>
-              {zone.name}
-            </MenuItem>
-          ))}
-        </TextField>
         <Box
           sx={{
             display: 'grid',
@@ -192,11 +174,15 @@ export default function SubAreaCreateDialog({
         >
           <TextField
             fullWidth
-            type='number'
+            type='text'
             label='Harga Adopsi Sub Area (Rp)'
-            placeholder='Contoh: 200000000'
+            placeholder='200.000.000'
             value={price}
-            onChange={event => setPrice(event.target.value)}
+            onChange={event => setPrice(formatIdrInput(event.target.value))}
+            slotProps={{
+              htmlInput: { inputMode: 'numeric' },
+              input: { startAdornment: <InputAdornment position='start'>Rp</InputAdornment> }
+            }}
           />
           <FormControlLabel
             control={<Switch checked={isSellable} onChange={(_, checked) => setIsSellable(checked)} />}
