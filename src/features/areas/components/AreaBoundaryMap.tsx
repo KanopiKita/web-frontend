@@ -39,8 +39,14 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [drawing, setDrawing] = useState(false)
   const [popupTreeId, setPopupTreeId] = useState<string | null>(null)
+  const [hoverTree, setHoverTree] = useState<{ treeId: string; x: number; y: number } | null>(null)
+
+  useEffect(() => {
+    if (editing || props.subAreaDrawing || props.placingTree) setHoverTree(null)
+  }, [editing, props.subAreaDrawing, props.placingTree])
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const popupTree = props.trees.find(tree => tree.id === popupTreeId)
+  const hoverTreeData = props.trees.find(tree => tree.id === hoverTree?.treeId)
   const treePoints = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -595,6 +601,20 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
             }
             if (!editing && typeof id === 'string') onSelect(id)
           }}
+          onMouseMove={event => {
+            if (disabled || editing || props.subAreaDrawing || props.placingTree) {
+              setHoverTree(null)
+              return
+            }
+            const feature = event.features?.find(item => item.properties?.kind === 'tree')
+            const id = feature?.properties?.id
+            if (typeof id === 'string') {
+              setHoverTree({ treeId: id, x: event.point.x, y: event.point.y })
+            } else {
+              setHoverTree(null)
+            }
+          }}
+          onMouseLeave={() => setHoverTree(null)}
           style={{ width: '100%', height: '100%' }}
         >
           <NavigationControl position='top-right' />
@@ -723,6 +743,38 @@ export default function AreaBoundaryMap(props: AreaMapProps) {
               </Popup>
             )}
         </Map>
+        {hoverTree && hoverTreeData && !editing && !props.subAreaDrawing && !props.placingTree && (
+          <Paper
+            elevation={6}
+            sx={{
+              position: 'absolute',
+              left: Math.min(hoverTree.x + 14, 9999),
+              top: hoverTree.y + 14,
+              zIndex: 5,
+              pointerEvents: 'none',
+              px: 1.5,
+              py: 1.25,
+              maxWidth: 260,
+              borderRadius: 1.5,
+              border: '1px solid',
+              borderColor: 'divider'
+            }}
+          >
+            <Typography variant='subtitle2' sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+              {hoverTreeData.species.localName}
+            </Typography>
+            <Typography variant='caption' color='text.secondary' display='block' sx={{ fontStyle: 'italic' }}>
+              {hoverTreeData.species.scientificName}
+            </Typography>
+            <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.5 }}>
+              Kode: {hoverTreeData.treeCode}
+            </Typography>
+            <Typography variant='caption' color='text.secondary' display='block'>
+              Tinggi: {hoverTreeData.height_m != null ? `${hoverTreeData.height_m} m` : '—'}
+              {hoverTreeData.dbh_cm != null ? ` • Diameter: ${hoverTreeData.dbh_cm} cm` : ''}
+            </Typography>
+          </Paper>
+        )}
         {!ready && <Paper sx={{ position: 'absolute', top: 16, left: 16, p: 2 }}>Memuat peta…</Paper>}
       </Box>
       {editing && (
