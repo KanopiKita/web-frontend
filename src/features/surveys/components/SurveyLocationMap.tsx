@@ -20,14 +20,19 @@ interface SurveyLocationMapProps {
   latitude: number | null
   longitude: number | null
   label?: string
+  surveyLatitude?: number | null
+  surveyLongitude?: number | null
+  surveyLabel?: string
   areaBoundary?: unknown
   height?: number
 }
 
-function isValidCoord(latitude: number | null, longitude: number | null) {
+function isValidCoord(latitude: number | null | undefined, longitude: number | null | undefined) {
   return (
     latitude !== null &&
+    latitude !== undefined &&
     longitude !== null &&
+    longitude !== undefined &&
     Number.isFinite(latitude) &&
     Number.isFinite(longitude) &&
     Math.abs(latitude) <= 90 &&
@@ -39,6 +44,9 @@ export default function SurveyLocationMap({
   latitude,
   longitude,
   label,
+  surveyLatitude,
+  surveyLongitude,
+  surveyLabel = 'GPS Survei',
   areaBoundary,
   height = 360
 }: SurveyLocationMapProps) {
@@ -46,7 +54,8 @@ export default function SurveyLocationMap({
   const [ready, setReady] = useState(false)
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [error, setError] = useState<string | null>(null)
-  const valid = isValidCoord(latitude, longitude)
+  const validTree = isValidCoord(latitude, longitude)
+  const validSurvey = isValidCoord(surveyLatitude, surveyLongitude)
 
   const mapStyle = useMemo<StyleSpecification>(
     () => ({
@@ -69,18 +78,47 @@ export default function SurveyLocationMap({
   )
 
   useEffect(() => {
-    if (!ready || !valid || latitude === null || longitude === null) return
-    mapRef.current?.flyTo({ center: [longitude, latitude], zoom: 17, duration: 0 })
-  }, [ready, valid, latitude, longitude])
+    if (!ready || !mapRef.current) return
+    if (validTree && validSurvey) {
+      const minLng = Math.min(longitude!, surveyLongitude!)
+      const maxLng = Math.max(longitude!, surveyLongitude!)
+      const minLat = Math.min(latitude!, surveyLatitude!)
+      const maxLat = Math.max(latitude!, surveyLatitude!)
+      const farApart = maxLng - minLng > 0.002 || maxLat - minLat > 0.002
+      if (farApart) {
+        mapRef.current.fitBounds(
+          [
+            [minLng, minLat],
+            [maxLng, maxLat]
+          ],
+          { padding: 70, maxZoom: 17, duration: 0 }
+        )
+      } else {
+        mapRef.current.flyTo({
+          center: [(longitude! + surveyLongitude!) / 2, (latitude! + surveyLatitude!) / 2],
+          zoom: 18,
+          duration: 0
+        })
+      }
+      return
+    }
+    if (validTree) {
+      mapRef.current.flyTo({ center: [longitude!, latitude!], zoom: 17, duration: 0 })
+    } else if (validSurvey) {
+      mapRef.current.flyTo({ center: [surveyLongitude!, surveyLatitude!], zoom: 17, duration: 0 })
+    }
+  }, [ready, validTree, validSurvey, latitude, longitude, surveyLatitude, surveyLongitude])
 
-  if (!valid) {
+  if (!validTree && !validSurvey) {
     return (
       <Alert severity='warning'>
-        Koordinat pohon belum tersedia. Titik lokasi akan tampil setelah pohon memiliki koordinat GPS/WebGIS.
+        Koordinat pohon dan GPS survei belum tersedia. Titik lokasi akan tampil setelah data koordinat tersedia.
       </Alert>
     )
   }
 
+  const initialLongitude = validTree ? longitude! : surveyLongitude!
+  const initialLatitude = validTree ? latitude! : surveyLatitude!
   const boundaryFeature =
     areaBoundary && typeof areaBoundary === 'object'
       ? { type: 'Feature' as const, properties: {}, geometry: areaBoundary as never }
@@ -99,7 +137,24 @@ export default function SurveyLocationMap({
           <ToggleButton value='satellite'>Satelit</ToggleButton>
           <ToggleButton value='streets'>Peta Jalan</ToggleButton>
         </ToggleButtonGroup>
-        <Chip size='small' label={`${latitude!.toFixed(6)}, ${longitude!.toFixed(6)}`} variant='outlined' />
+        <Stack direction='row' spacing={1} flexWrap='wrap' useFlexGap>
+          {validTree && (
+            <Chip
+              size='small'
+              variant='outlined'
+              label={`Titik Pohon: ${latitude!.toFixed(6)}, ${longitude!.toFixed(6)}`}
+              sx={{ borderColor: '#176B4D', color: '#176B4D' }}
+            />
+          )}
+          {validSurvey && (
+            <Chip
+              size='small'
+              variant='outlined'
+              label={`${surveyLabel}: ${surveyLatitude!.toFixed(6)}, ${surveyLongitude!.toFixed(6)}`}
+              sx={{ borderColor: '#2563EB', color: '#2563EB' }}
+            />
+          )}
+        </Stack>
       </Stack>
       {error && (
         <Alert severity='warning' onClose={() => setError(null)}>
@@ -118,7 +173,7 @@ export default function SurveyLocationMap({
       >
         <Map
           ref={mapRef}
-          initialViewState={{ longitude: longitude!, latitude: latitude!, zoom: 17 }}
+          initialViewState={{ longitude: initialLongitude, latitude: initialLatitude, zoom: 16 }}
           mapStyle={mapStyle}
           onLoad={() => setReady(true)}
           onError={() => setError('Peta dasar gagal dimuat. Periksa koneksi atau pilih Peta Jalan.')}
@@ -139,55 +194,99 @@ export default function SurveyLocationMap({
               />
             </Source>
           )}
-          <Marker latitude={latitude!} longitude={longitude!} anchor='center'>
-            <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Box
-                sx={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '50%',
-                  bgcolor: 'rgba(23, 107, 77, 0.22)',
-                  position: 'absolute'
-                }}
-              />
-              <Box
-                title={label || 'Titik pohon'}
-                sx={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: '50%',
-                  bgcolor: '#176B4D',
-                  border: '3px solid #ffffff',
-                  boxShadow: '0 0 0 2px rgba(0,0,0,0.35)'
-                }}
-              />
-            </Box>
-          </Marker>
+          {validTree && (
+            <Marker latitude={latitude!} longitude={longitude!} anchor='center'>
+              <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    bgcolor: 'rgba(23, 107, 77, 0.22)',
+                    position: 'absolute'
+                  }}
+                />
+                <Box
+                  title={label || 'Titik pohon'}
+                  sx={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: '50%',
+                    bgcolor: '#176B4D',
+                    border: '3px solid #ffffff',
+                    boxShadow: '0 0 0 2px rgba(0,0,0,0.35)'
+                  }}
+                />
+              </Box>
+            </Marker>
+          )}
+          {validSurvey && (
+            <Marker latitude={surveyLatitude!} longitude={surveyLongitude!} anchor='center'>
+              <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    bgcolor: 'rgba(37, 99, 235, 0.22)',
+                    position: 'absolute'
+                  }}
+                />
+                <Box
+                  title={surveyLabel}
+                  sx={{
+                    width: 18,
+                    height: 18,
+                    borderRadius: '50%',
+                    bgcolor: '#2563EB',
+                    border: '3px solid #ffffff',
+                    boxShadow: '0 0 0 2px rgba(0,0,0,0.35)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#ffffff' }} />
+                </Box>
+              </Box>
+            </Marker>
+          )}
         </Map>
-        {label && (
-          <Box
-            sx={{
-              position: 'absolute',
-              left: 12,
-              bottom: 12,
-              px: 1.5,
-              py: 0.75,
-              borderRadius: 1.5,
-              bgcolor: 'rgba(255,255,255,0.92)',
-              boxShadow: 1
-            }}
-          >
-            <Typography variant='caption' sx={{ fontWeight: 700, color: '#176B4D' }}>
-              🌲 {label}
-            </Typography>
-            <Typography variant='caption' display='block' color='text.secondary'>
-              {latitude!.toFixed(6)}, {longitude!.toFixed(6)}
-            </Typography>
-          </Box>
-        )}
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 12,
+            bottom: 12,
+            px: 1.5,
+            py: 0.75,
+            borderRadius: 1.5,
+            bgcolor: 'rgba(255,255,255,0.92)',
+            boxShadow: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 0.5
+          }}
+        >
+          {validTree && (
+            <Stack direction='row' spacing={0.75} alignItems='center'>
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#176B4D' }} />
+              <Typography variant='caption' sx={{ fontWeight: 700, color: '#176B4D' }}>
+                {label || 'Titik pohon'}
+              </Typography>
+            </Stack>
+          )}
+          {validSurvey && (
+            <Stack direction='row' spacing={0.75} alignItems='center'>
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#2563EB' }} />
+              <Typography variant='caption' sx={{ fontWeight: 700, color: '#2563EB' }}>
+                {surveyLabel}
+              </Typography>
+            </Stack>
+          )}
+        </Box>
       </Box>
       <Typography variant='caption' color='text.secondary'>
-        Klik dan geser peta untuk melihat lokasi pohon. Koordinat menggunakan WGS84 (lintang, bujur).
+        Hijau = titik master pohon, biru = titik GPS surveyor dari bukti foto. Koordinat WGS84 (lintang, bujur).
       </Typography>
     </Stack>
   )

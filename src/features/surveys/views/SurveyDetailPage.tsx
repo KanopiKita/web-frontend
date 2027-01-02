@@ -95,6 +95,22 @@ function reading(value: unknown) {
   return value === null || value === undefined || value === '' ? '-' : String(value)
 }
 
+function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const toRad = (value: number) => (value * Math.PI) / 180
+  const earthRadius = 6371000
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
+  return 2 * earthRadius * Math.asin(Math.sqrt(a))
+}
+
+function formatDistance(meters: number) {
+  if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km`
+  return `${Math.round(meters)} m`
+}
+
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <Box sx={{ display: 'contents' }}>
@@ -207,6 +223,20 @@ export default function SurveyDetailPage({ submissionId }: { submissionId: strin
   const condition = latestMeasurement?.healthStatus ?? tree?.health_status ?? payload.health_status ?? payload.health_condition
   const mapsLink =
     lat !== null && lon !== null ? `https://www.google.com/maps?q=${lat},${lon}` : null
+  const surveyEvidence =
+    (detail.evidence ?? []).find(
+      item => item.uploadState === 'completed' && item.lat != null && item.lon != null
+    ) ?? (detail.evidence ?? []).find(item => item.lat != null && item.lon != null)
+  const surveyLat = surveyEvidence?.lat ?? null
+  const surveyLon = surveyEvidence?.lon ?? null
+  const separations =
+    lat !== null && lon !== null && surveyLat !== null && surveyLon !== null
+      ? distanceMeters(Number(lat), Number(lon), Number(surveyLat), Number(surveyLon))
+      : null
+  const surveyMapsLink =
+    surveyLat !== null && surveyLon !== null
+      ? `https://www.google.com/maps?q=${surveyLat},${surveyLon}`
+      : null
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, maxWidth: '100%' }}>
@@ -264,8 +294,45 @@ export default function SurveyDetailPage({ submissionId }: { submissionId: strin
               latitude={typeof lat === 'number' ? lat : lat !== null ? Number(lat) : null}
               longitude={typeof lon === 'number' ? lon : lon !== null ? Number(lon) : null}
               label={`${treeCode}${tree?.species?.local_name ? ` — ${tree.species.local_name}` : ''}`}
+              surveyLatitude={surveyLat}
+              surveyLongitude={surveyLon}
               areaBoundary={detail.area_boundary}
             />
+            {surveyLat !== null && surveyLon !== null && (
+              <Box
+                sx={{
+                  mt: 2,
+                  p: 1.5,
+                  borderRadius: 1.5,
+                  border: '1px solid',
+                  borderColor: separations !== null && separations > 100 ? 'warning.main' : 'divider',
+                  bgcolor: 'action.hover'
+                }}
+              >
+                <Typography variant='body2'>
+                  <strong>GPS Surveyor (mobile):</strong> {surveyLat}, {surveyLon}
+                  {surveyEvidence?.accuracyM != null ? ` (±${surveyEvidence.accuracyM} m)` : ''}
+                </Typography>
+                {separations !== null && (
+                  <Typography variant='body2' sx={{ mt: 0.5 }}>
+                    <strong>Jarak ke titik master pohon:</strong> {formatDistance(separations)}
+                    {separations > 100 ? ' — koordinat master pohon berbeda dari lokasi survei.' : ' — sesuai lokasi pohon.'}
+                  </Typography>
+                )}
+                {surveyMapsLink && (
+                  <Button
+                    size='small'
+                    variant='outlined'
+                    href={surveyMapsLink}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    sx={{ mt: 1, textTransform: 'none' }}
+                  >
+                    Buka GPS Survei di Google Maps
+                  </Button>
+                )}
+              </Box>
+            )}
             {tree?.species && (
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '190px 1fr' }, columnGap: 2, rowGap: 0.5, mt: 2 }}>
                 <InfoRow label='Nama lokal' value={tree.species.local_name || '-'} />
@@ -278,7 +345,7 @@ export default function SurveyDetailPage({ submissionId }: { submissionId: strin
                   label='Status IUCN'
                   value={tree.species.iucn_status || '-'}
                 />
-                <InfoRow label='Koordinat' value={lat !== null && lon !== null ? `${lat}, ${lon}` : 'Belum tersedia'} />
+                <InfoRow label='Koordinat pohon' value={lat !== null && lon !== null ? `${lat}, ${lon}` : 'Belum tersedia'} />
               </Box>
             )}
           </Panel>
