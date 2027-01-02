@@ -8,7 +8,6 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -23,7 +22,6 @@ import AreaDetailDashboard from '../components/AreaDetailDashboard'
 import AreaFormDialog from '../components/AreaFormDialog'
 import { areaError } from '../errors'
 import { useAreasPage } from '../hooks/useAreasPage'
-import { formatHectares } from '../lib'
 
 type Props = {
   areaId: string
@@ -126,21 +124,10 @@ export default function AreaDetailPage({ areaId }: Props) {
               {area.name}
             </Typography>
             {area.description && (
-              <Typography variant='body2' color='text.secondary' sx={{ maxWidth: 720 }}>
+              <Typography variant='body2' color='text.secondary' sx={{ maxWidth: 720, mt: 0.5 }}>
                 {area.description}
               </Typography>
             )}
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', mt: 1.5 }}>
-              {area.organization && <Chip size='small' label={`Pengelola: ${area.organization.name}`} />}
-              <Chip size='small' label={`Legalitas: ${area.legalStatus}`} />
-              <Chip
-                size='small'
-                color={area.publicationStatus === 'PUBLISHED' ? 'success' : 'default'}
-                label={area.publicationStatus === 'PUBLISHED' ? 'Dipublikasikan' : 'Draft'}
-              />
-              <Chip size='small' variant='outlined' label={formatHectares(area.hectares)} />
-              <Chip size='small' variant='outlined' label={`${area._count?.trees ?? 0} pohon`} />
-            </Box>
           </Box>
 
           {page.canManage && (

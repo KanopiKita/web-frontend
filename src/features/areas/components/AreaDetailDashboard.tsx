@@ -35,6 +35,7 @@ import Can from '@/features/access/components/Can'
 import { useCan } from '@/features/access/hooks/useAccess'
 import type { TreeRecord } from '@/features/trees'
 import { areaError } from '../errors'
+import { formatHectares } from '../lib'
 import {
   useAreaCarbon,
   useAreaContributions,
@@ -445,6 +446,73 @@ export default function AreaDetailDashboard({
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              {area && (
+                <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 2 }}>
+                  <Typography variant='subtitle2' sx={{ fontWeight: 700, mb: 1.5 }}>
+                    Informasi Kawasan
+                  </Typography>
+                  <Stack spacing={1}>
+                    <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2}>
+                      <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                        Pengelola
+                      </Typography>
+                      <Typography variant='body2' sx={{ fontWeight: 600, textAlign: 'right' }}>
+                        {area.organization?.name || '-'}
+                      </Typography>
+                    </Stack>
+                    <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2}>
+                      <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                        Legalitas
+                      </Typography>
+                      <Chip
+                        size='small'
+                        label={
+                          area.legalStatus === 'verified'
+                            ? 'Terverifikasi'
+                            : area.legalStatus === 'rejected'
+                              ? 'Ditolak'
+                              : 'Menunggu'
+                        }
+                        color={
+                          area.legalStatus === 'verified'
+                            ? 'success'
+                            : area.legalStatus === 'rejected'
+                              ? 'error'
+                              : 'default'
+                        }
+                        sx={{ fontWeight: 600 }}
+                      />
+                    </Stack>
+                    <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2}>
+                      <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                        Publikasi
+                      </Typography>
+                      <Chip
+                        size='small'
+                        label={area.publicationStatus === 'PUBLISHED' ? 'Dipublikasikan' : 'Draft'}
+                        color={area.publicationStatus === 'PUBLISHED' ? 'success' : 'default'}
+                        sx={{ fontWeight: 600 }}
+                      />
+                    </Stack>
+                    <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2}>
+                      <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                        Luas Kawasan
+                      </Typography>
+                      <Typography variant='body2' sx={{ fontWeight: 600 }}>
+                        {formatHectares(area.hectares)}
+                      </Typography>
+                    </Stack>
+                    <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2}>
+                      <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
+                        Jumlah Pohon
+                      </Typography>
+                      <Typography variant='body2' sx={{ fontWeight: 600 }}>
+                        {area._count?.trees ?? 0} pohon
+                      </Typography>
+                    </Stack>
+                  </Stack>
+                </Box>
+              )}
               {area && <AreaAdoptionPricing area={area} />}
               {overview.isPending ? (
                 <Box sx={{ py: 8, textAlign: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
